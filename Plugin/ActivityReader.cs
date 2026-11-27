@@ -19,7 +19,11 @@ namespace GuideFFXIVTerminal;
 /// <param name="Duties">Duties followed by `farm` and `endgame`.</param>
 /// <param name="LimitedTomestone">Item id of the tomestone with a weekly cap.</param>
 /// <param name="Region">WorldRegionGroup of the home world.</param>
-internal sealed record ActivityInputs(uint[] Roulettes, ContentFinderCondition[] Duties, uint LimitedTomestone, uint Region);
+/// <param name="CurrencyItems">Every currency item (ItemUICategory 63 and 100), read even when the balance is 0.</param>
+/// <param name="ChallengeLog">ContentsNote rows (challenge log entries).</param>
+internal sealed record ActivityInputs(uint[] Roulettes, ContentFinderCondition[] Duties, uint LimitedTomestone, uint Region,
+    uint[] CurrencyItems, uint[] ChallengeLog, Mount[] Mounts, Companion[] Minions, Orchestrion[] Orchestrion,
+    TripleTriadCard[] Cards, AozAction[] BlueSpells, Adventure[] Vistas, Lumina.Excel.Sheets.Achievement[] Achievements);
 
 internal static class ActivityReader
 {
@@ -76,6 +80,7 @@ internal static class ActivityReader
                 return;
             snapshot = snapshot with
             {
+                MapTimerRead = true,
                 NextMapAllowance = FromUnix(ui->GetNextMapAllowanceTimestamp()),
                 NextChallengeLogReset = FromUnix(ui->GetNextChallengeLogResetTimestamp()),
                 FrontlineWeeklyMatches = ui->PvPProfile.IsLoaded ? ui->PvPProfile.FrontlineWeeklyMatches : null,
@@ -84,11 +89,59 @@ internal static class ActivityReader
         Try(() => snapshot = snapshot with { Retainers = ReadRetainers() });
         Try(() =>
         {
+            // Every known currency, including those at 0: the economy view lists them all.
             var currencies = new Dictionary<uint, int>();
+            var manager = InventoryManager.Instance();
+            if (manager is not null)
+                foreach (var id in inputs.CurrencyItems)
+                    currencies[id] = manager->GetInventoryItemCount(id);
             foreach (var slot in inventory.GetInventoryItems(GameInventoryType.Currency))
                 if (slot.BaseItemId > 0 && slot.Quantity > 0)
-                    currencies[slot.BaseItemId] = currencies.GetValueOrDefault(slot.BaseItemId) + (int)slot.Quantity;
+                    currencies[slot.BaseItemId] = Math.Max(currencies.GetValueOrDefault(slot.BaseItemId), (int)slot.Quantity);
             snapshot = snapshot with { Currencies = currencies };
+        });
+        Try(() =>
+        {
+            var state = GamePlayerState.Instance();
+            var ui = UIState.Instance();
+            snapshot = snapshot with
+            {
+                IsMentor = state is null ? null : state->IsMentor(),
+                AverageItemLevel = ui is null ? null : ui->CurrentItemLevel,
+            };
+        });
+        Try(() =>
+        {
+            var note = FFXIVClientStructs.FFXIV.Client.Game.UI.ContentsNote.Instance();
+            if (note is null)
+                return;
+            var done = new HashSet<uint>();
+            foreach (var id in inputs.ChallengeLog)
+                if (note->IsContentNoteComplete((int)id))
+                    done.Add(id);
+            snapshot = snapshot with { ChallengeLogDone = done };
+        });
+        Try(() =>
+        {
+            var army = GcArmyManager.Instance();
+            if (army is not null && army->Data is not null)
+                snapshot = snapshot with { SquadronMembers = (int)army->GetMemberCount() };
+        });
+        Try(() =>
+        {
+            var collections = new Dictionary<string, (int, int)>
+            {
+                ["Montures"] = (inputs.Mounts.Count(unlocks.IsMountUnlocked), inputs.Mounts.Length),
+                ["Mini-familiers"] = (inputs.Minions.Count(unlocks.IsCompanionUnlocked), inputs.Minions.Length),
+                ["Partitions d’orchestrion"] = (inputs.Orchestrion.Count(unlocks.IsOrchestrionUnlocked), inputs.Orchestrion.Length),
+                ["Cartes de Triple Triade"] = (inputs.Cards.Count(unlocks.IsTripleTriadCardUnlocked), inputs.Cards.Length),
+                ["Sorts de mage bleu"] = (inputs.BlueSpells.Count(unlocks.IsAozActionUnlocked), inputs.BlueSpells.Length),
+                ["Panoramas (carnet d’exploration)"] = (inputs.Vistas.Count(unlocks.IsAdventureComplete), inputs.Vistas.Length),
+            };
+            // The achievement list is only loaded once the player opens the achievements window.
+            if (unlocks.IsAchievementListLoaded)
+                collections["Hauts faits"] = (inputs.Achievements.Count(unlocks.IsAchievementComplete), inputs.Achievements.Length);
+            snapshot = snapshot with { Collections = collections };
         });
         Try(() =>
         {

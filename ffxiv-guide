@@ -60,28 +60,36 @@ def main():
     for mode, help_text in {
         "quotidien": "tableau de bord des activités quotidiennes (missions aléatoires, peuples alliés, servants…)",
         "hebdo": "tableau de bord des activités hebdomadaires (Khloé, livraisons, mémoquartz, revue de mode…)",
-        "priorites": "ce qu’il vaut le plus la peine de faire maintenant",
         "reset": "prochaines remises à zéro à l’heure locale",
         "farm": "contenus à farmer sans remise à zéro (donjons sans fond, Eurêka, Bozja, réputations, jobs…)",
         "endgame": "contenus de fin de jeu débloqués et terminés",
-        "gils": "gils et pistes pour en gagner",
-        "monnaies": "monnaies du personnage et plafonds",
+        "gils": "gils et pistes pour en gagner (garanti, marché, hasard)",
     }.items():
         commands.add_parser(mode, help=help_text)
+    priorities = commands.add_parser("priorites", help="ce qu’il vaut le plus la peine de faire maintenant")
+    priorities.add_argument("--objectif", choices=["gils", "equipement", "pgs", "experience", "montures", "completion", "deblocages"],
+                            help="classe les activités selon cet objectif")
+    economy = commands.add_parser("economie", help="conversions de monnaies en gils, gains nets, gils par heure, objectif financier")
+    economy.add_argument("--objectif", metavar="GILS", type=int, help="montant de gils visé")
+    currencies = commands.add_parser("monnaies", help="monnaies du personnage et plafonds (« toutes » pour inclure les soldes à zéro)")
+    currencies.add_argument("query", nargs="*", metavar="toutes")
+    contents = commands.add_parser("contenus", help="contenus non débloqués, avec la quête, le PNJ, le lieu et l’éthérite")
+    contents.add_argument("query", nargs="*", metavar="TYPE", help="type de contenu (raids, défis, donjons sans fond…) ; vide pour un aperçu")
     activity = commands.add_parser("activite", help="détail d’une activité, ou la noter faite à la main")
     activity.add_argument("query", nargs="+", metavar="NOM")
     marks = activity.add_mutually_exclusive_group()
     marks.add_argument("--fait", dest="note", action="store_const", const="fait", help="note l’activité faite pour la période en cours")
-    marks.add_argument("--annule", dest="note", action="store_const", const="annule", help="retire la note")
+    marks.add_argument("--annule", dest="note", action="store_const", const="annule", help="retire les notes de la période")
+    marks.add_argument("--plus-un", dest="note", action="store_const", const="+1", help="ajoute une tentative (tickets, défis…)")
     args = parser.parse_args()
 
     words = list(getattr(args, "query", []))
     # "activite mini-cactpot fait" works like "--fait".
-    if args.mode == "activite" and args.note is None and len(words) > 1 and words[-1] in {"fait", "annule"}:
+    if args.mode == "activite" and args.note is None and len(words) > 1 and words[-1] in {"fait", "annule", "+1"}:
         args.note = words.pop()
     query = " ".join(words).strip()
     optional = {"journal", "zone", "vol", "vente", "transfo", "chasse", "carte", "perso",
-                "quotidien", "hebdo", "priorites", "reset", "farm", "endgame", "gils", "monnaies"}
+                "quotidien", "hebdo", "priorites", "reset", "farm", "endgame", "gils", "monnaies", "economie", "contenus"}
     if len(query) > 250 or (args.mode not in optional and not query):
         parser.error("indique un nom de 1 à 250 caractères")
     if args.mode == "carte" and args.cible in {"quete", "objet"} and not query:
@@ -91,6 +99,10 @@ def main():
         message["cible"] = args.cible
     if args.mode == "activite" and args.note:
         message["cible"] = args.note
+    if args.mode in {"priorites", "economie"} and args.objectif is not None:
+        if args.mode == "economie" and not 0 < args.objectif <= 999_999_999:
+            parser.error("indique un objectif entre 1 et 999 999 999 gils")
+        message["objectif"] = str(args.objectif)
     if args.mode == "vente":
         if not 0 <= args.minimum <= 100_000_000:
             parser.error("indique un gain minimal entre 0 et 100 000 000 gils")
@@ -122,7 +134,7 @@ def main():
         temporary.replace(request)
 
         # Market commands wait for Universalis, and the first command of a session builds the indexes.
-        deadline = time.monotonic() + (90 if args.mode in {"vente", "transfo"} else 45)
+        deadline = time.monotonic() + (90 if args.mode in {"vente", "transfo", "economie"} else 45)
         while not reply.is_file():
             if time.monotonic() >= deadline or not (bridge / "ready").is_file():
                 raise TimeoutError("Aucune réponse. Vérifie que GuideFFXIVTerminal est chargé dans le jeu.")

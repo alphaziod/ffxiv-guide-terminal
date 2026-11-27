@@ -11,6 +11,73 @@ var command = args[1];
 var rest = args.Skip(2).ToArray();
 switch (command)
 {
+    case "shops":
+    {
+        // Distribution of SpecialShop currency kinds and cost item ids.
+        var itemSheet = catalog.Sheet<Item>();
+        var stats = new Dictionary<string, int>();
+        foreach (var shop in catalog.Sheet<SpecialShop>())
+            foreach (var entry in shop.Item)
+                foreach (var cost in entry.ItemCosts)
+                    if (cost.ItemCost.RowId > 0 && cost.CurrencyCost > 0)
+                    {
+                        var key = $"use={shop.UseCurrencyType} cost={cost.ItemCost.RowId}:{itemSheet.GetRowOrDefault(cost.ItemCost.RowId)?.Name.ExtractText()}";
+                        stats[key] = stats.GetValueOrDefault(key) + 1;
+                    }
+        foreach (var entry in stats.OrderByDescending(entry => entry.Value).Take(70))
+            Console.WriteLine($"{entry.Value,5} {entry.Key}");
+        foreach (var raw in rest)
+            if (catalog.Sheet<ENpcResident>().Where(npc => QuestGraph.Normalize(npc.Singular.ExtractText()).Contains(QuestGraph.Normalize(raw))).Take(5) is var npcs)
+                foreach (var npc in npcs)
+                    Console.WriteLine($"npc '{raw}': {npc.RowId} {npc.Singular.ExtractText()}");
+        foreach (var currency in catalog.Sheet<CurrencyScripConvert>().Take(0)) { }
+        break;
+    }
+    case "byissuer":
+        foreach (var raw in rest)
+            foreach (var quest in quests.Where(row => row.IssuerStart.RowId == uint.Parse(raw)))
+                Console.WriteLine($"{raw}: {quest.RowId} {quest.Name.ExtractText()} id={quest.Id.ExtractText()} lvl={quest.ClassJobLevel[0]} repeat={quest.IsRepeatable}");
+        break;
+    case "cfcname":
+        foreach (var raw in rest)
+            foreach (var row in catalog.Sheet<ContentFinderCondition>().Where(row => QuestGraph.Normalize(row.Name.ExtractText()).Contains(QuestGraph.Normalize(raw))))
+                Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} type={row.ContentType.RowId} quest={row.UnlockCriteria.RowId}:{quests.GetRowOrDefault(row.UnlockCriteria.RowId)?.Name.ExtractText()} ut={row.UnlockType} lvl={row.ClassJobLevelRequired} ilvl={row.ItemLevelRequired} ex={row.RequiredExVersion.RowId}");
+        break;
+    case "audit09":
+    {
+        var itemSheet = catalog.Sheet<Item>();
+        string I(uint id) => itemSheet.GetRowOrDefault(id)?.Name.ExtractText() ?? $"#{id}";
+        Console.WriteLine("# roulettes");
+        foreach (var row in catalog.Sheet<ContentRoulette>().Where(row => !row.Name.IsEmpty && row.CompletionArrayIndex >= 0))
+            Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} openRule={row.OpenRule.RowId} type={row.OpenRule.ValueNullable?.Type} dutyReq={row.OpenRule.ValueNullable?.HasDutyRequirements} cat={row.ClassJobCategory.RowId} contentType={row.ContentType.RowId} dutyType={row.DutyType}");
+        var cfc = catalog.Sheet<ContentFinderCondition>().Where(row => !row.Name.IsEmpty).ToArray();
+        Console.WriteLine($"cfc mentor={cfc.Count(row => row.MentorRoulette)} leveling={cfc.Count(row => row.LevelingRoulette)} expert={cfc.Count(row => row.ExpertRoulette)} lvlcap={cfc.Count(row => row.LevelCapRoulette)}");
+        Console.WriteLine("# deep dungeons / treasure");
+        foreach (var row in cfc.Where(row => row.ContentType.RowId is 21 or 9).Take(80))
+            Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} type={row.ContentType.RowId} critQuest={quests.GetRowOrDefault(row.UnlockCriteria.RowId)?.Name.ExtractText()} crit={row.UnlockCriteria.RowId}/{row.UnlockCriteria2.RowId} ut={row.UnlockType}/{row.UnlockType2} lvl={row.ClassJobLevelRequired} content={row.Content.RowId} finder={row.IsInDutyFinder}");
+        Console.WriteLine("# satisfaction");
+        foreach (var row in catalog.Sheet<SatisfactionNpc>().Where(row => row.Npc.RowId > 0))
+            Console.WriteLine($"{row.RowId} npc={row.Npc.RowId} {catalog.Sheet<ENpcResident>().GetRowOrDefault(row.Npc.RowId)?.Singular.ExtractText()} quest={row.QuestRequired.RowId}:{quests.GetRowOrDefault(row.QuestRequired.RowId)?.Name.ExtractText()} lvl={row.LevelUnlock} perWeek={row.DeliveriesPerWeek}");
+        Console.WriteLine("# tomestones");
+        foreach (var row in catalog.Sheet<Tomestones>())
+            Console.WriteLine($"{row.RowId} weekly={row.WeeklyLimit} items={string.Join(",", catalog.Sheet<TomestonesItem>().Where(t => t.Tomestones.RowId == row.RowId && t.Item.RowId > 0).Select(t => I(t.Item.RowId)))}");
+        Console.WriteLine("# treasure ranks");
+        foreach (var row in catalog.Sheet<TreasureHuntRank>().Where(row => row.ItemName.RowId > 0))
+            Console.WriteLine($"{row.RowId} item={row.ItemName.RowId}:{I(row.ItemName.RowId)} key={row.KeyItemName.RowId} party={row.MaxPartySize}");
+        Console.WriteLine("# hunts");
+        foreach (var row in catalog.Sheet<MobHuntOrderType>())
+            Console.WriteLine($"{row.RowId} type={row.Type} quest={row.Quest.RowId}:{quests.GetRowOrDefault(row.Quest.RowId)?.Name.ExtractText()} item={row.EventItem.RowId} amount={row.OrderAmount}");
+        Console.WriteLine("# tribes");
+        foreach (var row in catalog.Sheet<BeastTribe>().Where(row => !row.Name.IsEmpty))
+            Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} exp={row.Expansion.RowId} min={row.MinLevel} max={row.MaxRank} currency={I(row.CurrencyItem.RowId)} lvl={row.Level}");
+        Console.WriteLine($"# contentsnote {catalog.Sheet<ContentsNote>().Count(row => !row.Name.IsEmpty)}");
+        foreach (var row in catalog.Sheet<ContentsNote>().Where(row => !row.Name.IsEmpty).Take(6))
+            Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} amount={row.RequiredAmount} unlock={row.ReqUnlock} lvl={row.LevelUnlock} type={row.ContentType}");
+        foreach (var name in rest)
+            foreach (var quest in quests.Where(row => QuestGraph.Normalize(row.Name.ExtractText()).Contains(QuestGraph.Normalize(name))).Take(8))
+                Console.WriteLine($"quest '{name}': {quest.RowId} {quest.Name.ExtractText()} lvl={quest.ClassJobLevel[0]} start={catalog.StartingPoint(quest)}");
+        break;
+    }
     case "roulettes":
         foreach (var row in catalog.Sheet<ContentRoulette>().Where(row => !row.Name.IsEmpty))
             Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} | finder={row.IsInDutyFinder} gs={row.IsGoldSaucer} pvp={row.IsPvP} lvl={row.RequiredLevel} ex={row.RequiredExVersion.RowId} idx={row.CompletionArrayIndex} tome={row.RewardTomeA}/{row.RewardTomeB}/{row.RewardTomeC}");

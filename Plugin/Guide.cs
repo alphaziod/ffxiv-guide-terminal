@@ -10,7 +10,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
     IActivityLog? activityLog = null, Func<DateTimeOffset>? clock = null)
 {
     /// <summary>Commands of the activity tracker.</summary>
-    internal static readonly string[] ActivityModes = ["quotidien", "hebdo", "farm", "gils", "monnaies", "endgame", "reset", "priorites", "activite"];
+    internal static readonly string[] ActivityModes = ["quotidien", "hebdo", "farm", "gils", "monnaies", "endgame", "reset", "priorites", "activite", "economie", "contenus"];
 
     private QuestGraph Graph => data.Graph;
     private readonly QuestAvailability availability = new(data, character);
@@ -20,7 +20,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         if (request.Version != 1 || request.Mode is null || request.Query is null ||
             request.Query.Length > 250 || request.Etherite?.Length > 250 || request.Mission?.Length > 250 ||
             (request.Mode is not ("journal" or "zone" or "vol" or "vente" or "transfo" or "chasse" or "carte" or "perso" or "quotidien" or "hebdo"
-                or "farm" or "gils" or "monnaies" or "endgame" or "reset" or "priorites") && Normalize(request.Query).Length == 0))
+                or "farm" or "gils" or "monnaies" or "endgame" or "reset" or "priorites" or "economie" or "contenus") && Normalize(request.Query).Length == 0))
             return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
         if (!character.IsReady)
             return GuideReply.Error("Connecte ton personnage dans FFXIV avant de consulter sa progression.");
@@ -40,12 +40,19 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "chasse" => new HuntGuide(data, character).Run(),
             "perso" => Profile(),
             "carte" => new MapGuide(data, character, map).Run(request.Cible ?? "", request.Query),
-            "quotidien" or "hebdo" or "farm" or "gils" or "monnaies" or "endgame" or "reset" or "priorites" or "activite" =>
-                new ActivityGuide(data, character, activityLog ?? new MemoryActivityLog(), clock?.Invoke() ?? DateTimeOffset.UtcNow,
-                    ResetClock.Zone(request.Fuseau)).Run(request),
+            "quotidien" or "hebdo" or "farm" or "endgame" or "reset" or "priorites" or "activite" or "contenus" => Activities(request).Run(request),
+            "gils" => Economy(request, null).Gils(Activities(request)),
+            "monnaies" => Economy(request, null).Currencies(Normalize(request.Query) == "toutes"),
+            "economie" => Economy(request, market).Economy(request.Objectif),
             _ => GuideReply.Error("Commande inconnue.")
         };
     }
+
+    private ActivityGuide Activities(GuideRequest request) =>
+        new(data, character, activityLog ?? new MemoryActivityLog(), clock?.Invoke() ?? DateTimeOffset.UtcNow, ResetClock.Zone(request.Fuseau));
+
+    private EconomyGuide Economy(GuideRequest request, IMarket? prices) =>
+        new(data, character, prices, clock?.Invoke() ?? DateTimeOffset.UtcNow, ResetClock.Zone(request.Fuseau));
 
     /// <summary>What the guide reads about the character: useful to understand a surprising status.</summary>
     private GuideReply Profile()

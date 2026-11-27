@@ -51,6 +51,12 @@ class TerminalTest(unittest.TestCase):
         self.assert_request(["activite", "revue", "de", "mode", "--annule"],
                             {"version": 1, "mode": "activite", "query": "revue de mode", "cible": "annule"})
         self.assert_request(["activite", "carnet", "khloe"], {"version": 1, "mode": "activite", "query": "carnet khloe"})
+        self.assert_request(["activite", "mini-cactpot", "+1"],
+                            {"version": 1, "mode": "activite", "query": "mini-cactpot", "cible": "+1"})
+        self.assert_request(["priorites", "--objectif", "gils"], {"version": 1, "mode": "priorites", "query": "", "objectif": "gils"})
+        self.assert_request(["economie", "--objectif", "5000000"], {"version": 1, "mode": "economie", "query": "", "objectif": "5000000"})
+        self.assert_request(["contenus", "raids"], {"version": 1, "mode": "contenus", "query": "raids"})
+        self.assert_request(["monnaies", "toutes"], {"version": 1, "mode": "monnaies", "query": "toutes"})
 
     def test_map_requires_a_name_for_quests(self):
         with tempfile.TemporaryDirectory() as tmp:

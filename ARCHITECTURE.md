@@ -64,8 +64,17 @@ prints the French lines
   sheet, plus fixed activities, each with an optional detector.
 * `ActivityLog` — manual marks (`activite NOM fait`) per anonymous character key, in
   `activites.json`. A mark only counts for the current reset period.
-* `ActivityGuide` — the commands. `Resolve` combines detection and marks: a detected value wins
-  over a contradicting mark, and nothing is "done" without evidence.
+* `ActivityGuide` — the commands. `Resolve` checks the unlock first (a closed unlock makes the
+  activity "pas encore disponible", never a priority), then combines detection and notes: a
+  detected value wins over a contradicting note, and nothing is "done" without evidence.
+  Repeatable activities (no cap) are never "done".
+* Roulette unlocks are data-driven: the duties of each roulette come from the
+  `ContentFinderCondition` roulette columns; `ContentRouletteOpenRule.HasDutyRequirements` means
+  every duty must be unlocked; the mentor roulette reads the mentor status.
+* `Locator` — NPC, zone, coordinates, nearest aetheryte and aethernet shard for a quest or an NPC.
+* `EconomyGuide` / `ExchangeIndex` — every currency → item exchange (SpecialShop, Grand Company
+  seals), priced on Universalis, net of tax, limited to about a week of sales. Gil-per-hour
+  figures always print their hypothesis.
 
 ## Rules the code follows
 

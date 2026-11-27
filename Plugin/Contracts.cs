@@ -15,8 +15,9 @@ namespace GuideFFXIVTerminal;
 /// <param name="Cible">carte: what to mark (quete, objet, vents, chasse, efface).</param>
 /// <param name="Minimum">vente: minimum gain over the NPC price, in gil.</param>
 /// <param name="Fuseau">IANA time zone of the terminal (Europe/Paris…), used to show reset times.</param>
+/// <param name="Objectif">priorites: objective (gils, equipement, pgs…); economie: gil target.</param>
 internal sealed record GuideRequest(int Version, string Mode, string Query, string? Couleur = null, string? Etherite = null,
-    string? Mission = null, string? Cible = null, int? Minimum = null, string? Fuseau = null);
+    string? Mission = null, string? Cible = null, int? Minimum = null, string? Fuseau = null, string? Objectif = null);
 
 /// <summary>Answer sent back to the terminal: success flag, French text lines and optional structured data.</summary>
 internal sealed record GuideReply(bool Ok, IReadOnlyList<string> Lines)

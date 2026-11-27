@@ -1,10 +1,10 @@
-# Guide pour ChatGPT — FFXIV Terminal 0.8.0
+# Guide pour ChatGPT — FFXIV Terminal 0.9.0
 
 Tu aides le joueur à savoir où il en est dans FFXIV, ce qui lui manque et quoi faire ensuite. Utilise les noms français du jeu. Commence par la prochaine action utile et donne le PNJ, la zone, les coordonnées ou l’éthérite quand la commande fournit ces informations.
 
 ## Obtenir l’état du personnage
 
-Le plugin Dalamud **Guide FFXIV Terminal 0.8.0** lit le personnage connecté à chaque commande. Utilise une sortie récente pour répondre sur sa progression. Après une quête terminée, un vent harmonisé ou un changement d’inventaire, relance la commande concernée pour obtenir l’état actuel.
+Le plugin Dalamud **Guide FFXIV Terminal 0.9.0** lit le personnage connecté à chaque commande. Utilise une sortie récente pour répondre sur sa progression. Après une quête terminée, un vent harmonisé ou un changement d’inventaire, relance la commande concernée pour obtenir l’état actuel.
 
 Si tu disposes d’un terminal sur le PC qui fait tourner FFXIV, exécute la commande adaptée. Si tu travailles à distance, donne au joueur la commande exacte à lancer et demande-lui de coller la sortie. L’option `--json` se place avant le nom de la commande.
 
@@ -64,22 +64,45 @@ guide="$HOME/Guide-FFXIV-Terminal/ffxiv-guide"
 | Pourquoi cette quête a ce statut | `perso` puis `quete ID` | `perso` montre le job, les niveaux, la classe et la cité de départ retenues. « Accessible en changeant de job » : dis quel job prendre. |
 | Mets-moi un marqueur | `carte quete NOM`, `carte objet NOM`, `carte vents ZONE`, `carte chasse`, `carte efface` | La carte s’ouvre dans le jeu avec une petite icône par point. Une nouvelle commande `carte` remplace la précédente. |
 
-## Suivi des activités
+## Suivi des activités et économie
 
 | Question | Commande |
 | --- | --- |
 | Que faire aujourd’hui / cette semaine | `quotidien`, `hebdo` |
-| Par quoi commencer | `priorites` (déjà classé : reprends l’ordre) |
-| Quand ça se réinitialise | `reset` (heure locale, changement d’heure compris) |
+| Par quoi commencer | `priorites`, ou `priorites --objectif gils` (ou `equipement`, `pgs`, `experience`, `montures`, `completion`, `deblocages`) |
+| Quand ça se réinitialise | `reset` |
 | Contenus à farmer, fin de jeu | `farm`, `endgame` |
-| Argent et monnaies | `gils`, `monnaies` |
-| Détail ou note manuelle | `activite NOM`, `activite NOM fait`, `activite NOM annule` |
+| Ce qui reste à débloquer, et où | `contenus`, `contenus raids`, `contenus "donjons sans fond"` |
+| Argent | `gils`, `monnaies`, `monnaies toutes`, `economie`, `economie --objectif 5000000` |
+| Détail ou note manuelle | `activite NOM`, `activite NOM fait`, `activite NOM +1`, `activite NOM annule` |
 
-- La fiabilité est donnée pour chaque ligne : **détecté**, **calculé**, **confirmé à la main** ou **non lisible**. Ne dis jamais qu’une activité « non lisible » est faite : propose au joueur de la noter avec `activite NOM fait`.
-- Non lisibles en jeu : Mini Cactpot, Jumbo Cactpot, revue de mode, rôle recherché, approvisionnement de Grande Compagnie, butin des raids, escadron. Une note manuelle vaut jusqu’à la remise à zéro suivante.
-- « Aucun contrat en main » ou « pas de carnet en main » : le guide ne sait pas si c’est déjà rendu ou pas encore pris. Demande au joueur.
-- Les servants ne sont lus qu’après un passage à une sonnette d’appel pendant la session.
-- Les remises à zéro du jeu sont fixes en UTC (15:00 quotidien, 20:00 Grande Compagnie, mardi 08:00 hebdomadaire). Reprends l’heure locale affichée.
+Lecture des états :
+
+- **Fiabilité** de chaque ligne :
+  - **détecté** : lu en jeu ;
+  - **calculé** : déduit d’une remise à zéro ou d’un minuteur ;
+  - **confirmé à la main** : noté par le joueur ;
+  - **non lisible** : le jeu ne le fournit pas.
+
+  Ne dis jamais qu’une activité « non lisible » est faite : propose `activite NOM fait` (ou `+1`).
+- **« pas encore disponible »** : l’activité est verrouillée. Ne la propose pas comme faisable ; reprends ce qui manque. `priorites` ne renvoie jamais une activité verrouillée.
+- **« répétable »** : sans plafond, donc jamais « fait ». C’est le cas du rôle recherché, des cartes en main, des GATE, des ALÉA et de la Triple Triade.
+- **Éligibilité** : si une roulette indique « change de job » ou un niveau d’objet manquant, dis-le avant de la conseiller. Les roulettes expert et niveau max demandent toutes leurs missions débloquées ; la roulette mentor demande le statut de mentor.
+- **Cartes au trésor** : le délai de 18 h ne concerne que la carte récoltée (récolteur niveau 40 ou plus). Les cartes achetées ou en main s’ouvrent sans délai, une seule déchiffrée à la fois.
+- **Carnet de Khloé** : le renouvellement (nouveau carnet chaque mardi) et la date d’expiration du carnet en main (deux semaines) sont deux informations distinctes. Reprends les deux.
+
+Lecture de l’économie :
+
+- **Nature des revenus** : **garanti** (montant fixe du jeu), **marché** (dépend des prix Universalis, de leur âge et des ventes par jour) ou **hasard**.
+- **Gils par heure** : ce sont des estimations ; cite l’hypothèse affichée.
+- **Conversions** : elles sont limitées à environ une semaine de ventes de l’objet. Ne promets pas plus.
+- **Données que le guide ne peut pas lire** :
+  - tickets du Mini Cactpot et du Jumbo Cactpot, revue de mode, approvisionnement ;
+  - verrouillage des raids, mission prioritaire et entraînements d’escadron, défis du Carnaval masqué ;
+  - contrats de chasse déjà rendus ;
+  - rôle en manque, trains de chasse, rangs des ALÉA partagés.
+
+  Les hauts faits et les servants ne sont lus qu’après ouverture de leur fenêtre ou passage à une sonnette pendant la session.
 
 ## Interpréter les limites
 

@@ -26,7 +26,8 @@ Heavensward    — 25/299 faites (8,4 %) · 30 accessibles · 240 bloquées … 
 | `carte quete\|objet\|vents\|chasse\|efface …` | Pose des marqueurs (petites icônes du jeu) sur la carte, un seul jeu à la fois. |
 | `perso` | Ce que le guide lit du personnage, pour comprendre un statut surprenant. |
 | `quotidien` · `hebdo` · `priorites` | Suivi des activités du jour et de la semaine (missions aléatoires, peuples alliés, Khloé, livraisons, mémoquartz…), avec la fiabilité de chaque état et ce qu'il vaut le plus la peine de faire. |
-| `reset` · `farm` · `endgame` · `gils` · `monnaies` | Remises à zéro à l'heure locale, contenus à farmer, fin de jeu, portefeuille et monnaies. |
+| `reset` · `farm` · `endgame` · `contenus` | Remises à zéro à l'heure locale, contenus à farmer, fin de jeu, contenus à débloquer avec la quête et le lieu. |
+| `gils` · `monnaies` · `economie` | Portefeuille, toutes les monnaies, conversions en objets revendables, gils par heure et objectif financier. |
 | `activite NOM [fait\|annule]` | Détail d'une activité, ou la noter faite à la main quand le jeu ne la rend pas lisible. |
 
 Ajoute `--json` avant la commande pour une sortie structurée. Le détail de chaque commande est dans [docs/UTILISATION.md](docs/UTILISATION.md). [docs/Guide-FFXIV-ChatGPT.md](docs/Guide-FFXIV-ChatGPT.md) explique à un assistant IA comment s'en servir.

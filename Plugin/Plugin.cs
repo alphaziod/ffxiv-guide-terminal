@@ -101,12 +101,17 @@ public sealed class Plugin : IDalamudPlugin
         var roulettes = catalog.Sheet<ContentRoulette>()
             .Where(row => !row.Name.IsEmpty && row.IsInDutyFinder && !row.IsGoldSaucer && row.CompletionArrayIndex >= 0)
             .Select(row => row.RowId).ToArray();
-        var followed = new HashSet<uint>([2, 4, 5, 9, 21, 26, 28, 29, 30, 37, 38]);
-        var duties = catalog.Sheet<ContentFinderCondition>().Where(duty => !duty.Name.IsEmpty && followed.Contains(duty.ContentType.RowId)).ToArray();
-        // The tomestone with a weekly cap is the most recent one.
-        var limited = catalog.Sheet<TomestonesItem>().Where(row => row.Item.RowId > 0 && row.Tomestones.RowId > 0)
-            .OrderByDescending(row => row.Tomestones.RowId).Select(row => row.Item.RowId).FirstOrDefault();
-        return new ActivityInputs(roulettes, duties, limited, 0);
+        var duties = catalog.Sheet<ContentFinderCondition>().Where(duty => !duty.Name.IsEmpty && duty.Content.RowId > 0).ToArray();
+        return new ActivityInputs(roulettes, duties, ActivityCatalog.LimitedTomestone(catalog), 0,
+            ActivityCatalog.CurrencyItems(catalog).Select(item => item.RowId).ToArray(),
+            catalog.Sheet<ContentsNote>().Where(row => !row.Name.IsEmpty).Select(row => row.RowId).ToArray(),
+            catalog.Sheet<Mount>().Where(row => row.Icon > 0 && !row.Singular.IsEmpty).ToArray(),
+            catalog.Sheet<Companion>().Where(row => row.Icon > 0 && !row.Singular.IsEmpty).ToArray(),
+            catalog.Sheet<Orchestrion>().Where(row => !row.Name.IsEmpty).ToArray(),
+            catalog.Sheet<TripleTriadCard>().Where(row => !row.Name.IsEmpty).ToArray(),
+            catalog.Sheet<AozAction>().Where(row => row.RowId > 0 && row.Action.RowId > 0).ToArray(),
+            catalog.Sheet<Adventure>().Where(row => !row.Name.IsEmpty).ToArray(),
+            catalog.Sheet<Achievement>().Where(row => !row.Name.IsEmpty).ToArray());
     }
 
     public void Dispose()

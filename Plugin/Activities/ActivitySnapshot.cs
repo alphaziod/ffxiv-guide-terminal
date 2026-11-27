@@ -54,4 +54,22 @@ internal sealed record ActivitySnapshot
 
     /// <summary>WorldRegionGroup of the home world (1 JP, 2 NA, 3 EU, 4 OCE), 0 when unknown.</summary>
     internal uint Region { get; init; }
+
+    /// <summary>True when the treasure map timer was read (a null <see cref="NextMapAllowance"/> then means "no cooldown").</summary>
+    internal bool MapTimerRead { get; init; }
+
+    /// <summary>Mentor status (required by the mentor roulette).</summary>
+    internal bool? IsMentor { get; init; }
+
+    /// <summary>Average item level of the equipped gear (roulettes have a minimum).</summary>
+    internal int? AverageItemLevel { get; init; }
+
+    /// <summary>Challenge log entries (ContentsNote rows) completed this week; null when not readable.</summary>
+    internal IReadOnlySet<uint>? ChallengeLogDone { get; init; }
+
+    /// <summary>Members of the adventurer squadron (0 = squadron not formed yet).</summary>
+    internal int? SquadronMembers { get; init; }
+
+    /// <summary>Collections: label → (owned, rows in the game). Totals count every row of the sheet.</summary>
+    internal IReadOnlyDictionary<string, (int Owned, int Total)> Collections { get; init; } = new Dictionary<string, (int, int)>();
 }

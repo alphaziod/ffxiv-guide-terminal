@@ -1,4 +1,4 @@
-# Guide FFXIV Terminal 0.8.0
+# Guide FFXIV Terminal 0.9.0
 
 Plugin Dalamud API 15 et commande Linux `ffxiv-guide`. La commande utilise le personnage connecté. Les requêtes et les réponses passent par des fichiers locaux. Le plugin lit l’état du jeu. Sa seule action en jeu est la commande `carte`, qui pose un marqueur sur la carte et l’ouvre.
 
@@ -15,19 +15,26 @@ Exemple de chemin : `$HOME/Guide-FFXIV-Terminal/GuideFFXIVTerminal.dll`.
 
 ## Commandes
 
-### Suivi des activités (0.8)
+### Suivi des activités et économie (0.9)
 
 | Commande | Rôle |
 | --- | --- |
-| `quotidien` · `hebdo` | Tableau de bord du jour ou de la semaine : missions aléatoires, peuples alliés, chasse, Mini Cactpot, servants, carte au trésor, mandats, approvisionnement ; Khloé, livraisons spéciales, mémoquartz, élites, revue de mode, Jumbo Cactpot, raids, JcJ, escadron. |
-| `priorites` | Les 10 activités qui valent le plus la peine maintenant (intérêt, urgence avant la remise à zéro, durée). |
+| `quotidien` · `hebdo` | Tableaux de bord du jour et de la semaine. Pour chaque activité : déblocage, éligibilité du job, complétion, récompense, compteur, limite, lieu. |
+| `priorites [--objectif gils\|equipement\|pgs\|experience\|montures\|completion\|deblocages]` | Les 10 activités qui valent le plus la peine maintenant. Une activité verrouillée n’y apparaît jamais. |
 | `reset` | Prochaines remises à zéro et minuteurs, à l’heure locale (changement d’heure compris). |
-| `farm` · `endgame` | Contenus sans remise à zéro (donjons sans fond, Eurêka, Bozja, réputations, jobs, armes reliques) et fin de jeu débloquée ou terminée. |
-| `gils` · `monnaies` | Portefeuille, monnaies proches du plafond et pistes pour gagner des gils. |
-| `activite NOM [fait\|annule]` | Détail d’une activité (gain, durée, comment), ou la noter faite à la main quand le jeu ne la rend pas lisible. |
+| `farm` · `endgame` | Activités répétables, contenus sans remise à zéro, collections, réputations, jobs, armes reliques ; fin de jeu débloquée ou terminée. |
+| `contenus [TYPE]` | Contenus non débloqués, avec la quête, le PNJ, la zone, les coordonnées, l’éthérite et la sous-éthérite. |
+| `gils` · `monnaies [toutes]` · `economie [--objectif GILS]` | Pistes classées en garanti, marché ou hasard. `monnaies` liste toutes les monnaies, y compris à zéro avec `toutes`. `economie` donne les conversions en objets revendables (gain net après taxe, ventes par jour, âge du relevé), une estimation des gils par heure avec ses hypothèses et le temps pour atteindre un objectif. |
+| `activite NOM [fait\|+1\|annule]` | Détail d’une activité, ou note manuelle (`+1` pour les tickets, billets, défis comptés un par un). |
 
-Chaque état indique sa fiabilité : **détecté** (lu en jeu), **calculé** (minuteur ou remise à zéro), **confirmé à la main** (noté avec `activite NOM fait`) ou **non lisible**. Le guide n’annonce jamais une activité faite sans l’une des trois premières. Une note manuelle expire seule à la remise à zéro suivante, et une valeur lue en jeu l’emporte sur une note contraire. Les notes sont gardées par personnage (clé anonyme) dans `activites.json`, à côté du dossier `terminal`. Les heures sont affichées dans le fuseau du terminal (`TZ` ou `/etc/localtime`). Toutes ces commandes acceptent `--json` avec des données structurées.
+Chaque état indique sa fiabilité : **détecté** (lu en jeu), **calculé** (minuteur ou remise à zéro), **confirmé à la main** ou **non lisible**.
+- Le guide n’annonce jamais une activité faite sans l’une des trois premières.
+- Une activité verrouillée est marquée « pas encore disponible », avec ce qui manque.
+- Une note manuelle expire seule à la remise à zéro suivante.
+- Une valeur lue en jeu l’emporte sur une note contraire.
+- Les notes sont gardées par personnage (clé anonyme) dans `activites.json`.
 
+Le format JSON est décrit dans [docs/Schemas-JSON.md](Schemas-JSON.md).
 
 ```bash
 ./ffxiv-guide journal

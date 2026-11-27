@@ -420,12 +420,14 @@ Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage 
         Roulettes = new Dictionary<uint, bool> { [1] = true, [2] = false, [3] = false },
         TribeAllowances = 4, CustomDeliveryAllowances = 0, LeveAllowances = 95,
         HasWondrousTails = true, WondrousTailsStickers = 5, WondrousTailsSecondChances = 2, WondrousTailsExpires = weekly.End,
-        NextMapAllowance = friday.AddHours(3),
+        NextMapAllowance = friday.AddHours(3), MapTimerRead = true, IsMentor = false,
         Retainers = [new RetainerState(90, 10, friday.AddHours(-1), 3, friday.AddDays(2)), new RetainerState(90, 10, friday.AddHours(5), 0, null)],
         Currencies = new Dictionary<uint, int> { [1] = 1_234_567, [20] = 89_000, [26807] = 1200 },
-        GrandCompanySealCap = 90_000, WeeklyTomestones = 450, WeeklyTomestoneLimit = 450, LimitedTomestoneItem = 47,
+        GrandCompanySealCap = 90_000, WeeklyTomestones = 450, WeeklyTomestoneLimit = 450, LimitedTomestoneItem = ActivityCatalog.LimitedTomestone(catalog),
     };
-    var player = new TestCharacter { Levels = new() { [24] = 100 }, Expansion = 5, Company = 2, Snapshot = snapshot };
+    // Gold Saucer, Fashion Report, Triple Triad and the first custom delivery client are unlocked.
+    var unlockedFeatures = new HashSet<uint> { 65971, 68617, 65973, 67087 };
+    var player = new TestCharacter { Levels = new() { [24] = 100, [16] = 50 }, Expansion = 5, Company = 2, Snapshot = snapshot, CompletedQuests = unlockedFeatures };
     var activityLog = new MemoryActivityLog();
     var clockNow = friday;
     GuideReply Ask(string mode, string query = "", string? cible = null) =>
@@ -435,10 +437,10 @@ Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage 
     Check(Row(day, "gain de niveaux").Contains("[fait]") && Row(day, "gain de niveaux").Contains("détecté")
         && Row(day, "donjons avancés").Contains("[à faire]"), "les missions aléatoires sont lues en jeu : " + Row(day, "gain de niveaux"));
     Check(Row(day, "peuples alliés").Contains("4 quête(s)"), "les quêtes de peuples alliés restantes sont lues");
-    Check(Row(day, "Mini Cactpot").Contains("[à vérifier]") && Row(day, "Mini Cactpot").Contains("non lisible"),
+    Check(Row(day, "Mini Cactpot").Contains("[à vérifier]") && Row(day, "Mini Cactpot").Contains("non lisible") && Row(day, "Mini Cactpot").Contains("+1"),
         "une activité non lisible n’est jamais annoncée faite sans preuve : " + Row(day, "Mini Cactpot"));
     Check(Row(day, "Servants").Contains("[à faire]") && Row(day, "Servants").Contains("1 tâche(s) terminée(s)"), "les servants revenus sont signalés");
-    Check(Row(day, "Carte au trésor").Contains("[en attente]"), "le minuteur de carte au trésor est lu");
+    Check(Row(day, "Carte au trésor à récolter").Contains("[en attente]"), "le minuteur de carte au trésor récoltée est lu : " + Row(day, "Carte au trésor"));
     Check(day.Data is ActivityView[] views && views.Any(view => view.Cle == "mini-cactpot" && view.Fiabilite == "non lisible"), "quotidien renvoie aussi des données structurées");
 
     var marked = Ask("activite", "mini-cactpot", "fait");
@@ -447,13 +449,13 @@ Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage 
     clockNow = friday.AddHours(2); // after the daily reset
     Check(Row(Ask("quotidien"), "Mini Cactpot").Contains("[à vérifier]"), "la note manuelle expire à la remise à zéro");
     Ask("activite", "tribus", "fait");
-    Check(Row(Ask("quotidien"), "peuples alliés").Contains("noté fait à la main, mais"), "le jeu l’emporte sur une note contraire");
+    Check(Row(Ask("quotidien"), "peuples alliés").Contains("noté à la main, mais"), "le jeu l’emporte sur une note contraire");
 
     var week = Ask("hebdo");
     Check(Row(week, "Khloé").Contains("5/9 vignettes") && Row(week, "Livraisons").Contains("[fait]") && Row(week, "Mémoquartz").Contains("[fait]"),
         "le carnet de Khloé, les livraisons et le plafond de mémoquartz sont lus : " + Row(week, "Khloé"));
     clockNow = friday.AddDays(-2); // Wednesday
-    Check(Row(Ask("hebdo"), "Revue de mode").Contains("[pas encore disponible]"), "la revue de mode est fermée en début de semaine");
+    Check(Row(Ask("hebdo"), "Revue de mode").Contains("[en attente]") && Row(Ask("hebdo"), "Revue de mode").Contains("ouvre"), "la revue de mode est fermée en début de semaine");
     clockNow = friday;
 
     var priorities = Ask("priorites");
@@ -468,8 +470,63 @@ Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage 
     Check(Ask("farm").Ok && Ask("endgame").Ok, "farm et endgame répondent");
     Check(!Ask("activite", "inexistante").Ok, "une activité inconnue est signalée");
     Check(!new GuideFFXIVTerminal.Guide(catalog, new TestCharacter()).Run(new(1, "quotidien", "")).Ok, "sans lecture des activités, le suivi le dit");
+
+    // 0.9 — unlocks, eligibility, counters, objectives, economy.
+    Check(catalog.Sheet<Item>().GetRow(ActivityCatalog.LimitedTomestone(catalog)).Name.ExtractText().Contains("mnémonique"),
+        "le mémoquartz plafonné est celui dont la limite hebdomadaire est définie (mnémonique)");
+    Check(Row(Ask("hebdo"), "Mémoquartz").Contains("mnémonique"), "le nom du mémoquartz plafonné est le même partout");
+    Check(Row(day, "mentor").Contains("[pas encore disponible]") && Row(day, "mentor").Contains("mentor"), "la roulette mentor exige le statut de mentor : " + Row(day, "mentor"));
+    var expertDuties = catalog.Sheet<ContentFinderCondition>().Where(duty => duty.ExpertRoulette && !duty.Name.IsEmpty).ToArray();
+    var partly = new TestCharacter
+    {
+        Levels = new() { [24] = 100 }, Expansion = 5, Company = 2, CompletedQuests = unlockedFeatures,
+        Snapshot = snapshot with { Roulettes = new Dictionary<uint, bool> { [5] = false },
+            Duties = expertDuties.Select((duty, index) => new DutyState(duty.RowId, index == 0, false)).ToDictionary(state => state.DutyId) },
+    };
+    var expert = new GuideFFXIVTerminal.Guide(catalog, partly, null, null, activityLog, () => clockNow).Run(new(1, "quotidien", "", Fuseau: "UTC"));
+    Check(expertDuties.Length < 2 || (Row(expert, "expert").Contains("[pas encore disponible]") && Row(expert, "expert").Contains("manque")),
+        "la roulette expert demande toutes ses missions débloquées : " + Row(expert, "expert"));
+    Check(!Ask("activite", "role-recherche", "fait").Ok && Row(Ask("farm"), "Rôle recherché").Contains("[répétable]"), "le rôle recherché est répétable sans limite quotidienne");
+    var noGatherer = new TestCharacter { Levels = new() { [24] = 100, [16] = 16 }, Expansion = 5, Company = 2, Snapshot = snapshot, CompletedQuests = unlockedFeatures };
+    Check(Row(new GuideFFXIVTerminal.Guide(catalog, noGatherer, null, null, activityLog, () => clockNow).Run(new(1, "quotidien", "", Fuseau: "UTC")), "Carte au trésor à récolter")
+        .Contains("[pas encore disponible]"), "le délai de 18 h ne concerne que la récolte (récolteur niveau 40)");
+    var freeMap = new TestCharacter { Levels = new() { [24] = 100, [16] = 50 }, Expansion = 5, Company = 2, CompletedQuests = unlockedFeatures, Snapshot = snapshot with { NextMapAllowance = null } };
+    Check(Row(new GuideFFXIVTerminal.Guide(catalog, freeMap, null, null, activityLog, () => clockNow).Run(new(1, "quotidien", "", Fuseau: "UTC")), "Carte au trésor à récolter")
+        .Contains("[à faire]"), "sans délai en cours, une carte peut être récoltée");
+    var expiredJournal = new TestCharacter { Levels = new() { [24] = 100 }, Expansion = 5, Company = 2, CompletedQuests = unlockedFeatures,
+        Snapshot = snapshot with { WondrousTailsExpires = friday.AddDays(-3) } };
+    var khloe = new GuideFFXIVTerminal.Guide(catalog, expiredJournal, null, null, activityLog, () => clockNow).Run(new(1, "activite", "carnet-khloe", Fuseau: "UTC"));
+    Check(khloe.Lines.Any(line => line.Contains("carnet expiré")) && khloe.Lines.Any(line => line.StartsWith("  Récompense : nouveau carnet")),
+        "l’expiration du carnet et le renouvellement du mardi sont séparés : " + string.Join(" | ", khloe.Lines));
+    var noClient = new TestCharacter { Levels = new() { [24] = 100 }, Expansion = 5, Company = 2, Snapshot = snapshot with { CustomDeliveryAllowances = 12 } };
+    var noClientGuide = new GuideFFXIVTerminal.Guide(catalog, noClient, null, null, activityLog, () => clockNow);
+    Check(Row(noClientGuide.Run(new(1, "hebdo", "", Fuseau: "UTC")), "Livraisons").Contains("[pas encore disponible]")
+        && !noClientGuide.Run(new(1, "priorites", "", Fuseau: "UTC")).Lines.Any(line => line.Contains("Livraisons")),
+        "sans client débloqué, les livraisons ne sont jamais proposées : " + Row(noClientGuide.Run(new(1, "hebdo", "", Fuseau: "UTC")), "Livraisons"));
+    var allPriorities = Ask("priorites");
+    Check(allPriorities.Data is ActivityView[] ranked && ranked.All(view => view.Etat != "pas encore disponible"), "une activité verrouillée n’est jamais une priorité");
+    var pgs = new GuideFFXIVTerminal.Guide(catalog, player, null, null, activityLog, () => clockNow)
+        .Run(new(1, "priorites", "", Fuseau: "UTC", Objectif: "pgs"));
+    Check(pgs.Ok && pgs.Data is ActivityView[] pgsViews && pgsViews.Length > 0 && pgsViews.All(view => view.Objectifs!.Contains("pgs")),
+        "les priorités suivent l’objectif choisi : " + string.Join(" | ", pgs.Lines.Take(4)));
+    Ask("activite", "jumbo-cactpot", "+1");
+    Ask("activite", "jumbo-cactpot", "+1");
+    Check(Row(Ask("hebdo"), "Jumbo Cactpot").Contains("2/3"), "les tentatives sont comptées une à une : " + Row(Ask("hebdo"), "Jumbo Cactpot"));
+    var allCurrencies = Ask("monnaies", "toutes");
+    Check(allCurrencies.Lines.Any(line => line.StartsWith("À zéro :") && line.Contains("Marque de loup")), "les monnaies à zéro sont listées sur demande");
+
+    // Economy: the best exchange for bicolor gems, priced by a fixed market.
+    var gemDeal = new ExchangeIndex(catalog).ByCurrency[26807].First(exchange => TradeGuide.IsTradable(catalog.Sheet<Item>().GetRow(exchange.ItemId)));
+    var trader09 = new TestCharacter { Levels = new() { [24] = 100 }, Expansion = 5, Company = 2, HomeWorld = 400, CompletedQuests = unlockedFeatures, Snapshot = snapshot };
+    var gemMarket = new FixedMarket(new() { [(gemDeal.ItemId, false)] = new(gemDeal.ItemId, false, 5000, 4800, 4900, 12, null, null, 30, friday.AddHours(-2)) }, (0.03, "Kugane"));
+    var economy = new GuideFFXIVTerminal.Guide(catalog, trader09, gemMarket, null, activityLog, () => clockNow).Run(new(1, "economie", "", Fuseau: "UTC", Objectif: "5000000"));
+    Check(economy.Ok && economy.Lines.Any(line => line.Contains("Gemme bicolore") && line.Contains("par unité de monnaie"))
+        && economy.Lines.Any(line => line.Contains("Gils par heure")) && economy.Lines.Any(line => line.StartsWith("Objectif 5")) && economy.Data is not null,
+        "economie convertit les monnaies, estime les gils par heure et suit l’objectif : " + string.Join(" | ", economy.Lines.Take(8)));
+    var contents = Ask("contenus");
+    Check(contents.Ok, "contenus répond : " + string.Join(" | ", contents.Lines.Take(3)));
     if (Environment.GetEnvironmentVariable("SHOW_ACTIVITIES") is not null)
-        foreach (var mode in new[] { "quotidien", "hebdo", "priorites", "reset", "monnaies", "gils", "farm", "endgame" })
+        foreach (var mode in new[] { "quotidien", "hebdo", "priorites", "reset", "monnaies", "gils", "farm", "endgame", "contenus" })
             Console.WriteLine($"=== {mode}{Environment.NewLine}{string.Join(Environment.NewLine, Ask(mode).Lines)}");
     Console.WriteLine("Suivi des activités : remises à zéro, détection, notes manuelles et priorités vérifiés.");
 }
