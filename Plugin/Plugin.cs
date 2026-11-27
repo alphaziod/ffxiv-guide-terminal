@@ -27,6 +27,9 @@ public sealed class Plugin : IDalamudPlugin
         var catalog = new GameCatalog(data.GameData, SupplementalCatalog.FindInstalled(configDirectory),
             error => log.Warning(error, "Les données complémentaires d’Allagan Tools sont indisponibles."));
         var map = new GameMap(framework);
+        var activityLog = new FileActivityLog(Path.Combine(configDirectory, "activites.json"));
+        // Sheet data of the activity tracker, prepared once on the first activity command.
+        var activityInputs = new Lazy<ActivityInputs>(() => PrepareActivities(catalog));
         var stop = stopping.Token;
         bridge = new TerminalBridge(Path.Combine(configDirectory, "terminal"));
 
@@ -71,7 +74,8 @@ public sealed class Plugin : IDalamudPlugin
             // "perso" reports everything, including quests.
             var needsTeleports = request.Mode is "zone" or "vol" or "carte";
             var needsFlight = request.Mode is "vol" or "carte";
-            var needsHunts = request.Mode is "chasse" or "carte";
+            var needsActivities = Guide.ActivityModes.Contains(request.Mode);
+            var needsHunts = request.Mode is "chasse" or "carte" || needsActivities;
             var jobs = catalog.Sheet<ClassJob>().Where(job => job.RowId > 0).ToArray();
             var huntOrderStarts = needsHunts
                 ? catalog.Sheet<MobHuntOrderType>().ToDictionary(row => row.RowId, row => row.OrderStart.RowId)
@@ -85,11 +89,24 @@ public sealed class Plugin : IDalamudPlugin
                     needsQuests ? catalog.QuestIds : [],
                     needsTeleports ? aetherytes : null,
                     needsFlight ? catalog.Flights : null,
-                    huntOrderStarts, jobs);
+                    huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null);
             }).WaitAsync(stop).GetAwaiter().GetResult();
 
-            return new Guide(catalog, character, market, map).Run(request);
+            return new Guide(catalog, character, market, map, activityLog).Run(request);
         }
+    }
+
+    private static ActivityInputs PrepareActivities(GameCatalog catalog)
+    {
+        var roulettes = catalog.Sheet<ContentRoulette>()
+            .Where(row => !row.Name.IsEmpty && row.IsInDutyFinder && !row.IsGoldSaucer && row.CompletionArrayIndex >= 0)
+            .Select(row => row.RowId).ToArray();
+        var followed = new HashSet<uint>([2, 4, 5, 9, 21, 26, 28, 29, 30, 37, 38]);
+        var duties = catalog.Sheet<ContentFinderCondition>().Where(duty => !duty.Name.IsEmpty && followed.Contains(duty.ContentType.RowId)).ToArray();
+        // The tomestone with a weekly cap is the most recent one.
+        var limited = catalog.Sheet<TomestonesItem>().Where(row => row.Item.RowId > 0 && row.Tomestones.RowId > 0)
+            .OrderByDescending(row => row.Tomestones.RowId).Select(row => row.Item.RowId).FirstOrDefault();
+        return new ActivityInputs(roulettes, duties, limited, 0);
     }
 
     public void Dispose()

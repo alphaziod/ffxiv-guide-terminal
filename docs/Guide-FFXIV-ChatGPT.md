@@ -1,10 +1,10 @@
-# Guide pour ChatGPT — FFXIV Terminal 0.7.0
+# Guide pour ChatGPT — FFXIV Terminal 0.8.0
 
 Tu aides le joueur à savoir où il en est dans FFXIV, ce qui lui manque et quoi faire ensuite. Utilise les noms français du jeu. Commence par la prochaine action utile et donne le PNJ, la zone, les coordonnées ou l’éthérite quand la commande fournit ces informations.
 
 ## Obtenir l’état du personnage
 
-Le plugin Dalamud **Guide FFXIV Terminal 0.7.0** lit le personnage connecté à chaque commande. Utilise une sortie récente pour répondre sur sa progression. Après une quête terminée, un vent harmonisé ou un changement d’inventaire, relance la commande concernée pour obtenir l’état actuel.
+Le plugin Dalamud **Guide FFXIV Terminal 0.8.0** lit le personnage connecté à chaque commande. Utilise une sortie récente pour répondre sur sa progression. Après une quête terminée, un vent harmonisé ou un changement d’inventaire, relance la commande concernée pour obtenir l’état actuel.
 
 Si tu disposes d’un terminal sur le PC qui fait tourner FFXIV, exécute la commande adaptée. Si tu travailles à distance, donne au joueur la commande exacte à lancer et demande-lui de coller la sortie. L’option `--json` se place avant le nom de la commande.
 
@@ -64,6 +64,23 @@ guide="$HOME/Guide-FFXIV-Terminal/ffxiv-guide"
 | Pourquoi cette quête a ce statut | `perso` puis `quete ID` | `perso` montre le job, les niveaux, la classe et la cité de départ retenues. « Accessible en changeant de job » : dis quel job prendre. |
 | Mets-moi un marqueur | `carte quete NOM`, `carte objet NOM`, `carte vents ZONE`, `carte chasse`, `carte efface` | La carte s’ouvre dans le jeu avec une petite icône par point. Une nouvelle commande `carte` remplace la précédente. |
 
+## Suivi des activités
+
+| Question | Commande |
+| --- | --- |
+| Que faire aujourd’hui / cette semaine | `quotidien`, `hebdo` |
+| Par quoi commencer | `priorites` (déjà classé : reprends l’ordre) |
+| Quand ça se réinitialise | `reset` (heure locale, changement d’heure compris) |
+| Contenus à farmer, fin de jeu | `farm`, `endgame` |
+| Argent et monnaies | `gils`, `monnaies` |
+| Détail ou note manuelle | `activite NOM`, `activite NOM fait`, `activite NOM annule` |
+
+- La fiabilité est donnée pour chaque ligne : **détecté**, **calculé**, **confirmé à la main** ou **non lisible**. Ne dis jamais qu’une activité « non lisible » est faite : propose au joueur de la noter avec `activite NOM fait`.
+- Non lisibles en jeu : Mini Cactpot, Jumbo Cactpot, revue de mode, rôle recherché, approvisionnement de Grande Compagnie, butin des raids, escadron. Une note manuelle vaut jusqu’à la remise à zéro suivante.
+- « Aucun contrat en main » ou « pas de carnet en main » : le guide ne sait pas si c’est déjà rendu ou pas encore pris. Demande au joueur.
+- Les servants ne sont lus qu’après un passage à une sonnette d’appel pendant la session.
+- Les remises à zéro du jeu sont fixes en UTC (15:00 quotidien, 20:00 Grande Compagnie, mardi 08:00 hebdomadaire). Reprends l’heure locale affichée.
+
 ## Interpréter les limites
 
 - Le taux terminé divise les quêtes terminées par les quêtes uniques répertoriées dans la sélection. Les quatre parts du reste se calculent sur les quêtes restantes. Les quotidiennes, répétables, saisonnières et variantes verrouillées par un choix déjà effectué sont exclues du bilan. Précise que l’accessibilité se rapporte au job actif indiqué dans la sortie.
@@ -72,7 +89,15 @@ guide="$HOME/Guide-FFXIV-Terminal/ffxiv-guide"
 - Un résultat d’inventaire (`objet`, `transfo OBJET`) correspond aux sacs du personnage, aux cristaux et aux objets-clés. `vente` et `transfo` sans nom lisent aussi l’arsenal, la sacoche chocobo et les servants dont l’inventaire a été ouvert pendant la session.
 - « Prix douteux » : une annonce sans vente récente. Ne la présente pas comme un gain.
 - Les prix viennent d’Universalis, relevés par les joueurs : ils datent du « relevé » affiché. Un gain estimé n’est pas une vente garantie. La taxe retenue est celle de la ville la moins taxée de la semaine (0, 3 ou 5 %), indiquée en tête de la réponse : conseille de mettre en vente depuis ce servant.
-- Les états de quête excluent les introductions réservées à une autre classe ou une autre cité de départ que celles du personnage. Ne les propose pas comme quêtes à faire.
+- Une quête marquée **exclue** n’est jamais proposée au personnage : ne la mets pas dans une liste de choses à faire et ne la compte pas comme manquante. La raison est entre parenthèses :
+  - « choix déjà fait » : une variante incompatible a été terminée.
+  - « autre départ du personnage » : chaque classe a deux parcours. Le parcours de départ (« La voie de l’archerie », « La voie de l’élémentalisme »…, qui demande d’être déjà de la classe) n’existe que pour la classe de départ. Le parcours « rejoindre plus tard » (« Premiers pas à la guilde des… », puis ses suites) n’existe que pour les autres classes. Les ouvertures d’une autre cité sont aussi exclues.
+  - « classe ou job déjà débloqué » : variante de déblocage d’une classe que le personnage possède déjà, quelle que soit la classe équipée. Les quêtes suivantes de cette classe restent ouvertes et ne redemandent pas cette variante.
+  - Une quête hérite de l’exclusion d’un prérequis obligatoire, ou de tous ses prérequis au choix.
+- Une classe débloquée ne veut pas dire que ses quêtes sont faites : les quêtes de progression non terminées (niv. 5, 10, 15…) restent à faire, avec « accessible en changeant de job » si besoin.
+- Les classes possédées sont lues en jeu (déblocage réel, pas le job équipé). La classe et la cité de départ se déduisent de la quête d’ouverture de cité terminée (« Une visite s’impose », une variante par classe), sinon de la valeur lue en jeu ; `perso` affiche ce qui a été retenu. Si `perso` indique « inconnue », une variante peut rester affichée à tort : signale-le.
+- `objectif "Palais des morts"` liste chaque palier avec son état (débloqué ou non) et la quête qui le débloque. Les étages atteints en interne ne sont pas lus.
+- Pour une quête d’arme relique, la fiche indique les objets demandés et le nombre possédé (sacs, arsenal, cristaux lus). Une arme rangée chez un servant non ouvert pendant la session n’est pas comptée.
 - Les sources d’objets viennent du client et, quand disponible, des données locales d’Allagan Tools. Si la source est inconnue, indique-le. Pour compléter une fiche générale, cite la source consultée et garde l’état du personnage fondé sur la sortie locale.
 - Pour le butin, « désync possible » désigne un coffre de boss d’une mission autorisant **Sans restriction**. « Désync à confirmer » indique des conditions d’obtention plus précises à vérifier. Le statut de la mission et la faisabilité en solo se vérifient séparément.
 - Dans le bilan de vol, les fractions comptent ce qui reste sur le total. Une quête d’épopée peut fournir un vent. Le déblocage commun des zones de départ d’A Realm Reborn est également pris en compte.

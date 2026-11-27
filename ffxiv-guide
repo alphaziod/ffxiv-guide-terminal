@@ -9,6 +9,19 @@ import time
 from uuid import uuid4
 
 
+def local_zone():
+    """IANA name of the local time zone (Europe/Paris…), so the plugin shows local reset times."""
+    if os.environ.get("TZ", "").strip(":"):
+        return os.environ["TZ"].strip(":")
+    try:
+        target = os.path.realpath("/etc/localtime")
+        if "/zoneinfo/" in target:
+            return target.split("/zoneinfo/", 1)[1]
+        return Path("/etc/timezone").read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="affiche la réponse JSON")
@@ -44,17 +57,40 @@ def main():
     marker.add_argument("cible", choices=["quete", "objet", "vents", "chasse", "efface"],
                         help="quete NOM · objet NOM · vents [ZONE|ici] · chasse · efface")
     marker.add_argument("query", nargs="*", metavar="NOM")
+    for mode, help_text in {
+        "quotidien": "tableau de bord des activités quotidiennes (missions aléatoires, peuples alliés, servants…)",
+        "hebdo": "tableau de bord des activités hebdomadaires (Khloé, livraisons, mémoquartz, revue de mode…)",
+        "priorites": "ce qu’il vaut le plus la peine de faire maintenant",
+        "reset": "prochaines remises à zéro à l’heure locale",
+        "farm": "contenus à farmer sans remise à zéro (donjons sans fond, Eurêka, Bozja, réputations, jobs…)",
+        "endgame": "contenus de fin de jeu débloqués et terminés",
+        "gils": "gils et pistes pour en gagner",
+        "monnaies": "monnaies du personnage et plafonds",
+    }.items():
+        commands.add_parser(mode, help=help_text)
+    activity = commands.add_parser("activite", help="détail d’une activité, ou la noter faite à la main")
+    activity.add_argument("query", nargs="+", metavar="NOM")
+    marks = activity.add_mutually_exclusive_group()
+    marks.add_argument("--fait", dest="note", action="store_const", const="fait", help="note l’activité faite pour la période en cours")
+    marks.add_argument("--annule", dest="note", action="store_const", const="annule", help="retire la note")
     args = parser.parse_args()
 
-    query = " ".join(getattr(args, "query", [])).strip()
-    optional = {"journal", "zone", "vol", "vente", "transfo", "chasse", "carte", "perso"}
+    words = list(getattr(args, "query", []))
+    # "activite mini-cactpot fait" works like "--fait".
+    if args.mode == "activite" and args.note is None and len(words) > 1 and words[-1] in {"fait", "annule"}:
+        args.note = words.pop()
+    query = " ".join(words).strip()
+    optional = {"journal", "zone", "vol", "vente", "transfo", "chasse", "carte", "perso",
+                "quotidien", "hebdo", "priorites", "reset", "farm", "endgame", "gils", "monnaies"}
     if len(query) > 250 or (args.mode not in optional and not query):
         parser.error("indique un nom de 1 à 250 caractères")
     if args.mode == "carte" and args.cible in {"quete", "objet"} and not query:
         parser.error(f"indique le nom pour « carte {args.cible} »")
-    message = {"version": 1, "mode": args.mode, "query": query}
+    message = {"version": 1, "mode": args.mode, "query": query, "fuseau": local_zone()}
     if args.mode == "carte":
         message["cible"] = args.cible
+    if args.mode == "activite" and args.note:
+        message["cible"] = args.note
     if args.mode == "vente":
         if not 0 <= args.minimum <= 100_000_000:
             parser.error("indique un gain minimal entre 0 et 100 000 000 gils")

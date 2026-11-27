@@ -52,6 +52,21 @@ prints the French lines
 | `Plugin/SourceIndex.cs` | Vendors, gathering points, fishing spots and rewards per item. |
 | `Plugin/SupplementalCatalog.cs` | Allagan Tools community tables, read as data from its DLL. |
 
+## Activity tracker (`Plugin/Activities/`)
+
+* `ResetClock` — reset periods in UTC (daily 15:00, Grand Company 20:00, weekly Tuesday 08:00,
+  Fashion Report window, Jumbo Cactpot draw by region) and local display through `TimeZoneInfo`
+  (the terminal sends its IANA zone, so DST is handled).
+* `ActivitySnapshot` — what the game exposes (roulettes, allowances, Wondrous Tails, timers,
+  retainers, currencies, duties). Read on the game thread by `ActivityReader`; every part is
+  optional and stays null when unreadable.
+* `ActivityCatalog` — the activity list: one entry per duty roulette from the `ContentRoulette`
+  sheet, plus fixed activities, each with an optional detector.
+* `ActivityLog` — manual marks (`activite NOM fait`) per anonymous character key, in
+  `activites.json`. A mark only counts for the current reset period.
+* `ActivityGuide` — the commands. `Resolve` combines detection and marks: a detected value wins
+  over a contradicting mark, and nothing is "done" without evidence.
+
 ## Rules the code follows
 
 * **Game memory is read on the game thread only**, once per request, in `LiveCharacter`.
@@ -66,6 +81,17 @@ prints the French lines
 * **Coordinates**: `Level` and `ExportedGatheringPoint` are world positions; `FishingSpot` and
   `MapMarker` are pixels on the 2048 × 2048 map texture; Allagan Tools' `MobSpawn` is in-game map
   coordinates. `GameCatalog` converts all of them to world positions for the map.
+* **Quest exclusions are data-driven** (`QuestAvailability.Unreachable`), never per-character lists:
+  - a choice already made (`QuestLock`);
+  - a city opening of another starting class or city (`StarterQuest`: ManXxx001–004; the completed
+    one gives the starting class and city);
+  - each class has two unlock paths (`Quest.ClassJobUnlock` shared by several quests). The starting
+    path asks to already be the class (ClsXxx000, `RequiresBeing`); the "join later" path is open to
+    all classes (ClsXxx999 → 998 → 100 → 997). The path that does not match the starting class is
+    excluded with everything that follows it;
+  - an unlock variant of a class already owned (`IUnlockState.IsClassJobUnlocked`): excluded, but it
+    *counts as done* for the quests that follow it (`Satisfied`), so later class quests stay open;
+  - a quest inherits the exclusion of a required prerequisite, or of all its alternatives.
 
 ## Third-party data
 

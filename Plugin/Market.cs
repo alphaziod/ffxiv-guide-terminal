@@ -205,4 +205,6 @@ internal static class Gil
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     internal static string Format(double amount) => $"{Math.Round(amount).ToString("#,0", French)} gils";
     internal static string Rate(double value) => value.ToString("0.#", French);
+    /// <summary>A plain French number ("1 234 567"), for amounts that are not gil.</summary>
+    internal static string Number(double amount) => Math.Round(amount).ToString("#,0", French);
 }

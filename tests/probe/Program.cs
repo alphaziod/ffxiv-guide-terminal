@@ -11,6 +11,27 @@ var command = args[1];
 var rest = args.Skip(2).ToArray();
 switch (command)
 {
+    case "roulettes":
+        foreach (var row in catalog.Sheet<ContentRoulette>().Where(row => !row.Name.IsEmpty))
+            Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} | finder={row.IsInDutyFinder} gs={row.IsGoldSaucer} pvp={row.IsPvP} lvl={row.RequiredLevel} ex={row.RequiredExVersion.RowId} idx={row.CompletionArrayIndex} tome={row.RewardTomeA}/{row.RewardTomeB}/{row.RewardTomeC}");
+        break;
+    case "contenttypes":
+        foreach (var row in catalog.Sheet<ContentType>())
+            Console.WriteLine($"{row.RowId} {row.Name.ExtractText()} duties={catalog.Sheet<ContentFinderCondition>().Count(duty => duty.ContentType.RowId == row.RowId && !duty.Name.IsEmpty)}");
+        break;
+    case "tomestones":
+        foreach (var row in catalog.Sheet<TomestonesItem>().Where(row => row.Item.RowId > 0))
+            Console.WriteLine($"{row.RowId} item={row.Item.RowId} {catalog.Sheet<Item>().GetRowOrDefault(row.Item.RowId)?.Name.ExtractText()} tomestones={row.Tomestones.RowId} slot={row.CurrencyInventorySlot}");
+        break;
+    case "items":
+        foreach (var raw in rest)
+            if (catalog.Sheet<Item>().GetRowOrDefault(uint.Parse(raw)) is { } item)
+                Console.WriteLine($"{item.RowId} {item.Name.ExtractText()} stack={item.StackSize} cat={item.ItemUICategory.RowId}");
+        break;
+    case "worlds":
+        foreach (var world in catalog.Sheet<World>().Where(world => world.IsPublic))
+            Console.WriteLine($"{world.RowId} {world.Name.ExtractText()} dc={world.DataCenter.RowId} region={world.DataCenter.ValueNullable?.Region}");
+        break;
     case "quest":
         foreach (var raw in rest)
         {
@@ -199,6 +220,15 @@ switch (command)
         Console.WriteLine($"tribe {tribeId} {catalog.Sheet<BeastTribe>().GetRowOrDefault(tribeId)?.Name.ExtractText()}");
         foreach (var g in quests.Where(q => q.BeastTribe.RowId == tribeId).GroupBy(q => (q.BeastReputationRank.RowId, q.DailyQuestPool > 0, q.BeastReputationValue)).OrderBy(g => g.Key))
             Console.WriteLine($"  rank={g.Key.Item1} daily={g.Key.Item2} value={g.Key.Item3} count={g.Count()} ex={string.Join(" | ", g.Take(3).Select(q => $"{q.Name.ExtractText()} #{q.RowId} prev={string.Join(",", q.PreviousQuest.Select(p => p.RowId))}"))}");
+        break;
+    }
+    case "unlocks":
+    {
+        foreach (var job in catalog.Sheet<ClassJob>().Where(j => j.RowId > 0))
+        {
+            var viaQuest = quests.Where(q => q.ClassJobUnlock.RowId == job.RowId).Select(q => $"{q.RowId}:{q.Id.ExtractText()}").ToArray();
+            Console.WriteLine($"{job.RowId} {job.Abbreviation.ExtractText()} {job.Name.ExtractText()} parent={job.ClassJobParent.RowId} unlockQuest={job.UnlockQuest.RowId}:{quests.GetRowOrDefault(job.UnlockQuest.RowId)?.Id.ExtractText()} viaClassJobUnlock=[{string.Join(" ", viaQuest)}]");
+        }
         break;
     }
     case "towns":

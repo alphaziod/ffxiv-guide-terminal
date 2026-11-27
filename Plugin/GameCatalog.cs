@@ -37,6 +37,28 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
     private Dictionary<uint, StarterQuest> BuildStarters() => Sheet<Quest>().Where(row => row.RowId >= 65_536)
         .Select(GuideFFXIVTerminal.StarterQuest.From).OfType<StarterQuest>().ToDictionary(starter => starter.Id);
 
+    /// <summary>Items a quest script asks to bring (RITEM0, RITEM1… parameters).</summary>
+    internal IEnumerable<uint> QuestScriptItems(Quest quest) => quest.QuestParams
+        .Where(parameter => parameter.ScriptInstruction.ExtractText().StartsWith("RITEM", StringComparison.Ordinal) && parameter.ScriptArg > 0)
+        .Select(parameter => parameter.ScriptArg).Distinct();
+
+    private Dictionary<uint, int>? unlockVariants;
+
+    /// <summary>
+    /// The class a quest unlocks when that quest is one of several variants for the same class
+    /// (starting class intro, city opening, "join later" guild quest...). Null for any other quest,
+    /// including single job unlock quests: owning such a job means its only quest is already done.
+    /// </summary>
+    internal uint? UnlockVariantOf(Quest quest)
+    {
+        var classId = quest.ClassJobUnlock.RowId;
+        if (classId == 0)
+            return null;
+        unlockVariants ??= Sheet<Quest>().Where(row => row.ClassJobUnlock.RowId > 0)
+            .GroupBy(row => row.ClassJobUnlock.RowId).ToDictionary(group => group.Key, group => group.Count());
+        return unlockVariants.GetValueOrDefault(classId) > 1 ? classId : null;
+    }
+
     private uint[]? questIds;
     internal uint[] QuestIds => questIds ??= Graph.Quests.Keys.ToArray();
 

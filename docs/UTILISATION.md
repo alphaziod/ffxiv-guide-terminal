@@ -1,4 +1,4 @@
-# Guide FFXIV Terminal 0.7.0
+# Guide FFXIV Terminal 0.8.0
 
 Plugin Dalamud API 15 et commande Linux `ffxiv-guide`. La commande utilise le personnage connecté. Les requêtes et les réponses passent par des fichiers locaux. Le plugin lit l’état du jeu. Sa seule action en jeu est la commande `carte`, qui pose un marqueur sur la carte et l’ouvre.
 
@@ -14,6 +14,20 @@ Exemple de chemin : `$HOME/Guide-FFXIV-Terminal/GuideFFXIVTerminal.dll`.
 [Documentation Dalamud sur les plugins locaux](https://dalamud.dev/faq/getting-started/#how-do-i-hot-reload-my-plugin)
 
 ## Commandes
+
+### Suivi des activités (0.8)
+
+| Commande | Rôle |
+| --- | --- |
+| `quotidien` · `hebdo` | Tableau de bord du jour ou de la semaine : missions aléatoires, peuples alliés, chasse, Mini Cactpot, servants, carte au trésor, mandats, approvisionnement ; Khloé, livraisons spéciales, mémoquartz, élites, revue de mode, Jumbo Cactpot, raids, JcJ, escadron. |
+| `priorites` | Les 10 activités qui valent le plus la peine maintenant (intérêt, urgence avant la remise à zéro, durée). |
+| `reset` | Prochaines remises à zéro et minuteurs, à l’heure locale (changement d’heure compris). |
+| `farm` · `endgame` | Contenus sans remise à zéro (donjons sans fond, Eurêka, Bozja, réputations, jobs, armes reliques) et fin de jeu débloquée ou terminée. |
+| `gils` · `monnaies` | Portefeuille, monnaies proches du plafond et pistes pour gagner des gils. |
+| `activite NOM [fait\|annule]` | Détail d’une activité (gain, durée, comment), ou la noter faite à la main quand le jeu ne la rend pas lisible. |
+
+Chaque état indique sa fiabilité : **détecté** (lu en jeu), **calculé** (minuteur ou remise à zéro), **confirmé à la main** (noté avec `activite NOM fait`) ou **non lisible**. Le guide n’annonce jamais une activité faite sans l’une des trois premières. Une note manuelle expire seule à la remise à zéro suivante, et une valeur lue en jeu l’emporte sur une note contraire. Les notes sont gardées par personnage (clé anonyme) dans `activites.json`, à côté du dossier `terminal`. Les heures sont affichées dans le fuseau du terminal (`TZ` ou `/etc/localtime`). Toutes ces commandes acceptent `--json` avec des données structurées.
+
 
 ```bash
 ./ffxiv-guide journal
@@ -65,9 +79,9 @@ Exemple de chemin : `$HOME/Guide-FFXIV-Terminal/GuideFFXIVTerminal.dll`.
 
 La commande regroupe les quêtes par éthérite d’après les positions sur la carte. Elle lit la liste de tes téléportations pour afficher les TP disponibles et les éthérites à harmoniser. Quand une autre éthérite de la zone est disponible, elle l’indique. Elle peut aussi associer une partie de ville à l’éthérite principale via le réseau urbain.
 
-Les fiches indiquent **accessible**, **accessible en changeant de job**, **bloquée**, **accessibilité à confirmer** ou **exclue** selon les conditions que le plugin peut lire. « Accessible en changeant de job » veut dire que le job actif ne convient pas mais qu’un autre job du personnage a le bon niveau : la fiche dit lequel. La classe et la cité de départ se déduisent des quêtes d’introduction terminées, plus fiables que la valeur lue en mémoire. Les quotidiennes de peuple allié ne sont plus listées dans le détail des zones (elles ne comptent pas dans le bilan). Il vérifie les quêtes prérequises, les choix de quête, le job actuel, son niveau et la réputation des peuples alliés. Quand les points manquent, il indique le rang, le seuil et les points restants. La sélection quotidienne et certaines conditions scriptées se vérifient dans le jeu. [Icônes de quête sur le Lodestone](https://na.finalfantasyxiv.com/uiguide/know/faq-display/interface_npc_icon.html)
+Les fiches indiquent **accessible**, **accessible en changeant de job**, **bloquée**, **accessibilité à confirmer** ou **exclue** selon les conditions que le plugin peut lire. « Accessible en changeant de job » veut dire que le job actif ne convient pas mais qu’un autre job du personnage a le bon niveau : la fiche dit lequel. La classe et la cité de départ se déduisent de la quête d’ouverture de cité terminée (ManXxx002–004, une par classe), sinon de la valeur lue en mémoire. Les quotidiennes de peuple allié ne sont plus listées dans le détail des zones (elles ne comptent pas dans le bilan). Il vérifie les quêtes prérequises, les choix de quête, le job actuel, son niveau et la réputation des peuples alliés. Quand les points manquent, il indique le rang, le seuil et les points restants. La sélection quotidienne et certaines conditions scriptées se vérifient dans le jeu. [Icônes de quête sur le Lodestone](https://na.finalfantasyxiv.com/uiguide/know/faq-display/interface_npc_icon.html)
 
-Le taux terminé prend pour total les quêtes uniques répertoriées. Les parts accessibles, bloquées, en cours et à confirmer sont calculées sur les quêtes restantes. Les quêtes encore verrouillées par un prérequis comptent dans le bilan, y compris les étapes suivantes d’une série. Le bilan indique le job actif et exclut les quotidiennes, répétables, saisonnières et variantes verrouillées par un choix déjà effectué. Il exclut aussi les quêtes d’introduction réservées à une autre classe ou une autre cité de départ que celles de ton personnage (par exemple « Premiers pas à la guilde des maîtres d’hast » si tu n’as pas commencé maître d’hast), ainsi que leurs suites. Les quêtes de déblocage d’une classe demandent le niveau 10 de la classe de départ, et non d’être déjà de cette classe. Les zones utilisent les lieux de départ du client. Le bilan global inclut aussi les quêtes rattachées au journal dont le lieu manque.
+Le taux terminé prend pour total les quêtes uniques répertoriées. Les parts accessibles, bloquées, en cours et à confirmer sont calculées sur les quêtes restantes. Les quêtes encore verrouillées par un prérequis comptent dans le bilan, y compris les étapes suivantes d’une série. Le bilan indique le job actif et exclut les quotidiennes, répétables, saisonnières et variantes verrouillées par un choix déjà effectué. Il exclut aussi les quêtes d’introduction réservées à une autre classe ou une autre cité de départ que celles de ton personnage (par exemple « Premiers pas à la guilde des maîtres d’hast » si tu n’as pas commencé maître d’hast), ainsi que leurs suites. Chaque classe a deux parcours de quêtes : le parcours de départ (ClsXxx000/001/002, la quête demande d’être déjà de la classe) et le parcours « rejoindre plus tard » (ClsXxx999 « Premiers pas à la guilde… » puis 998/100/997). Le premier n’existe que pour ta classe de départ, le second que pour les autres classes : l’autre parcours est exclu avec ses suites. Les variantes de déblocage d’une classe que tu possèdes déjà (lue en jeu, quel que soit le job équipé) sont marquées « exclue (classe ou job déjà débloqué) » : la quête suivante ne les redemande pas. Posséder une classe ne marque pas ses quêtes comme faites. La règle est générique : elle lit `Quest.ClassJobUnlock` dans les données du client (une classe débloquée par plusieurs quêtes = variantes), pour toutes les classes de combat, d’artisanat et de récolte. Les quêtes de déblocage d’une classe demandent le niveau 10 de la classe de départ, et non d’être déjà de cette classe. Les zones utilisent les lieux de départ du client. Le bilan global inclut aussi les quêtes rattachées au journal dont le lieu manque.
 
 La fiche d’une quête vérifie les conditions répertoriées. Le mandat d’initiation de Hawthorne reste à confirmer auprès de Qina lorsque le prérequis est validé mais que l’offre du PNJ est inconnue. Les conditions de départ de deux quêtes du Zodiaque complètent la table locale. [Mandat de Hawthorne](https://fr.finalfantasyxiv.com/lodestone/playguide/db/quest/f41e4150132/) · [L’âme des armes](https://fr.finalfantasyxiv.com/lodestone/topics/detail/36d368e37bfbb1d4eab1de9a12e565de720387a7) · [Dernier fragment d’un long voyage](https://fr.finalfantasyxiv.com/lodestone/topics/detail/8138a87332397c0530534ec4642084533535f4ac)
 
@@ -95,7 +109,7 @@ Le catalogue utilise les données françaises du client. Les données du jeu cou
 
 ## Compiler et vérifier
 
-Le plan du code, en anglais, est dans [ARCHITECTURE.md](../ARCHITECTURE.md).
+Le plan du code, en anglais, est dans [ARCHITECTURE.md](ARCHITECTURE.md).
 
 La DLL fournie a été compilée avec le SDK .NET 10 et les DLL locales de Dalamud 15.0.4.1. Le code du plugin est dans `Plugin/`.
 

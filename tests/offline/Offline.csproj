@@ -5,7 +5,8 @@
     <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Plugin/*.cs" Exclude="../../Plugin/Plugin.cs;../../Plugin/LiveCharacter.cs;../../Plugin/GameMap.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../Plugin/*.cs" Exclude="../../Plugin/Plugin.cs;../../Plugin/LiveCharacter.cs;../../Plugin/GameMap.cs;../../Plugin/ActivityReader.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../Plugin/Activities/*.cs" Link="Activities/%(Filename)%(Extension)" />
     <Reference Include="Dalamud" HintPath="$(DalamudPath)/Dalamud.dll" />
     <Reference Include="Lumina" HintPath="$(DalamudPath)/Lumina.dll" />
     <Reference Include="Lumina.Excel" HintPath="$(DalamudPath)/Lumina.Excel.dll" />

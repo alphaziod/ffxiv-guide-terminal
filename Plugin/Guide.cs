@@ -6,8 +6,12 @@ using System.Text.RegularExpressions;
 
 namespace GuideFFXIVTerminal;
 
-internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? market = null, IMapDisplay? map = null)
+internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? market = null, IMapDisplay? map = null,
+    IActivityLog? activityLog = null, Func<DateTimeOffset>? clock = null)
 {
+    /// <summary>Commands of the activity tracker.</summary>
+    internal static readonly string[] ActivityModes = ["quotidien", "hebdo", "farm", "gils", "monnaies", "endgame", "reset", "priorites", "activite"];
+
     private QuestGraph Graph => data.Graph;
     private readonly QuestAvailability availability = new(data, character);
 
@@ -15,7 +19,8 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
     {
         if (request.Version != 1 || request.Mode is null || request.Query is null ||
             request.Query.Length > 250 || request.Etherite?.Length > 250 || request.Mission?.Length > 250 ||
-            (request.Mode is not ("journal" or "zone" or "vol" or "vente" or "transfo" or "chasse" or "carte" or "perso") && Normalize(request.Query).Length == 0))
+            (request.Mode is not ("journal" or "zone" or "vol" or "vente" or "transfo" or "chasse" or "carte" or "perso" or "quotidien" or "hebdo"
+                or "farm" or "gils" or "monnaies" or "endgame" or "reset" or "priorites") && Normalize(request.Query).Length == 0))
             return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
         if (!character.IsReady)
             return GuideReply.Error("Connecte ton personnage dans FFXIV avant de consulter sa progression.");
@@ -35,6 +40,9 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "chasse" => new HuntGuide(data, character).Run(),
             "perso" => Profile(),
             "carte" => new MapGuide(data, character, map).Run(request.Cible ?? "", request.Query),
+            "quotidien" or "hebdo" or "farm" or "gils" or "monnaies" or "endgame" or "reset" or "priorites" or "activite" =>
+                new ActivityGuide(data, character, activityLog ?? new MemoryActivityLog(), clock?.Invoke() ?? DateTimeOffset.UtcNow,
+                    ResetClock.Zone(request.Fuseau)).Run(request),
             _ => GuideReply.Error("Commande inconnue.")
         };
     }
@@ -178,14 +186,20 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             lines.Add($"  Départ : {start} · carte quete {id}");
         lines.AddRange(QuestItems(id, alreadyStarted: false));
 
-        var requirements = Graph.Requirements(id, character.Completed);
+        var requirements = Graph.Requirements(id, availability.Satisfied);
         if (requirements.Required.Count > 0)
         {
             lines.Add($"  Quêtes prérequises restantes ({requirements.Required.Count}, dans l’ordre) :");
             lines.AddRange(requirements.Required.Select(previous => $"    - {Graph.Display(previous)}"));
         }
         foreach (var options in requirements.Alternatives)
-            lines.Add($"  Une de ces quêtes alternatives suffit : {string.Join(" / ", options.Select(Graph.Display))}.");
+        {
+            // Alternatives this character can no longer take (other start, class already unlocked) are hidden.
+            var possible = options.Where(option => !availability.IsUnreachable(option)).ToArray();
+            if (possible.Length > 0)
+                lines.Add($"  Une de ces quêtes alternatives suffit : {string.Join(" / ", possible.Select(Graph.Display))}.");
+        }
+        lines.AddRange(RequiredItems(row));
         lines.AddRange(access!.Blockers.Select(reason => $"  Blocage : {reason}"));
         if (access.JobSwitch is { } jobHint)
             lines.Add($"  Job : {jobHint}");
@@ -197,6 +211,27 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             lines.Add($"  Activités prérequises : {string.Join(" / ", duties)}.");
         return new GuideReply(true, lines);
     }
+
+    /// <summary>
+    /// Items the quest script asks the player to bring (RITEM parameters), e.g. the base weapon of a
+    /// relic quest, with how many the character owns anywhere (bags, armoury, saddlebag, equipped).
+    /// </summary>
+    private IEnumerable<string> RequiredItems(Quest quest)
+    {
+        var wanted = data.QuestScriptItems(quest).ToArray();
+        if (wanted.Length == 0)
+            yield break;
+        var items = data.Sheet<Item>();
+        var parts = wanted.Select(id => (Id: id, Name: items.GetRowOrDefault(id)?.Name.ExtractText()))
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
+            .Select(entry => $"{entry.Name} [#{entry.Id}] · possédé {OwnedCount(entry.Id)}").ToArray();
+        if (parts.Length > 0)
+            yield return $"  Objets demandés au cours de la quête : {string.Join(" · ", parts)}.";
+    }
+
+    private int OwnedCount(uint itemId) =>
+        Math.Max(character.InventoryCount(itemId), character.Stacks.Where(stack => stack.ItemId == itemId).Sum(stack => stack.Quantity))
+        + character.EquippedItems.Count(id => id == itemId);
 
     private IEnumerable<string> QuestItems(uint questId, bool alreadyStarted)
     {
@@ -275,9 +310,11 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
                 return Treasure(digits.Length > 0);
         }
 
-        var duties = Matches(data.Sheet<ContentFinderCondition>(), row => row.Name.ExtractText(), query).Take(12).ToArray();
+        var duties = Matches(data.Sheet<ContentFinderCondition>(), row => row.Name.ExtractText(), query).Take(60).ToArray();
+        if (duties.Length > 1 && DutySeries(duties) is { } series)
+            return series;
         if (duties.Length > 1)
-            return GuideReply.Error(["Plusieurs activités correspondent. Précise le nom :", .. duties.Select(duty => $"  - {duty.Name.ExtractText()}")]);
+            return GuideReply.Error(["Plusieurs activités correspondent. Précise le nom :", .. duties.Take(12).Select(duty => $"  - {duty.Name.ExtractText()}")]);
         if (duties.Length == 1)
         {
             var duty = duties[0];
@@ -345,6 +382,39 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         if (quests.Length == 1)
             return QuestDetails(quests[0].Id);
         return FindItem(query);
+    }
+
+    /// <summary>
+    /// Several duties of one series (deep dungeon floors, Eureka zones…): one line per duty with its
+    /// unlock state, in game order, then how to unlock the first one still locked.
+    /// </summary>
+    private GuideReply? DutySeries(ContentFinderCondition[] duties)
+    {
+        static string Series(ContentFinderCondition duty) => duty.Name.ExtractText().Split('(')[0].Trim();
+        var name = Series(duties[0]);
+        if (name.Length == 0 || duties.Any(duty => Series(duty) != name))
+            return null;
+        var ordered = duties.OrderBy(duty => duty.SortKey).ThenBy(duty => duty.RowId).ToArray();
+        var states = ordered.Select(duty => (Duty: duty, Unlocked: character.DutyUnlocked(duty))).ToArray();
+        var lines = new List<string>
+        {
+            $"{name} — {states.Count(state => state.Unlocked == true)}/{states.Length} étapes débloquées.",
+        };
+        lines.AddRange(states.Select(state =>
+            $"  - {state.Duty.Name.ExtractText()} · {(state.Unlocked switch { true => "débloqué", false => "à débloquer", _ => "état inconnu" })}" +
+            (state.Duty.ClassJobLevelRequired > 0 ? $" · niv. {state.Duty.ClassJobLevelRequired}" : "")));
+        if (states.FirstOrDefault(state => state.Unlocked == false) is { Duty.RowId: > 0 } next)
+        {
+            var previous = states.TakeWhile(state => state.Duty.RowId != next.Duty.RowId).LastOrDefault();
+            lines.Add(previous.Duty.RowId > 0
+                ? $"Prochaine étape : termine {previous.Duty.Name.ExtractText()} pour débloquer {next.Duty.Name.ExtractText()}."
+                : $"Prochaine étape : débloquer {next.Duty.Name.ExtractText()}.");
+            var unlockQuests = new[] { next.Duty.UnlockCriteria, next.Duty.UnlockCriteria2 }
+                .Where(reference => reference.Is<Quest>() && Graph.Quests.ContainsKey(reference.RowId)).Select(reference => reference.RowId).Distinct();
+            foreach (var quest in unlockQuests)
+                lines.AddRange(QuestDetails(quest).Lines);
+        }
+        return new GuideReply(true, lines);
     }
 
     private GuideReply Treasure(bool level70)

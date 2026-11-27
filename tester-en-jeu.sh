@@ -50,6 +50,17 @@ run 22-transfo              transfo
 run 23-transfo-cuivre       transfo "Minerai de cuivre"
 run 24-chasse               chasse
 
+# Activity tracker.
+run 25-quotidien            quotidien
+run 26-hebdo                hebdo
+run 27-priorites            priorites
+run 28-reset                reset
+run 29a-farm                farm
+run 29b-endgame             endgame
+run 29c-gils                gils
+run 29d-monnaies            monnaies
+run 29e-activite-khloe      activite khloe
+
 # Map: each command replaces the previous markers. A pause lets you look at the map in game.
 run 30-carte-quete          carte quete 65757
 sleep 8
@@ -64,6 +75,7 @@ run 34-carte-efface         carte efface
 # Same commands with --json, to check the raw answers.
 run 40-json-vente           --json vente
 run 41-json-chasse          --json chasse
+run 42-json-quotidien       --json quotidien
 
 # Plugin messages from the Dalamud log (errors, warnings).
 log="$HOME/.xlcore/dalamud.log"

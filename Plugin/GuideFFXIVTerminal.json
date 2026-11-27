@@ -2,7 +2,7 @@
   "Author": "alphaziod",
   "Name": "Guide FFXIV Terminal",
   "InternalName": "GuideFFXIVTerminal",
-  "AssemblyVersion": "0.7.0.0",
+  "AssemblyVersion": "0.8.0.0",
   "DalamudApiLevel": 15,
   "ApplicableVersion": "any",
   "LoadPriority": 0,

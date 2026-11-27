@@ -84,10 +84,10 @@ Check(hawthorne.Lines[0].EndsWith("accessible") && hawthorne.Lines.Any(line => l
     "le mandat de Hawthorne est accessible avec un des trois mandats d’initiation et indique Qina dans la Forêt de l’est : " + string.Join(" | ", hawthorne.Lines));
 var hawthorneLocked = new GuideFFXIVTerminal.Guide(catalog, new TestCharacter()).Run(new(1, "quete", "65757"));
 Check(hawthorneLocked.Lines[0].Contains("bloquée") && hawthorneLocked.Lines.Any(line => line.Contains("une des quêtes prérequises")),
-    "Hawthorne continue à vérifier les trois mandats d’initiation alternatifs");
+    "Hawthorne continue à vérifier les mandats d’initiation alternatifs : " + string.Join(" | ", hawthorneLocked.Lines));
 var firstZodiac = examples.Run(new(1, "quete", "66971"));
 Check(firstZodiac.Lines[0].Contains("bloquée") && firstZodiac.Lines.Any(line => line.Contains("relique zénithéenne"))
-    && firstZodiac.Lines.Any(line => line.Contains("Restauration du Thyrse")), "L’âme des armes vérifie la restauration et la relique équipée");
+    && firstZodiac.Lines.Any(line => line.Contains("Restauration du Thyrse")), "L’âme des armes vérifie la restauration et la relique équipée : " + string.Join(" | ", firstZodiac.Lines));
 var zenith = new TestCharacter { CurrentJobLevel = 86, CompletedQuests = new HashSet<uint> { 66656 }, EquippedMainHandId = 6257 };
 Check(new GuideFFXIVTerminal.Guide(catalog, zenith).Run(new(1, "quete", "66971")).Lines[0].EndsWith("accessible"),
     "une véritable relique Zenith équipée et une restauration achevée ouvrent la quête");
@@ -133,7 +133,8 @@ var byTeleport = guide.Run(new(1, "zone", "", "bleue", "Costa del Sol"));
 Check(byTeleport.Ok && byTeleport.Lines.Any(line => line.Contains("Une affaire tentaculaire"))
     && !byTeleport.Lines.Any(line => line.Contains("La joie de la chasse aux trésors")),
     string.Join(Environment.NewLine, byTeleport.Lines));
-var blueTotals = catalog.Zones.Quests(137).Where(row => row.Blue && InProgressScope(row.Quest, character)).ToArray();
+var scope = new GuideFFXIVTerminal.QuestAvailability(catalog, character);
+var blueTotals = catalog.Zones.Quests(137).Where(row => row.Blue && InProgressScope(row.Quest, character, scope)).ToArray();
 var blueDone = blueTotals.Count(row => character.Completed(row.Quest.RowId));
 Check(blueZone.Lines.Any(line => line.StartsWith($"Progression — {blueDone}/{blueTotals.Length} terminées"))
     && blueZone.Lines.Any(line => line.Contains("accessibles") && line.Contains("bloquées") && line.Contains("en cours") && line.Contains("à confirmer")),
@@ -149,7 +150,7 @@ Check(costaTotals.Length < blueTotals.Length && byTeleport.Lines.Any(line => lin
     "le filtre éthérite s'applique aussi au dénominateur du bilan");
 var globalProgress = guide.Run(new(1, "zone", "toutes"));
 var globalTotals = catalog.Sheet<Quest>().Where(row => row.RowId >= 65_536 && row.Name.ExtractText().Length > 0
-    && InProgressScope(row, character) && (row.IssuerLocation.ValueNullable?.Territory.RowId > 0 || row.JournalGenre.RowId > 0)).ToArray();
+    && InProgressScope(row, character, scope) && (row.IssuerLocation.ValueNullable?.Territory.RowId > 0 || row.JournalGenre.RowId > 0)).ToArray();
 var globalDone = globalTotals.Count(row => character.Completed(row.RowId));
 Check(globalProgress.Ok && globalProgress.Lines.Any(line => line.StartsWith($"Progression — {globalDone}/{globalTotals.Length} terminées"))
     && globalProgress.Lines.Any(line => line.StartsWith("Noscea orientale — ") && line.Contains("accessibles") && line.Contains("bloquées"))
@@ -248,13 +249,18 @@ if (supplementalPath is not null)
     Console.WriteLine("Données Allagan Tools : donjon, monstre, ALÉA et objets de quête vérifiés.");
 }
 // --- 0.7: starting class/city, per-expansion totals, map, hunts, market ---
-var conjurer = new TestCharacter { CurrentJobLevel = 30, FirstClass = 6, StartTown = 2, CompletedQuests = new HashSet<uint> { 65575, 65660 } };
+// Class paths: ClsXxx000/001/002 is the starting-class path (the quest asks to be that class);
+// ClsXxx999 ("Premiers pas à la guilde…") then 998/100/997 is the path for a class joined later.
+var conjurer = new TestCharacter { CurrentJobId = 6, CurrentJobLevel = 30, Levels = new() { [6] = 30 }, FirstClass = 6, StartTown = 2,
+    CompletedQuests = new HashSet<uint> { 65575, 65660 } };
 var conjurerGuide = new GuideFFXIVTerminal.Guide(catalog, conjurer);
-Check(conjurerGuide.Run(new(1, "quete", "65716")).Lines[0].Contains("exclue (autre départ"), "l’introduction des maîtres d’hast est réservée aux personnages qui ont commencé maître d’hast");
+Check(conjurerGuide.Run(new(1, "quete", "65559")).Lines[0].Contains("exclue (autre départ"), "La voie de l’hast (parcours de départ) est réservée aux personnages qui ont commencé maître d’hast");
 Check(conjurerGuide.Run(new(1, "quete", "65643")).Lines[0].Contains("exclue (autre départ"), "Bienvenue à Limsa Lominsa est réservée aux départs de Limsa");
-Check(conjurerGuide.Run(new(1, "quete", "65754")).Lines[0].Contains("exclue"), "une suite qui dépend d’une introduction d’une autre classe est écartée");
-Check(!conjurerGuide.Run(new(1, "quete", "65559")).Lines.Any(line => line.Contains("job actuel incompatible")),
-    "la quête de déblocage d’une classe ne demande pas d’être déjà de cette classe");
+Check(conjurerGuide.Run(new(1, "quete", "65571")).Lines[0].Contains("exclue"), "une suite qui dépend du parcours de départ d’une autre classe est écartée");
+var joinLancer = conjurerGuide.Run(new(1, "quete", "65716")).Lines;
+Check(!joinLancer[0].Contains("exclue") && !joinLancer.Any(line => line.Contains("job actuel incompatible")),
+    "un élémentaliste peut rejoindre la guilde des maîtres d’hast sans être déjà maître d’hast : " + string.Join(" | ", joinLancer));
+Check(!conjurerGuide.Run(new(1, "quete", "65754")).Lines[0].Contains("exclue"), "le parcours « rejoindre plus tard » d’une autre classe reste ouvert");
 var conjurerBlue = conjurerGuide.Run(new(1, "zone", "toutes", "bleue"));
 Check(conjurerBlue.Lines.Any(line => line.StartsWith("Quêtes bleues faites · ")) && conjurerBlue.Lines.Contains("Par extension")
     && conjurerBlue.Lines.Any(line => line.StartsWith("A Realm Reborn — ")) && conjurerBlue.Lines.Any(line => line.StartsWith("Dawntrail — ")),
@@ -265,8 +271,8 @@ var globalBlue = Regex.Match(conjurerBlue.Lines.Single(line => line.StartsWith("
 Check(perExpansion.Sum(match => int.Parse(match.Groups[2].Value)) == int.Parse(globalBlue.Groups[2].Value)
     && perExpansion.Sum(match => int.Parse(match.Groups[1].Value)) == int.Parse(globalBlue.Groups[1].Value),
     "la somme des extensions retombe sur le total global");
-Check(!conjurerGuide.Run(new(1, "zone", "Vieille Gridania", "bleue")).Lines.Any(line => line.Contains("[#65716]")),
-    "les introductions d’autres classes ne sont plus des bleues restantes");
+Check(!conjurerGuide.Run(new(1, "zone", "Vieille Gridania", "bleue")).Lines.Any(line => line.Contains("[#65718]")),
+    "le parcours « rejoindre plus tard » de la classe de départ n’est pas une bleue restante");
 
 var mapDisplay = new RecordingMap();
 var mapGuide = new GuideFFXIVTerminal.Guide(catalog, conjurer, null, mapDisplay);
@@ -307,9 +313,9 @@ var sale = new GuideFFXIVTerminal.Guide(catalog, trader, new FixedMarket(new() {
 Check(sale.Ok && sale.Lines.Any(line => line.StartsWith("À mettre en vente (1)")) && sale.Lines.Any(line => line.Contains("Minerai de cuivre") && line.Contains("×99"))
     && sale.Lines.Any(line => line.StartsWith("Rentables mais lents")), "vente classe les objets rentables et les ventes lentes : " + string.Join(" | ", sale.Lines));
 // The starting class read from the game may be empty: completed introduction quests decide instead.
-var archerStart = new GuideFFXIVTerminal.Guide(catalog, new TestCharacter { CurrentJobLevel = 86, CompletedQuests = new HashSet<uint> { 65575, 65659, 65717 } });
-Check(archerStart.Run(new(1, "quete", "65716")).Lines[0].Contains("exclue (autre départ") && archerStart.Run(new(1, "quete", "65643")).Lines[0].Contains("exclue (autre départ"),
-    "la classe et la cité de départ se déduisent des quêtes d’introduction terminées");
+var archerStart = new GuideFFXIVTerminal.Guide(catalog, new TestCharacter { CurrentJobLevel = 86, CompletedQuests = new HashSet<uint> { 65575, 65659 } });
+Check(archerStart.Run(new(1, "quete", "65717")).Lines[0].Contains("exclue (autre départ") && archerStart.Run(new(1, "quete", "65643")).Lines[0].Contains("exclue (autre départ"),
+    "la classe et la cité de départ se déduisent des quêtes d’ouverture terminées");
 // Two job conditions where the second has no level: only the first one counts.
 Check(!archerStart.Run(new(1, "quete", "66249")).Lines.Any(line => line.Contains("plusieurs conditions")), "une 2e condition de job sans niveau est ignorée");
 // Another owned job qualifies: the quest is accessible after a job change.
@@ -317,6 +323,46 @@ var switcher = new GuideFFXIVTerminal.Guide(catalog, new TestCharacter { Current
     CompletedQuests = new HashSet<uint>(catalog.Graph.Quests[68798].Previous) }).Run(new(1, "quete", "68798"));
 Check(switcher.Lines[0].EndsWith("accessible en changeant de job") && switcher.Lines.Any(line => line.Contains("Job : passe en")),
     "une quête d’un autre job possédé est accessible en changeant de job : " + string.Join(" | ", switcher.Lines));
+// Veteran profile: lancer start in Gridania (read only from the city opening), archer and conjurer
+// joined later, Dragoon and White Mage owned. Generic rules, no per-character list.
+var veteran = new TestCharacter
+{
+    CurrentJobId = 39, CurrentJobLevel = 80,
+    Levels = new() { [5] = 50, [23] = 50, [4] = 90, [22] = 90, [6] = 100, [24] = 100, [39] = 80 },
+    CompletedQuests = new HashSet<uint> { 65575, 65621, 65559, 65717, 65667, 65755, 65582, 65718 },
+};
+var veteranGuide = new GuideFFXIVTerminal.Guide(catalog, veteran);
+string First(string id) => veteranGuide.Run(new(1, "quete", id)).Lines[0];
+Check(First("65557").Contains("exclue (autre départ"), "La voie de l'archerie (parcours de départ archer) ne concerne pas un départ maître d'hast : " + First("65557"));
+Check(First("65558").Contains("exclue (autre départ"), "La voie de l'élémentalisme (parcours de départ) ne concerne pas ce personnage : " + First("65558"));
+Check(First("65716").Contains("exclue (autre départ"), "Premiers pas maîtres d'hast ne concerne pas un personnage qui a commencé maître d'hast : " + First("65716"));
+Check(First("65668").Contains("exclue"), "la suite du parcours « rejoindre plus tard » de la classe de départ est écartée : " + First("65668"));
+Check(First("65603").Contains("exclue"), "le niv. 10 du parcours de départ archer est écarté pour un archer rejoint plus tard : " + First("65603"));
+Check(!First("65670").Contains("exclue"), "le niv. 10 du parcours « rejoindre plus tard » de l'archer reste à faire : " + First("65670"));
+var lancerTen = veteranGuide.Run(new(1, "quete", "65571")).Lines;
+Check(!lancerTen[0].Contains("exclue") && lancerTen.Any(line => line.Contains("[#65583]")),
+    "le niv. 10 du maître d'hast attend la quête niv. 5 : " + string.Join(" | ", lancerTen));
+Check(!First("65583").Contains("exclue") && !First("65583").Contains("bloquée"), "posséder la classe ne marque pas ses quêtes comme faites : " + First("65583"));
+Check(!First("65591").Contains("exclue"), "une vraie quête de progression de maître d'hast reste à faire : " + First("65591"));
+Check(First("67645").Contains("accessible") || First("67645").Contains("bloquée"), "le déblocage d'une classe non possédée reste proposé : " + First("67645"));
+// A class owned without its "join later" quest in the log: that variant is obsolete but counts as done.
+var ownedArcher = new GuideFFXIVTerminal.Guide(catalog, new TestCharacter
+{
+    CurrentJobId = 39, CurrentJobLevel = 80, Levels = veteran.Levels, CompletedQuests = new HashSet<uint> { 65575, 65621, 65559 },
+});
+Check(ownedArcher.Run(new(1, "quete", "65717")).Lines[0].Contains("exclue (classe ou job déjà débloqué)"), "Premiers pas archers est sans objet quand l'archer est déjà débloqué");
+var archerNext = ownedArcher.Run(new(1, "quete", "65667")).Lines;
+Check(!archerNext[0].Contains("exclue") && !archerNext.Any(line => line.Contains("[#65717]")),
+    "la quête suivante ne redemande pas la variante sans objet : " + string.Join(" | ", archerNext));
+var archerSeries = veteranGuide.Run(new(1, "suite", "Quêtes d'archer"));
+Check(archerSeries.Lines.Any(line => line.StartsWith("Variantes écartées")) && !archerSeries.Lines.Any(line => line.Contains("[#65557]") && line.StartsWith("  - ")),
+    "la suite de l'archer retire les variantes sans objet : " + string.Join(" | ", archerSeries.Lines.Take(8)));
+var palace = new GuideFFXIVTerminal.Guide(catalog, veteran).Run(new(1, "objectif", "Palais des morts"));
+Check(palace.Ok && palace.Lines[0].Contains("étapes débloquées") && palace.Lines.Count(line => line.StartsWith("  - le Palais des morts")) >= 20,
+    "le Palais des morts affiche chaque palier : " + string.Join(" | ", palace.Lines.Take(4)));
+var relic = new GuideFFXIVTerminal.Guide(catalog, veteran).Run(new(1, "quete", "66655"));
+Check(relic.Lines.Any(line => line.Contains("Objets demandés") && line.Contains("Bardiche de barbare") && line.Contains("possédé 0")),
+    "la restauration de relique indique l’arme à apporter et ce qui est possédé : " + string.Join(" | ", relic.Lines));
 var gcQuest = catalog.Sheet<Quest>().First(row => row.GrandCompany.RowId == 1 && row.RowId >= 65_536 && row.Name.ExtractText().Length > 0
     && row.PreviousQuest.All(previous => previous.RowId == 0));
 var noCompany = new GuideFFXIVTerminal.Guide(catalog, new TestCharacter { CurrentJobLevel = 90, Company = 2 }).Run(new(1, "quete", gcQuest.RowId.ToString()));
@@ -340,6 +386,93 @@ Console.WriteLine("Version 0.7 : départ, extensions, carte, chasse et marché v
 
 character.IsReady = false;
 Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage connecté");
+
+// --- 0.8: activity tracker ---
+{
+    var friday = new DateTimeOffset(2026, 11, 27, 14, 0, 0, TimeSpan.Zero); // Friday, before the daily reset
+    var daily = ResetClock.Period(ResetKind.Daily, friday)!.Value;
+    Check(daily.Start == new DateTimeOffset(2026, 11, 26, 15, 0, 0, TimeSpan.Zero) && daily.End == new DateTimeOffset(2026, 11, 27, 15, 0, 0, TimeSpan.Zero),
+        "la remise à zéro quotidienne est à 15:00 UTC");
+    var weekly = ResetClock.Period(ResetKind.Weekly, friday)!.Value;
+    Check(weekly.Start.DayOfWeek == DayOfWeek.Tuesday && weekly.Start.Hour == 8 && weekly.End == new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero),
+        "la remise à zéro hebdomadaire est le mardi à 08:00 UTC");
+    Check(ResetClock.Period(ResetKind.Weekly, weekly.End)!.Value.Start == weekly.End, "une remise à zéro pile sur l’heure ouvre la nouvelle période");
+    Check(ResetClock.Period(ResetKind.FashionReport, friday)!.Value.IsOpen && !ResetClock.Period(ResetKind.FashionReport, friday.AddDays(-2))!.Value.IsOpen,
+        "la revue de mode ouvre le vendredi");
+    Check(ResetClock.Period(ResetKind.JumboCactpot, friday, 3)!.Value.End == new DateTimeOffset(2026, 11, 28, 19, 0, 0, TimeSpan.Zero),
+        "le tirage du Jumbo Cactpot européen est le samedi à 19:00 UTC");
+    // Daylight saving time: the reset stays at 08:00 UTC but moves from 09:00 to 10:00 in Paris.
+    var paris = TimeZoneInfo.CreateCustomTimeZone("Test/Paris", TimeSpan.FromHours(1), "Paris", "CET", "CEST",
+    [
+        TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(DateTime.MinValue.Date, DateTime.MaxValue.Date, TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday)),
+    ]);
+    var beforeDst = ResetClock.Period(ResetKind.Weekly, new DateTimeOffset(2026, 3, 20, 0, 0, 0, TimeSpan.Zero))!.Value.End;
+    var afterDst = ResetClock.Period(ResetKind.Weekly, new DateTimeOffset(2026, 3, 30, 0, 0, 0, TimeSpan.Zero))!.Value.End;
+    Check(ResetClock.Local(beforeDst, paris).EndsWith("09:00") && ResetClock.Local(afterDst, paris).EndsWith("10:00")
+        && ResetClock.OffsetLabel(afterDst, paris) == "UTC+2",
+        $"l’heure locale suit le changement d’heure : {ResetClock.Local(beforeDst, paris)} puis {ResetClock.Local(afterDst, paris)}");
+
+    var snapshot = new ActivitySnapshot
+    {
+        CharacterKey = "test", Region = 3,
+        Roulettes = new Dictionary<uint, bool> { [1] = true, [2] = false, [3] = false },
+        TribeAllowances = 4, CustomDeliveryAllowances = 0, LeveAllowances = 95,
+        HasWondrousTails = true, WondrousTailsStickers = 5, WondrousTailsSecondChances = 2, WondrousTailsExpires = weekly.End,
+        NextMapAllowance = friday.AddHours(3),
+        Retainers = [new RetainerState(90, 10, friday.AddHours(-1), 3, friday.AddDays(2)), new RetainerState(90, 10, friday.AddHours(5), 0, null)],
+        Currencies = new Dictionary<uint, int> { [1] = 1_234_567, [20] = 89_000, [26807] = 1200 },
+        GrandCompanySealCap = 90_000, WeeklyTomestones = 450, WeeklyTomestoneLimit = 450, LimitedTomestoneItem = 47,
+    };
+    var player = new TestCharacter { Levels = new() { [24] = 100 }, Expansion = 5, Company = 2, Snapshot = snapshot };
+    var activityLog = new MemoryActivityLog();
+    var clockNow = friday;
+    GuideReply Ask(string mode, string query = "", string? cible = null) =>
+        new GuideFFXIVTerminal.Guide(catalog, player, null, null, activityLog, () => clockNow).Run(new(1, mode, query, Cible: cible, Fuseau: "UTC"));
+    var day = Ask("quotidien");
+    string Row(GuideReply reply, string name) => reply.Lines.FirstOrDefault(line => line.Contains(name)) ?? "(absent)";
+    Check(Row(day, "gain de niveaux").Contains("[fait]") && Row(day, "gain de niveaux").Contains("détecté")
+        && Row(day, "donjons avancés").Contains("[à faire]"), "les missions aléatoires sont lues en jeu : " + Row(day, "gain de niveaux"));
+    Check(Row(day, "peuples alliés").Contains("4 quête(s)"), "les quêtes de peuples alliés restantes sont lues");
+    Check(Row(day, "Mini Cactpot").Contains("[à vérifier]") && Row(day, "Mini Cactpot").Contains("non lisible"),
+        "une activité non lisible n’est jamais annoncée faite sans preuve : " + Row(day, "Mini Cactpot"));
+    Check(Row(day, "Servants").Contains("[à faire]") && Row(day, "Servants").Contains("1 tâche(s) terminée(s)"), "les servants revenus sont signalés");
+    Check(Row(day, "Carte au trésor").Contains("[en attente]"), "le minuteur de carte au trésor est lu");
+    Check(day.Data is ActivityView[] views && views.Any(view => view.Cle == "mini-cactpot" && view.Fiabilite == "non lisible"), "quotidien renvoie aussi des données structurées");
+
+    var marked = Ask("activite", "mini-cactpot", "fait");
+    Check(marked.Ok && marked.Lines[0].StartsWith("Noté") && Row(Ask("quotidien"), "Mini Cactpot").Contains("confirmé à la main"),
+        "une note manuelle compte pour la période en cours : " + string.Join(" | ", marked.Lines));
+    clockNow = friday.AddHours(2); // after the daily reset
+    Check(Row(Ask("quotidien"), "Mini Cactpot").Contains("[à vérifier]"), "la note manuelle expire à la remise à zéro");
+    Ask("activite", "tribus", "fait");
+    Check(Row(Ask("quotidien"), "peuples alliés").Contains("noté fait à la main, mais"), "le jeu l’emporte sur une note contraire");
+
+    var week = Ask("hebdo");
+    Check(Row(week, "Khloé").Contains("5/9 vignettes") && Row(week, "Livraisons").Contains("[fait]") && Row(week, "Mémoquartz").Contains("[fait]"),
+        "le carnet de Khloé, les livraisons et le plafond de mémoquartz sont lus : " + Row(week, "Khloé"));
+    clockNow = friday.AddDays(-2); // Wednesday
+    Check(Row(Ask("hebdo"), "Revue de mode").Contains("[pas encore disponible]"), "la revue de mode est fermée en début de semaine");
+    clockNow = friday;
+
+    var priorities = Ask("priorites");
+    Check(priorities.Ok && priorities.Lines.Count > 2 && !priorities.Lines.Any(line => line.Contains("Livraisons spéciales")),
+        "les priorités écartent ce qui est déjà fait : " + string.Join(" | ", priorities.Lines.Take(4)));
+    var resets = Ask("reset");
+    Check(resets.Ok && resets.Lines.Any(line => line.Contains("Jumbo Cactpot")) && resets.Lines.Any(line => line.Contains("carte au trésor")),
+        "reset liste les remises à zéro et les minuteurs : " + string.Join(" | ", resets.Lines));
+    var money = Ask("monnaies");
+    Check(money.Lines.Any(line => line.Contains("89") && line.Contains("presque au plafond")), "les monnaies proches du plafond sont signalées : " + string.Join(" | ", money.Lines));
+    Check(Ask("gils").Lines[0].Contains("1"), "gils affiche le portefeuille");
+    Check(Ask("farm").Ok && Ask("endgame").Ok, "farm et endgame répondent");
+    Check(!Ask("activite", "inexistante").Ok, "une activité inconnue est signalée");
+    Check(!new GuideFFXIVTerminal.Guide(catalog, new TestCharacter()).Run(new(1, "quotidien", "")).Ok, "sans lecture des activités, le suivi le dit");
+    if (Environment.GetEnvironmentVariable("SHOW_ACTIVITIES") is not null)
+        foreach (var mode in new[] { "quotidien", "hebdo", "priorites", "reset", "monnaies", "gils", "farm", "endgame" })
+            Console.WriteLine($"=== {mode}{Environment.NewLine}{string.Join(Environment.NewLine, Ask(mode).Lines)}");
+    Console.WriteLine("Suivi des activités : remises à zéro, détection, notes manuelles et priorités vérifiés.");
+}
 Console.WriteLine("Données FFXIV FR : vérifications réussies.");
 
 static void Check(bool passed, string name)
@@ -347,13 +480,11 @@ static void Check(bool passed, string name)
     if (!passed) throw new Exception(name);
 }
 
-static bool InProgressScope(Quest row, ICharacter character)
-{
-    var locks = row.QuestLock.Where(quest => quest.RowId > 0).ToArray();
-    var closed = locks.Count(quest => character.Completed(quest.RowId));
-    return !row.IsRepeatable && row.DailyQuestPool == 0 && row.Festival.RowId == 0 &&
-        (character.Completed(row.RowId) || closed == 0 || (row.QuestLockJoin != 2 && (row.QuestLockJoin != 1 || closed != locks.Length)));
-}
+// Scope of the progress totals: unique, non-festival quests that are still possible for this
+// character (choices already made, other starts and obsolete unlock variants are left out).
+static bool InProgressScope(Quest row, ICharacter character, GuideFFXIVTerminal.QuestAvailability scope) =>
+    !row.IsRepeatable && row.DailyQuestPool == 0 && row.Festival.RowId == 0 &&
+    (character.Completed(row.RowId) || !scope.IsUnreachable(row.RowId));
 
 static void CheckPercentages(GuideReply reply, int done, int total)
 {
@@ -418,7 +549,7 @@ sealed class TestCharacter : ICharacter
     public IReadOnlyList<HuntBill> HuntBills => Bills;
     public bool IsReady { get; set; } = true;
     public uint TerritoryId => 137;
-    public uint CurrentJobId => 19;
+    public uint CurrentJobId { get; init; } = 19;
     public int CurrentJobLevel { get; init; } = 38;
     public uint? EquippedMainHandId { get; init; } = 0;
     public Dictionary<uint, (int Rank, int Points)> Reputations { get; init; } = [];
@@ -430,7 +561,9 @@ sealed class TestCharacter : ICharacter
     public byte? Sequence(uint questId) => questId is 66747 or 66741 ? (byte)1 : null;
     public bool Completed(uint questId) => CompletedQuests.Contains(questId);
     public int InventoryCount(uint itemId, bool hqOnly = false) => hqOnly ? 0 : itemId switch { 17836 => 1, 5352 => 2, 5280 => 1, _ => 0 };
-    public int JobLevel(ClassJob job) => 72;
+    public int JobLevel(ClassJob job) => Levels is null ? 72 : Levels.GetValueOrDefault(job.RowId);
     public bool? DutyUnlocked(ContentFinderCondition duty) => true;
     public bool? ItemUnlocked(Item item) => null;
+    public ActivitySnapshot? Snapshot { get; init; }
+    public ActivitySnapshot? Activities => Snapshot;
 }

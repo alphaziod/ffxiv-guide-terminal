@@ -3,7 +3,11 @@
 // Every rule is a small method that adds French reasons to one of three lists:
 //   blockers  — a known condition is not met (the quest is "bloquée");
 //   unknowns  — a condition exists that the client data cannot settle ("à confirmer");
-//   exclusion — the quest will never be offered to this character (closed choice, other start).
+//   exclusion — the quest will never be offered to this character: a choice already closed it,
+//               it belongs to another starting class or city, or it unlocks a class or job the
+//               character already has (the other variant of the unlock was done). Exclusions
+//               propagate: a quest that needs an excluded quest (or all of its alternatives) is
+//               excluded too, so obsolete branches leave the totals.
 // A quest whose only problem is the active job, while another job the player owns qualifies,
 // is "accessible en changeant de job".
 
@@ -17,6 +21,7 @@ internal sealed record QuestAccess(string[] Blockers, string[] Unknowns, string?
 {
     internal const string ClosedByChoice = "choix déjà fait";
     internal const string OtherStartLabel = "autre départ du personnage";
+    internal const string AlreadyUnlockedLabel = "classe ou job déjà débloqué";
 
     /// <summary>The quest can no longer, or will never, be offered to this character.</summary>
     internal bool Excluded => Exclusion is not null;
@@ -43,7 +48,7 @@ internal sealed class QuestAvailability
     private readonly ICharacter character;
     private readonly StartProfile start;
     private readonly Dictionary<uint, QuestAccess> checks = [];
-    private readonly Dictionary<uint, string?> otherStart = [];
+    private readonly Dictionary<uint, Exclusion?> unreachable = [];
     private readonly Dictionary<uint, int> jobLevels = [];
     private readonly Dictionary<uint, ClassJob[]> categoryMembers = [];
 
@@ -76,10 +81,8 @@ internal sealed class QuestAvailability
         var blockers = new List<string>();
         var unknowns = new List<string>();
 
-        if (ClosedChoice(quest) is { } closed)
-            return new QuestAccess([closed], [], QuestAccess.ClosedByChoice);
-        if (OtherStartReason(quest.RowId) is { } elsewhere)
-            return new QuestAccess([elsewhere + "."], [], QuestAccess.OtherStartLabel);
+        if (Unreachable(quest.RowId) is { } exclusion)
+            return new QuestAccess([exclusion.Reason + "."], [], exclusion.Kind);
 
         CheckPrerequisites(quest, blockers);
         var jobSwitch = CheckJob(quest, blockers, unknowns);
@@ -96,13 +99,86 @@ internal sealed class QuestAvailability
     private void CheckPrerequisites(Quest quest, List<string> blockers)
     {
         var node = data.Graph.Quests[quest.RowId];
-        var missing = node.Previous.Where(id => !character.Completed(id)).ToArray();
+        var missing = node.Previous.Where(id => !Satisfied(id)).ToArray();
         // PreviousQuestJoin 2 = "any one of them"; otherwise all of them are needed.
         var stillLocked = missing.Length > 0 && (!node.Any || missing.Length == node.Previous.Length);
         if (!stillLocked)
             return;
-        var label = node.Any && missing.Length > 1 ? "une des quêtes prérequises" : "quête prérequise";
-        blockers.Add($"{label} : {string.Join(node.Any ? " / " : ", ", missing.Select(data.Graph.Display))}.");
+        // Alternatives that can no longer be done are not worth showing.
+        var shown = node.Any ? missing.Where(id => !IsUnreachable(id)).DefaultIfEmpty(missing[0]).ToArray() : missing;
+        var label = node.Any && shown.Length > 1 ? "une des quêtes prérequises" : "quête prérequise";
+        blockers.Add($"{label} : {string.Join(node.Any ? " / " : ", ", shown.Select(data.Graph.Display))}.");
+    }
+
+    /// <summary>
+    /// Why a quest can never be offered to this character. <paramref name="CountsAsDone"/> marks an
+    /// obsolete unlock variant: the class it unlocks is already owned, so quests that follow it are
+    /// still open (the game checks the class, not which variant unlocked it).
+    /// </summary>
+    private sealed record Exclusion(string Kind, string Reason, bool CountsAsDone = false);
+
+    /// <summary>A prerequisite that no longer stands in the way: completed, or an obsolete unlock variant.</summary>
+    internal bool Satisfied(uint id) => character.Completed(id) || Unreachable(id) is { CountsAsDone: true };
+
+    /// <summary>
+    /// Why the quest will never be offered to this character (null if it still can be).
+    /// Direct reasons come first; otherwise the quest inherits the exclusion of a required
+    /// prerequisite, or of all its alternatives.
+    /// </summary>
+    private Exclusion? Unreachable(uint id)
+    {
+        if (unreachable.TryGetValue(id, out var known))
+            return known;
+        unreachable[id] = null; // guards against prerequisite cycles
+        var exclusion = ComputeUnreachable(id);
+        unreachable[id] = exclusion;
+        return exclusion;
+    }
+
+    /// <summary>Public form used by the series view and the zone totals.</summary>
+    internal bool IsUnreachable(uint id) => Unreachable(id) is not null;
+
+    private Exclusion? ComputeUnreachable(uint id)
+    {
+        if (character.Completed(id) || character.Sequence(id).HasValue || data.Sheet<Quest>().GetRowOrDefault(id) is not { } quest)
+            return null;
+        if (ClosedChoice(quest) is { } closed)
+            return new Exclusion(QuestAccess.ClosedByChoice, closed);
+        if (OtherStart(id) is { } elsewhere)
+            return new Exclusion(QuestAccess.OtherStartLabel, elsewhere);
+        // Class unlock variants (city openings are handled by OtherStart above). Each class has a
+        // starting path (the quest asks to already be that class, e.g. ClsArc000) and a "join later"
+        // path open to every class (e.g. ClsArc999, then 998 and 100).
+        if (data.StarterQuest(id) is null && data.UnlockVariantOf(quest) is { } unlocked)
+        {
+            var startingPath = RequiresBeing(quest, unlocked);
+            if (start.ClassId != 0 && startingPath && unlocked != start.ClassId)
+                return new Exclusion(QuestAccess.OtherStartLabel,
+                    $"réservée aux personnages qui ont commencé en {JobName(unlocked)}");
+            if (start.ClassId != 0 && !startingPath && unlocked == start.ClassId)
+                return new Exclusion(QuestAccess.OtherStartLabel,
+                    $"{JobName(unlocked)} est la classe de départ du personnage : ce déblocage pour une classe rejointe plus tard ne lui est jamais proposé");
+            // Already owned through the other path: nothing left to unlock, and the next class
+            // quests stay open (they accept either path).
+            var ownStartingPath = startingPath && unlocked == start.ClassId;
+            if (!ownStartingPath && Owns(unlocked))
+                return new Exclusion(QuestAccess.AlreadyUnlockedLabel,
+                    $"{JobName(unlocked)} est déjà débloqué : cette variante de la quête de déblocage n’a plus d’objet", CountsAsDone: true);
+        }
+
+        if (!data.Graph.Quests.TryGetValue(id, out var node))
+            return null;
+        var previous = node.Previous.Where(data.Graph.Quests.ContainsKey).ToArray();
+        if (previous.Length == 0)
+            return null;
+        var inherited = previous.Select(prev => (Id: prev, Exclusion: Satisfied(prev) ? null : Unreachable(prev))).ToArray();
+        if (node.Any)
+            return inherited.All(entry => entry.Exclusion is not null)
+                ? inherited[0].Exclusion! with { Reason = $"aucune quête prérequise n’est encore possible ({inherited[0].Exclusion!.Reason})" }
+                : null;
+        return inherited.FirstOrDefault(entry => entry.Exclusion is not null) is { Exclusion: { } blocked } first
+            ? blocked with { Reason = $"prérequis {data.Graph.Display(first.Id)} : {blocked.Reason}" }
+            : null;
     }
 
     /// <summary>A quest closed by a choice already made (QuestLock), or null.</summary>
@@ -112,42 +188,38 @@ internal sealed class QuestAvailability
         var done = locks.Where(character.Completed).ToArray();
         // QuestLockJoin 2 = closed by any of them, 1 = closed only when all of them are done.
         var closed = done.Length > 0 && (quest.QuestLockJoin == 2 || (quest.QuestLockJoin == 1 && done.Length == locks.Length));
-        return closed ? $"choix incompatible déjà terminé : {string.Join(", ", done.Select(data.Graph.Display))}." : null;
+        return closed ? $"choix incompatible déjà terminé : {string.Join(", ", done.Select(data.Graph.Display))}" : null;
     }
 
-    /// <summary>Why the quest cannot be reached with this character's starting class and city (null if it can).</summary>
-    internal string? OtherStartReason(uint id)
+    /// <summary>A starter quest of another starting class or city, or null.</summary>
+    private string? OtherStart(uint id)
     {
-        if (otherStart.TryGetValue(id, out var known))
+        if (data.StarterQuest(id) is not { } starter)
+            return null;
+        if (starter.ClassId != 0 && start.ClassId != 0 && starter.ClassId != start.ClassId)
+            return $"réservée aux personnages qui ont commencé en {JobName(starter.ClassId)}";
+        if (starter.IsCityOpening && start.City is { } city && starter.City != city)
+            return $"réservée aux personnages qui ont commencé à {StartProfile.CityName(starter.City!)}";
+        return null;
+    }
+
+    /// <summary>
+    /// True when the quest can only be taken as this class (its category lists nothing but the class
+    /// and the jobs built on it): the starting-class variant of an unlock quest.
+    /// </summary>
+    private bool RequiresBeing(Quest quest, uint classId) =>
+        quest.ClassJobCategory0.ValueNullable is { } category && CategoryMembers(category) is { Length: > 0 } members
+        && members.All(member => member.RowId == classId || member.ClassJobParent.RowId == classId);
+
+    /// <summary>True when the character already has this class or job (or a job built on this class).</summary>
+    private bool Owns(uint classJobId)
+    {
+        if (character.ClassJobUnlocked(classJobId) is { } known)
             return known;
-        otherStart[id] = null; // guards against prerequisite cycles
-        var reason = ComputeOtherStart(id);
-        otherStart[id] = reason;
-        return reason;
-    }
-
-    private string? ComputeOtherStart(uint id)
-    {
-        if (character.Completed(id) || character.Sequence(id).HasValue)
-            return null;
-        if (data.StarterQuest(id) is { } starter)
-        {
-            if (starter.ClassId != 0 && start.ClassId != 0 && starter.ClassId != start.ClassId)
-                return $"réservée aux personnages qui ont commencé en {JobName(starter.ClassId)}";
-            if (starter.IsCityOpening && start.City is { } city && starter.City != city)
-                return $"réservée aux personnages qui ont commencé à {StartProfile.CityName(starter.City)}";
-        }
-        if (!data.Graph.Quests.TryGetValue(id, out var node))
-            return null;
-        var previous = node.Previous.Where(data.Graph.Quests.ContainsKey).ToArray();
-        if (previous.Length == 0)
-            return null;
-        var reasons = previous.Select(prev => (Id: prev, Reason: OtherStartReason(prev))).ToArray();
-        if (node.Any)
-            return reasons.All(entry => entry.Reason is not null)
-                ? $"toutes les quêtes prérequises dépendent d’un autre départ ({reasons[0].Reason})" : null;
-        return reasons.FirstOrDefault(entry => entry.Reason is not null) is { Reason: { } blocked } first
-            ? $"prérequis {data.Graph.Display(first.Id)} : {blocked}" : null;
+        if (data.Sheet<ClassJob>().GetRowOrDefault(classJobId) is not { } target)
+            return false;
+        return LevelOf(target) > 0 || data.Sheet<ClassJob>()
+            .Any(job => job.RowId != classJobId && job.ClassJobParent.RowId == classJobId && LevelOf(job) > 0);
     }
 
     // ── Job and level ─────────────────────────────────────────────────────────
@@ -155,7 +227,7 @@ internal sealed class QuestAvailability
     /// <summary>Checks job and level. Returns a hint when another owned job would qualify.</summary>
     private string? CheckJob(Quest quest, List<string> blockers, List<string> unknowns)
     {
-        if (quest.ClassJobUnlock.RowId > 0 && data.StarterQuest(quest.RowId) is null)
+        if (quest.ClassJobUnlock.RowId > 0 && data.StarterQuest(quest.RowId) is null && !RequiresBeing(quest, quest.ClassJobUnlock.RowId))
         {
             CheckClassUnlock(blockers, unknowns);
             return null;
@@ -368,10 +440,13 @@ internal sealed class QuestAvailability
     }
 }
 
-/// <summary>An introduction quest tied to the starting class (Cls…999, Man…00x with a class) or city (Man…).</summary>
+/// <summary>
+/// An opening quest of the starting city: ManXxx001 opens the city, ManXxx002–004 are its per-class
+/// variants (each one unlocks the starting class). Class guild quests are not starters: ClsXxx999
+/// ("Premiers pas à la guilde…") is the path for a class joined later.
+/// </summary>
 internal sealed record StarterQuest(uint Id, uint ClassId, string? City, bool IsCityOpening)
 {
-    private static readonly Regex ClassIntro = new(@"^Cls[A-Za-z]{3}999_", RegexOptions.CultureInvariant);
     private static readonly Regex CityQuest = new(@"^Man(Fst|Sea|Wil)(\d{3})_", RegexOptions.CultureInvariant);
 
     /// <summary>Recognises a starter quest from its script id, or returns null.</summary>
@@ -379,8 +454,6 @@ internal sealed record StarterQuest(uint Id, uint ClassId, string? City, bool Is
     {
         var code = quest.Id.ExtractText();
         var unlock = quest.ClassJobUnlock.RowId;
-        if (ClassIntro.IsMatch(code) && unlock > 0)
-            return new StarterQuest(quest.RowId, unlock, null, false);
         if (CityQuest.Match(code) is { Success: true } match && int.Parse(match.Groups[2].Value) <= 4)
             // ManXxx001 opens the city; ManXxx002–004 are the per-class variants of the next step.
             return new StarterQuest(quest.RowId, unlock, match.Groups[1].Value, match.Groups[2].Value == "001");

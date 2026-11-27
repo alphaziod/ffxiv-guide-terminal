@@ -43,6 +43,15 @@ class TerminalTest(unittest.TestCase):
     def test_terminal_sends_hunt(self):
         self.assert_request(["chasse"], {"version": 1, "mode": "chasse", "query": ""})
 
+    def test_terminal_sends_activity_commands(self):
+        self.assert_request(["quotidien"], {"version": 1, "mode": "quotidien", "query": ""})
+        self.assert_request(["priorites"], {"version": 1, "mode": "priorites", "query": ""})
+        self.assert_request(["activite", "mini-cactpot", "fait"],
+                            {"version": 1, "mode": "activite", "query": "mini-cactpot", "cible": "fait"})
+        self.assert_request(["activite", "revue", "de", "mode", "--annule"],
+                            {"version": 1, "mode": "activite", "query": "revue de mode", "cible": "annule"})
+        self.assert_request(["activite", "carnet", "khloe"], {"version": 1, "mode": "activite", "query": "carnet khloe"})
+
     def test_map_requires_a_name_for_quests(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = subprocess.run([str(CLI), "carte", "quete"], env=os.environ | {"FFXIV_GUIDE_DIR": tmp},
@@ -55,7 +64,8 @@ class TerminalTest(unittest.TestCase):
             (bridge / "requests").mkdir()
             (bridge / "replies").mkdir()
             (bridge / "ready").touch()
-            env = os.environ | {"FFXIV_GUIDE_DIR": tmp}
+            env = os.environ | {"FFXIV_GUIDE_DIR": tmp, "TZ": "Europe/Paris"}
+            expected = expected | {"fuseau": "Europe/Paris"}
             with subprocess.Popen(
                 [str(CLI), "--json", *arguments],
                 env=env,

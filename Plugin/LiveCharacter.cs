@@ -58,15 +58,19 @@ internal sealed class LiveCharacter : ICharacter
     private readonly Dictionary<uint, int> carried = [];
     private readonly Dictionary<uint, int> carriedHq = [];
     private readonly Dictionary<uint, int> jobLevels = [];
+    private readonly Dictionary<uint, bool> unlockedJobs = [];
+    private readonly List<uint> equippedItems = [];
 
     /// <param name="questIds">Quests whose completion flag must be read (empty to skip).</param>
     /// <param name="aetherytes">Teleport list, or null when the command does not need it.</param>
     /// <param name="flight">Aether current index, or null when the command does not need it.</param>
     /// <param name="huntOrderStarts">MobHuntOrderType row → first MobHuntOrder row, or null to skip hunts.</param>
     /// <param name="jobs">Every class and job, to read all levels at once (empty to skip).</param>
+    /// <param name="activities">Inputs of the activity tracker, or null when the command does not need it.</param>
     internal unsafe LiveCharacter(IFramework framework, IClientState client, IPlayerState player,
         IGameInventory inventory, IUnlockState unlocks, CancellationToken stop, uint[] questIds,
-        IAetheryteList? aetherytes, FlightIndex? flight, Dictionary<uint, uint>? huntOrderStarts, ClassJob[] jobs)
+        IAetheryteList? aetherytes, FlightIndex? flight, Dictionary<uint, uint>? huntOrderStarts, ClassJob[] jobs,
+        ActivityInputs? activities = null)
     {
         this.framework = framework;
         this.client = client;
@@ -92,6 +96,7 @@ internal sealed class LiveCharacter : ICharacter
             try
             {
                 jobLevels[job.RowId] = player.GetClassJobLevel(job);
+                unlockedJobs[job.RowId] = unlocks.IsClassJobUnlocked(job);
             }
             catch (Exception error) when (error is ArgumentException or IndexOutOfRangeException or InvalidOperationException)
             {
@@ -109,7 +114,14 @@ internal sealed class LiveCharacter : ICharacter
             (FlyingZones, AttunedCurrents) = ReadFlight(flight);
         if (questIds.Length > 0)
             ReadQuests(quests, inventory, questIds);
+        if (activities is not null)
+        {
+            var region = player.HomeWorld.ValueNullable?.DataCenter.ValueNullable?.Region.RowId ?? 0;
+            Activities = ActivityReader.Read(contentId, inventory, unlocks, GrandCompanyId ?? 0, activities with { Region = region });
+        }
     }
+
+    public ActivitySnapshot? Activities { get; }
 
     public bool IsReady { get; }
     public uint TerritoryId { get; }
@@ -135,6 +147,8 @@ internal sealed class LiveCharacter : ICharacter
     public int InventoryCount(uint itemId, bool hqOnly = false) => (hqOnly ? carriedHq : carried).GetValueOrDefault(itemId);
 
     public IReadOnlyDictionary<uint, int> JobLevels => jobLevels;
+    public bool? ClassJobUnlocked(uint classJobId) => unlockedJobs.TryGetValue(classJobId, out var unlocked) ? unlocked : null;
+    public IReadOnlyCollection<uint> EquippedItems => equippedItems;
     public int JobLevel(ClassJob job) => jobLevels.TryGetValue(job.RowId, out var level) ? level : ReadLive(() => player.GetClassJobLevel(job));
     public bool? RecipeUnlocked(Recipe recipe) => ReadLive<bool?>(() => unlocks.IsRecipeUnlocked(recipe));
     public bool? SecretBookUnlocked(SecretRecipeBook book) => ReadLive<bool?>(() => unlocks.IsSecretRecipeBookUnlocked(book));
@@ -220,6 +234,9 @@ internal sealed class LiveCharacter : ICharacter
         var equipped = inventory.GetInventoryItems(GameInventoryType.EquippedItems);
         if (!equipped.IsEmpty)
             EquippedMainHandId = equipped[0].BaseItemId;
+        foreach (var slot in equipped)
+            if (slot.BaseItemId > 0)
+                equippedItems.Add(slot.BaseItemId);
 
         var tribal = quests->BeastReputation;
         for (var index = 0; index < tribal.Length; index++)

@@ -14,12 +14,17 @@ namespace GuideFFXIVTerminal;
 /// <param name="Mission">butin: duty name used to disambiguate a boss.</param>
 /// <param name="Cible">carte: what to mark (quete, objet, vents, chasse, efface).</param>
 /// <param name="Minimum">vente: minimum gain over the NPC price, in gil.</param>
+/// <param name="Fuseau">IANA time zone of the terminal (Europe/Paris…), used to show reset times.</param>
 internal sealed record GuideRequest(int Version, string Mode, string Query, string? Couleur = null, string? Etherite = null,
-    string? Mission = null, string? Cible = null, int? Minimum = null);
+    string? Mission = null, string? Cible = null, int? Minimum = null, string? Fuseau = null);
 
-/// <summary>Answer sent back to the terminal: success flag and French text lines.</summary>
+/// <summary>Answer sent back to the terminal: success flag, French text lines and optional structured data.</summary>
 internal sealed record GuideReply(bool Ok, IReadOnlyList<string> Lines)
 {
+    /// <summary>Structured form of the answer (activity commands), shown by `--json`.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public object? Data { get; init; }
+
     internal static GuideReply Error(params string[] lines) => new(false, lines);
     internal static GuideReply Output(params string[] lines) => new(true, lines);
 }
@@ -59,6 +64,12 @@ internal interface ICharacter
     bool? RecipeUnlocked(Recipe recipe) => null;
     bool? SecretBookUnlocked(SecretRecipeBook book) => null;
 
+    /// <summary>Whether a class or job is unlocked on this character, or null when unknown.</summary>
+    bool? ClassJobUnlocked(uint classJobId) => null;
+
+    /// <summary>Items currently equipped (main hand first), for relic quests.</summary>
+    IReadOnlyCollection<uint> EquippedItems => [];
+
     /// <summary>Level of every class and job, read once per request (empty when not read).</summary>
     IReadOnlyDictionary<uint, int> JobLevels => new Dictionary<uint, int>();
 
@@ -70,4 +81,7 @@ internal interface ICharacter
 
     /// <summary>Rank in a Grand Company (1 = Maelstrom, 2 = Twin Adder, 3 = Immortal Flames), or null when unknown.</summary>
     int? GrandCompanyRank(uint company) => null;
+
+    /// <summary>Recurring activities read from the game, or null when not read for this command.</summary>
+    ActivitySnapshot? Activities => null;
 }
