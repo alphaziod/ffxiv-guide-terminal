@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><UseAppHost>false</UseAppHost>
+    <OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Plugin/*.cs" Exclude="../../Plugin/Plugin.cs;../../Plugin/LiveCharacter.cs;../../Plugin/GameMap.cs" Link="%(Filename)%(Extension)" />
+    <Reference Include="Dalamud" HintPath="$(DalamudPath)/Dalamud.dll" />
+    <Reference Include="Lumina" HintPath="$(DalamudPath)/Lumina.dll" />
+    <Reference Include="Lumina.Excel" HintPath="$(DalamudPath)/Lumina.Excel.dll" />
+    <EmbeddedResource Include="../../Plugin/Data/HuntSpawnPoints.json" LogicalName="GuideFFXIVTerminal.HuntSpawnPoints.json" />
+  </ItemGroup>
+</Project>

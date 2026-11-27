@@ -1,0 +1,396 @@
+// Dispatches a terminal request to the right command and implements the quest,
+// series, item and objective commands. Bigger commands live in their own *Guide class.
+
+using Lumina.Excel.Sheets;
+using System.Text.RegularExpressions;
+
+namespace GuideFFXIVTerminal;
+
+internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? market = null, IMapDisplay? map = null)
+{
+    private QuestGraph Graph => data.Graph;
+    private readonly QuestAvailability availability = new(data, character);
+
+    internal GuideReply Run(GuideRequest request)
+    {
+        if (request.Version != 1 || request.Mode is null || request.Query is null ||
+            request.Query.Length > 250 || request.Etherite?.Length > 250 || request.Mission?.Length > 250 ||
+            (request.Mode is not ("journal" or "zone" or "vol" or "vente" or "transfo" or "chasse" or "carte" or "perso") && Normalize(request.Query).Length == 0))
+            return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
+        if (!character.IsReady)
+            return GuideReply.Error("Connecte ton personnage dans FFXIV avant de consulter sa progression.");
+
+        return request.Mode switch
+        {
+            "journal" => Journal(),
+            "zone" => new ZoneGuide(data, character, availability).Run(request),
+            "vol" => new FlightGuide(data, character, availability).Run(request.Query),
+            "quete" => WithQuest(request.Query, QuestDetails),
+            "suite" => QuestSeries(request.Query),
+            "objet" => FindItem(request.Query),
+            "butin" => new LootGuide(data, character).Run(request),
+            "objectif" => Objective(request.Query),
+            "vente" => new TradeGuide(data, character, market).Sell(request.Minimum ?? 2000),
+            "transfo" => new TradeGuide(data, character, market).Transform(request.Query),
+            "chasse" => new HuntGuide(data, character).Run(),
+            "perso" => Profile(),
+            "carte" => new MapGuide(data, character, map).Run(request.Cible ?? "", request.Query),
+            _ => GuideReply.Error("Commande inconnue.")
+        };
+    }
+
+    /// <summary>What the guide reads about the character: useful to understand a surprising status.</summary>
+    private GuideReply Profile()
+    {
+        var jobs = data.Sheet<ClassJob>();
+        var lines = new List<string>
+        {
+            $"Job actuel : {jobs.GetRowOrDefault(character.CurrentJobId)?.Name.ExtractText()} niveau {character.CurrentJobLevel} · zone : {data.Zone(character.TerritoryId)}.",
+            $"Monde d’origine : {data.Sheet<World>().GetRowOrDefault(character.HomeWorldId)?.Name.ExtractText() ?? "inconnu"}.",
+            $"Extension la plus récente possédée : {(character.MaxExpansion >= 0 ? data.Sheet<ExVersion>().GetRowOrDefault((uint)character.MaxExpansion)?.Name.ExtractText() : "inconnue")}.",
+            $"Grande Compagnie : {(character.GrandCompanyId is { } gc ? gc == 0 ? "aucune" : $"{data.Sheet<GrandCompany>().GetRowOrDefault(gc)?.Name.ExtractText()} (grade {character.GrandCompanyRank(gc)})" : "inconnue")}.",
+        };
+        lines.AddRange(availability.DescribeStart());
+        var levels = character.JobLevels.Where(entry => entry.Value > 0)
+            .Select(entry => (Name: jobs.GetRowOrDefault(entry.Key)?.Name.ExtractText(), Level: entry.Value))
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Name)).OrderByDescending(entry => entry.Level).ToArray();
+        if (levels.Length > 0)
+            lines.Add($"Classes et jobs : {string.Join(" · ", levels.Select(entry => $"{entry.Name} {entry.Level}"))}.");
+        var completed = data.Graph.Quests.Keys.Count(character.Completed);
+        lines.Add($"Quêtes terminées lues : {completed} · en cours : {data.Graph.Quests.Keys.Count(id => character.Sequence(id).HasValue)}.");
+        return new GuideReply(true, lines);
+    }
+
+    private GuideReply Journal()
+    {
+        var rows = Graph.Quests.Values.Where(row => character.Sequence(row.Id).HasValue).OrderBy(row => row.Name)
+            .SelectMany(row => QuestDetails(row.Id).Lines.Append("")).ToArray();
+        return rows.Length == 0 ? GuideReply.Output("Aucune quête ordinaire en cours dans le journal.") : new GuideReply(true, rows);
+    }
+
+    private GuideReply QuestSeries(string query)
+    {
+        var groups = Matches(data.JournalGroups(Graph), group => group.Name, query)
+            .GroupBy(group => group.Name, StringComparer.Ordinal).Select(group => (group.Key, group.SelectMany(x => x.Ids).Distinct().ToArray()))
+            .ToArray();
+        if (groups.Length > 0)
+        {
+            var ids = groups.SelectMany(group => group.Item2).Distinct();
+            return Series(string.Join(" / ", groups.Select(group => group.Key)), Graph.Order(ids));
+        }
+        return WithQuest(query, id => Series(Graph.Name(id), Graph.Chain(id)));
+    }
+
+    private GuideReply Series(string title, IReadOnlyList<uint> ids)
+    {
+        var all = ids.Select(id => (Id: id, Step: character.Sequence(id), Done: character.Completed(id))).ToArray();
+        // Variants closed by an earlier choice, or meant for another starting class or city, are not "remaining" quests.
+        var excluded = all.Where(row => !row.Done && !row.Step.HasValue &&
+            availability.Check(data.Sheet<Quest>().GetRow(row.Id)).Excluded).Select(row => row.Id).ToHashSet();
+        var rows = all.Where(row => !excluded.Contains(row.Id)).ToArray();
+        var finished = rows.Count(row => row.Done);
+        var active = rows.Where(row => row.Step.HasValue).ToArray();
+        var lines = new List<string> { title, $"{finished}/{rows.Length} terminées dans cette sélection." };
+        if (finished > 0)
+            lines.Add($"Dernière terminée dans l’ordre de la sélection : {Graph.Display(rows.Last(row => row.Done).Id)}.");
+        foreach (var row in active)
+            lines.AddRange(QuestDetails(row.Id).Lines);
+        if (active.Length == 0 && finished < rows.Length)
+        {
+            var pending = rows.Where(row => !row.Done).ToArray();
+            var next = pending.Where(row =>
+            {
+                var node = Graph.Quests[row.Id];
+                return node.Previous.Length == 0 || (node.Any ? node.Previous.Any(character.Completed) : node.Previous.All(character.Completed));
+            }).Select(row => (row.Id, Access: availability.Check(data.Sheet<Quest>().GetRow(row.Id))))
+              .OrderBy(row => row.Access.Blockers.Length > 0)
+              .ThenBy(row => row.Access.Unknowns.Length > 0).ToArray();
+            if (next.Length == 0)
+            {
+                lines.Add("Première quête restante et ses prérequis :");
+                lines.AddRange(QuestDetails(pending[0].Id).Lines);
+            }
+            else
+            {
+                lines.Add("Prochaines quêtes selon les conditions connues :");
+                foreach (var row in next.Take(5))
+                    lines.AddRange(QuestDetails(row.Id).Lines);
+            }
+        }
+        var left = rows.Where(row => !row.Done && !row.Step.HasValue).ToArray();
+        if (left.Length > 0)
+        {
+            lines.Add($"Restantes hors journal ({left.Length}) :");
+            lines.AddRange(left.Select(row => $"  - {Graph.Display(row.Id)}"));
+        }
+        if (excluded.Count > 0)
+            lines.Add($"Variantes écartées pour ce personnage (choix déjà fait ou autre départ) : {excluded.Count}. Détail : quete ID.");
+        if (finished > 0)
+        {
+            lines.Add("Quêtes terminées :");
+            lines.AddRange(rows.Where(row => row.Done).Select(row => $"  - {Graph.Display(row.Id)}"));
+        }
+        return new GuideReply(true, lines);
+    }
+
+    private GuideReply WithQuest(string query, Func<uint, GuideReply> found)
+    {
+        if (uint.TryParse(query.Trim().TrimStart('#'), out var id))
+        {
+            if (id is > 0 and < 65_536)
+                id += 65_536;
+            return Graph.Quests.ContainsKey(id) ? found(id) : GuideReply.Error($"Quête #{id} introuvable.");
+        }
+        var results = Matches(Graph.Quests.Values, row => row.Name, query).Take(12).ToArray();
+        return results.Length switch
+        {
+            0 => GuideReply.Error($"Aucune quête trouvée pour « {query} ». Essaie son nom affiché dans le jeu."),
+            1 => found(results[0].Id),
+            _ => GuideReply.Error(["Plusieurs quêtes correspondent. Choisis un ID :", .. results.Select(row => $"  - {Graph.Display(row.Id)}")])
+        };
+    }
+
+    private GuideReply QuestDetails(uint id)
+    {
+        var row = data.Sheet<Quest>().GetRow(id);
+        var step = character.Sequence(id);
+        var done = character.Completed(id);
+        var access = step.HasValue || done ? null : availability.Check(row);
+        var status = step.HasValue ? $"en cours (séquence {step})" : done ? "terminée" : access!.Status;
+        var lines = new List<string> { $"{Graph.Display(id)} — {status}" };
+        if (step is byte sequence)
+        {
+            var objectives = data.ActiveObjectives(row, sequence).ToArray();
+            lines.AddRange(objectives.Length == 0
+                ? ["  Objectif détaillé indisponible. Consulte ton journal en jeu."]
+                : objectives.Select(objective => $"  Objectif du journal : {objective}"));
+            lines.AddRange(QuestItems(id, alreadyStarted: true));
+            return new GuideReply(true, lines);
+        }
+        if (done)
+            return new GuideReply(true, lines);
+
+        var level = row.ClassJobLevel[0];
+        var jobs = row.ClassJobCategory0.ValueNullable?.Name.ExtractText();
+        if (level > 0)
+            lines.Add($"  Niveau requis : {level}{(string.IsNullOrWhiteSpace(jobs) ? "" : $" · {jobs}")}.");
+        if (data.StartingPoint(row) is { } start)
+            lines.Add($"  Départ : {start} · carte quete {id}");
+        lines.AddRange(QuestItems(id, alreadyStarted: false));
+
+        var requirements = Graph.Requirements(id, character.Completed);
+        if (requirements.Required.Count > 0)
+        {
+            lines.Add($"  Quêtes prérequises restantes ({requirements.Required.Count}, dans l’ordre) :");
+            lines.AddRange(requirements.Required.Select(previous => $"    - {Graph.Display(previous)}"));
+        }
+        foreach (var options in requirements.Alternatives)
+            lines.Add($"  Une de ces quêtes alternatives suffit : {string.Join(" / ", options.Select(Graph.Display))}.");
+        lines.AddRange(access!.Blockers.Select(reason => $"  Blocage : {reason}"));
+        if (access.JobSwitch is { } jobHint)
+            lines.Add($"  Job : {jobHint}");
+        lines.AddRange(access.Unknowns.Select(reason => $"  À vérifier : {reason}"));
+        var duties = row.InstanceContent.Where(content => content.RowId != 0)
+            .Select(content => data.Sheet<ContentFinderCondition>().GetRowOrDefault(content.ValueNullable?.ContentFinderCondition.RowId ?? 0)?.Name.ExtractText())
+            .Where(name => !string.IsNullOrWhiteSpace(name)).ToArray();
+        if (duties.Length > 0)
+            lines.Add($"  Activités prérequises : {string.Join(" / ", duties)}.");
+        return new GuideReply(true, lines);
+    }
+
+    private IEnumerable<string> QuestItems(uint questId, bool alreadyStarted)
+    {
+        var items = data.Supplemental.RequiredItems(questId)
+            .Select(entry => (Entry: entry, Name: data.Sheet<Item>().GetRowOrDefault(entry.Id)?.Name.ExtractText()))
+            .Where(row => !string.IsNullOrWhiteSpace(row.Name)).ToArray();
+        if (items.Length == 0)
+            yield break;
+        yield return "  Objets répertoriés sur l’ensemble de la quête (Allagan Tools) :";
+        foreach (var (item, name) in items)
+        {
+            var owned = character.InventoryCount(item.Id, item.Hq);
+            var missing = alreadyStarted ? "" : $" · manque {Math.Max(0, item.Quantity - owned)}";
+            yield return $"    - {name}{(item.Hq ? " HQ" : "")} [#{item.Id}] ×{item.Quantity} · inventaire {owned}{missing}";
+        }
+    }
+
+    private GuideReply FindItem(string query)
+    {
+        var sheet = data.Sheet<Item>();
+        var items = uint.TryParse(query.Trim().TrimStart('#'), out var id)
+            ? sheet.Where(item => item.RowId == id && item.RowId > 0).ToArray()
+            : Matches(sheet.Where(item => item.RowId > 0), item => item.Name.ExtractText(), query).Take(12).ToArray();
+        return items.Length switch
+        {
+            0 => GuideReply.Error($"Aucun objet trouvé pour « {query} »."),
+            1 => new GuideReply(true, ItemDetails(items[0]).ToList()),
+            _ => GuideReply.Error(["Plusieurs objets correspondent. Choisis un ID :", .. items.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")])
+        };
+    }
+
+    private IEnumerable<string> ItemDetails(Item item)
+    {
+        yield return $"{item.Name.ExtractText()} [#{item.RowId}]";
+        yield return $"Inventaire du personnage : {character.InventoryCount(item.RowId)}.";
+        if (character.ItemUnlocked(item) is bool unlocked)
+            yield return unlocked ? "Récompense déjà enregistrée." : "Récompense à enregistrer.";
+        var sources = data.ItemSources(item).ToArray();
+        foreach (var source in sources)
+            yield return source;
+
+        var recipes = data.Crafts.ByResult[item.RowId].Take(6).ToArray();
+        foreach (var recipe in recipes.Take(5))
+        {
+            var type = data.Sheet<CraftType>().GetRowOrDefault(recipe.CraftType.RowId)?.Name.ExtractText();
+            var level = recipe.RecipeLevelTable.ValueNullable?.ClassJobLevel;
+            yield return $"Recette : {type} niv. {level} · produit {recipe.AmountResult}.";
+            var ingredients = recipe.Ingredient.Select((reference, slot) => (Id: reference.RowId, Qty: recipe.AmountIngredient[slot]))
+                .Where(row => row.Id != 0 && row.Qty > 0).GroupBy(row => row.Id);
+            foreach (var ingredient in ingredients)
+            {
+                var owned = character.InventoryCount(ingredient.Key);
+                var amount = ingredient.Sum(row => row.Qty);
+                var name = data.Sheet<Item>().GetRowOrDefault(ingredient.Key)?.Name.ExtractText();
+                yield return $"  - {name} [#{ingredient.Key}] ×{amount} · inventaire {owned} · manque {Math.Max(0, amount - owned)}";
+            }
+        }
+        if (recipes.Length > 5)
+            yield return "Autres recettes disponibles dans le carnet d’artisanat.";
+        if (recipes.Length == 0 && sources.All(source => source.StartsWith("Échangeable", StringComparison.Ordinal)))
+            yield return "Source d’origine inconnue dans le catalogue local. Les tables de butin ne sont pas toutes exposées par le jeu.";
+        if (sources.Any(source => source.StartsWith("Récolte", StringComparison.Ordinal) || source.StartsWith("Pêche", StringComparison.Ordinal) ||
+                source.StartsWith("Vendeur", StringComparison.Ordinal)))
+            yield return $"Sur la carte du jeu : carte objet {item.RowId}";
+    }
+
+    private GuideReply Objective(string query)
+    {
+        var key = Normalize(query);
+        if (key is "epopee" or "msq")
+            return QuestSeries("épopée");
+        if (key.Contains("tresor", StringComparison.Ordinal) && (key.Contains("carte", StringComparison.Ordinal) || key.Contains("chasse", StringComparison.Ordinal)))
+        {
+            var digits = Regex.Matches(key, "[0-9]+").Select(match => match.Value).ToArray();
+            if (digits.Length == 0 || digits.SequenceEqual(["70"]))
+                return Treasure(digits.Length > 0);
+        }
+
+        var duties = Matches(data.Sheet<ContentFinderCondition>(), row => row.Name.ExtractText(), query).Take(12).ToArray();
+        if (duties.Length > 1)
+            return GuideReply.Error(["Plusieurs activités correspondent. Précise le nom :", .. duties.Select(duty => $"  - {duty.Name.ExtractText()}")]);
+        if (duties.Length == 1)
+        {
+            var duty = duties[0];
+            var unlocked = character.DutyUnlocked(duty);
+            var label = unlocked switch { true => "débloqué", false => "à débloquer", _ => "état inconnu" };
+            var lines = new List<string> { $"{duty.Name.ExtractText()} — {label}" };
+            if (duty.ClassJobLevelRequired > 0)
+                lines.Add($"Niveau requis : {duty.ClassJobLevelRequired}. Niveau d’objet requis : {(duty.ItemLevelRequired == 0 ? "—" : duty.ItemLevelRequired)}.");
+            if (unlocked == true)
+                return new GuideReply(true, lines);
+
+            var questIds = new[] { duty.UnlockCriteria, duty.UnlockCriteria2 }
+                .Where(reference => reference.Is<Quest>() && Graph.Quests.ContainsKey(reference.RowId)).Select(reference => reference.RowId);
+            var content = duty.Content.GetValueOrDefault<InstanceContent>();
+            if (content is { RowId: > 0 } instance)
+                questIds = questIds.Concat(data.Sheet<Quest>().Where(row => row.InstanceContentUnlock.RowId == instance.RowId && Graph.Quests.ContainsKey(row.RowId)).Select(row => row.RowId));
+            var matchingQuests = questIds.Distinct().ToArray();
+            foreach (var id in matchingQuests)
+                lines.AddRange(QuestDetails(id).Lines);
+            if (matchingQuests.Length == 0)
+                lines.Add("Le catalogue local ne relie pas cette activité à une quête précise.");
+            return new GuideReply(true, lines);
+        }
+
+        const uint mountAction = 1322;
+        const uint minionAction = 853;
+        var collectibleName = key.StartsWith("monture ", StringComparison.Ordinal) || key.StartsWith("mascotte ", StringComparison.Ordinal)
+            ? key[(key.IndexOf(' ') + 1)..] : key;
+        var mounts = data.Sheet<Mount>().Where(row => row.RowId > 0 && Normalize(row.Singular.ExtractText()) == collectibleName)
+            .Select(row => (Kind: "Monture", Id: row.RowId, Name: row.Singular.ExtractText(), Action: mountAction));
+        var minions = data.Sheet<Companion>().Where(row => row.RowId > 0 && Normalize(row.Singular.ExtractText()) == collectibleName)
+            .Select(row => (Kind: "Mascotte", Id: row.RowId, Name: row.Singular.ExtractText(), Action: minionAction));
+        var collectible = mounts.Concat(minions).Where(row =>
+            (key.StartsWith("monture ", StringComparison.Ordinal) ? row.Action == mountAction : true) &&
+            (key.StartsWith("mascotte ", StringComparison.Ordinal) ? row.Action == minionAction : true)).ToArray();
+        if (collectible.Length > 0)
+        {
+            var lines = new List<string>();
+            foreach (var entry in collectible)
+            {
+                lines.Add($"{entry.Kind} : {entry.Name}.");
+                var items = data.Sheet<Item>().Where(row => row.ItemAction.RowId > 0 &&
+                    row.ItemAction.ValueNullable is { } action && action.Action.RowId == entry.Action &&
+                    action.Data[0] == entry.Id && row.Name.ExtractText().Length > 0).Take(5).ToArray();
+                foreach (var item in items)
+                    lines.AddRange(ItemDetails(item));
+                if (items.Length == 0)
+                    lines.Add("Objet de déblocage inconnu dans le catalogue local.");
+            }
+            return new GuideReply(true, lines);
+        }
+
+        var jobs = data.Sheet<ClassJob>().Where(row => row.RowId > 0 && Normalize(row.Name.ExtractText()) == key).Take(2).ToArray();
+        if (jobs.Length == 1)
+        {
+            var job = jobs[0];
+            var level = character.JobLevel(job);
+            if (level > 0)
+                return GuideReply.Output($"{job.Name.ExtractText()} — débloqué, niveau {level}.");
+            if (Graph.Quests.ContainsKey(job.UnlockQuest.RowId))
+                return QuestDetails(job.UnlockQuest.RowId);
+            return GuideReply.Output($"{job.Name.ExtractText()} — non débloqué. Quête de déblocage inconnue dans les données locales.");
+        }
+        var quests = Matches(Graph.Quests.Values, row => row.Name, query).Take(2).ToArray();
+        if (quests.Length == 1)
+            return QuestDetails(quests[0].Id);
+        return FindItem(query);
+    }
+
+    private GuideReply Treasure(bool level70)
+    {
+        const uint unlock = 66747;
+        var lines = new List<string> { level70 ? "Cartes au trésor niveau 70 · Stormblood" : "Chasse aux trésors" };
+        var ready = character.Completed(unlock);
+        if (ready)
+            lines.Add("Déchiffrage et Excavation : acquis.");
+        else
+            lines.AddRange(QuestDetails(unlock).Lines);
+
+        if (level70)
+        {
+            foreach (var (id, description) in new[] { (17835u, "solo"), (17836u, "groupe · chance de portail vers Uznair") })
+            {
+                var item = data.Sheet<Item>().GetRow(id);
+                lines.Add($"{item.Name.ExtractText()} [#{id}] · {description} · inventaire {character.InventoryCount(id)}.");
+            }
+
+            var gathered = data.Sheet<ClassJob>().Where(job => job.Abbreviation.ExtractText() is "MIN" or "BTN" or "BOT")
+                .Select(job => $"{job.Name.ExtractText()} {character.JobLevel(job)}").ToArray();
+            if (gathered.Length > 0)
+                lines.Add($"Tes niveaux : {string.Join(" · ", gathered)}.");
+            lines.Add("Obtiens une carte au tableau des ventes ou sur un point de récolte niv. 70 dans Stormblood.");
+            lines.Add("Exemple aux Lacs, près de Porta Praetoria : mineur X 11,4 · Y 16,6 ou botaniste X 28,4 · Y 9,8.");
+            if (ready && (character.InventoryCount(17835) > 0 || character.InventoryCount(17836) > 0))
+                lines.Add("Prochaine action : utilise Déchiffrage sur une carte de ton inventaire.");
+            else if (ready)
+                lines.Add("Prochaine action : procure-toi la vieille carte choisie.");
+        }
+        lines.Add("Après déchiffrage, rejoins le lieu dessiné et utilise Excavation.");
+        return new GuideReply(true, lines);
+    }
+
+    private static string Normalize(string query) => QuestGraph.Normalize(query);
+
+    internal static IEnumerable<T> Matches<T>(IEnumerable<T> rows, Func<T, string> name, string query)
+    {
+        var key = Normalize(query);
+        var ordered = rows.Select(row => (Row: row, Name: name(row)))
+            .Select(row => (row.Row, row.Name, Key: Normalize(row.Name)))
+            .Where(row => row.Key.Contains(key, StringComparison.Ordinal))
+            .OrderBy(row => row.Key != key).ThenBy(row => !row.Key.StartsWith(key, StringComparison.Ordinal))
+            .ThenBy(row => row.Name.Length).ThenBy(row => row.Name, StringComparer.Ordinal)
+            .ToArray();
+        return (ordered.FirstOrDefault().Key == key ? ordered.Where(row => row.Key == key) : ordered).Select(row => row.Row);
+    }
+}

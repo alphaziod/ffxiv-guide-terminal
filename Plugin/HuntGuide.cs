@@ -1,0 +1,97 @@
+// `chasse` command: targets of the mark bills currently held, and where they may be.
+
+using System.Numerics;
+using Lumina.Excel.Sheets;
+
+namespace GuideFFXIVTerminal;
+
+internal sealed record HuntTarget(string Bill, string Name, int Kills, int Needed, uint TerritoryId, uint MapId,
+    string? Fate, MapPin[] Pins, string[] SpawnZones);
+
+internal sealed class HuntGuide(GameCatalog data, ICharacter character)
+{
+    /// <summary>MobHuntOrderType.Type of elite mark bills.</summary>
+    private const byte EliteBill = 2;
+
+    internal GuideReply Run()
+    {
+        var targets = Targets().ToArray();
+        if (character.HuntBills.Count == 0)
+            return GuideReply.Output("Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal).");
+        var lines = new List<string> { $"Chasse en cours · {character.HuntBills.Count} billet(s)" };
+        foreach (var bill in targets.GroupBy(target => target.Bill))
+        {
+            var left = bill.Where(target => target.Kills < target.Needed).ToArray();
+            lines.Add($"{bill.Key} — {bill.Count() - left.Length}/{bill.Count()} cible(s) terminée(s)");
+            foreach (var target in bill)
+            {
+                var state = target.Kills >= target.Needed ? "terminée" : $"{target.Kills}/{target.Needed}";
+                var zone = data.Zone(target.TerritoryId) ?? "zone inconnue";
+                lines.Add($"  - {target.Name} · {state} · {zone}");
+                if (target.Kills >= target.Needed)
+                    continue;
+                if (target.Fate is { } fate)
+                    lines.Add($"    N’apparaît que pendant l’ALÉA « {fate} ».");
+                foreach (var pin in target.Pins.Take(6))
+                    lines.Add($"    Peut se trouver ici : {pin.Label}.");
+                if (target.Pins.Length > 6)
+                    lines.Add($"    … et {target.Pins.Length - 6} autre(s) point(s) relevé(s).");
+                var others = target.SpawnZones.Where(name => name != zone).ToArray();
+                if (others.Length > 0)
+                    lines.Add($"    Aussi relevé ailleurs : {string.Join(", ", others)}.");
+                if (target.Pins.Length == 0 && target.Fate is null)
+                    lines.Add("    Position précise non répertoriée. La carte du billet en jeu montre la zone d’apparition.");
+            }
+        }
+        lines.Add("Pour afficher les cibles restantes sur la carte : carte chasse.");
+        return new GuideReply(true, lines);
+    }
+
+    internal IEnumerable<HuntTarget> Targets()
+    {
+        var types = data.Sheet<MobHuntOrderType>();
+        var orders = data.Subrows<MobHuntOrder>().ToLookup(row => row.RowId);
+        var maps = data.Sheet<Map>();
+        foreach (var bill in character.HuntBills)
+        {
+            var type = types.GetRowOrDefault(bill.OrderType);
+            var billName = data.Sheet<EventItem>().GetRowOrDefault(type?.EventItem.RowId ?? 0)?.Name.ExtractText() is { Length: > 0 } item ? item : $"Billet de chasse #{bill.OrderType}";
+            foreach (var order in orders[bill.OrderRow].OrderBy(row => row.SubrowId))
+            {
+                if (order.Target.ValueNullable is not { } target)
+                    continue;
+                var name = data.Sheet<BNpcName>().GetRowOrDefault(target.Name.RowId)?.Singular.ExtractText() is { Length: > 0 } mob ? mob : $"Cible #{target.RowId}";
+                var map = maps.GetRowOrDefault(target.Map.RowId);
+                var territory = map?.TerritoryType.RowId ?? 0;
+                var kills = order.SubrowId < bill.Kills.Length ? bill.Kills[order.SubrowId] : 0;
+                var pins = new List<MapPin>();
+                string? fateName = null;
+                if (data.Sheet<Fate>().GetRowOrDefault(target.FATE.RowId) is { RowId: > 0 } fate)
+                {
+                    fateName = fate.Name.ExtractText();
+                    if (data.Sheet<Level>().GetRowOrDefault(fate.Location) is { } level && level.Territory.RowId > 0)
+                        pins.Add(data.Pin(level, $"ALÉA {fateName}") with { Icon = MapIcons.Fate });
+                }
+                var spawns = data.Supplemental.SpawnPositions(target.Name.RowId).ToArray();
+                // Spawn records are single sightings: keep points at least 2 map units apart.
+                var kept = new List<Vector2>();
+                foreach (var spawn in spawns.Where(spawn => spawn.TerritoryId == territory || territory == 0))
+                {
+                    if (kept.Any(point => Vector2.Distance(point, spawn.Position) < 2f) || kept.Count >= MapGuide.MaxPins)
+                        continue;
+                    kept.Add(spawn.Position);
+                    if (data.MapToWorld(spawn.TerritoryId, spawn.Position) is { } world && data.Pin(spawn.TerritoryId, world, name, 40) is { } pin)
+                        pins.Add(pin with { Icon = fateName is not null ? MapIcons.Fate : type?.Type == EliteBill ? MapIcons.EliteHunt : MapIcons.Hunt });
+                }
+                // Elite bills target B-rank marks, which appear on a fixed set of spawn points per zone.
+                if (type?.Type == EliteBill && pins.Count <= 1)
+                    foreach (var point in HuntSpawns.For(territory, 'B').Take(MapGuide.MaxPins))
+                        if (data.MapToWorld(territory, point.MapPosition) is { } world &&
+                            data.Pin(territory, world, $"{name} · point d’apparition possible", 40) is { } pin)
+                            pins.Add(pin with { Icon = MapIcons.EliteHunt });
+                var zones = data.Supplemental.SpawnZones(target.Name.RowId).Select(data.Zone).OfType<string>().Distinct().ToArray();
+                yield return new HuntTarget(billName, name, kills, order.NeededKills, territory, map?.RowId ?? 0, fateName, pins.ToArray(), zones);
+            }
+        }
+    }
+}

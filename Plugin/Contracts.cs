@@ -1,0 +1,73 @@
+// Data exchanged between the terminal, the plugin and the guide commands.
+//
+// ICharacter is the only view the guide has of the player. The plugin implements it from
+// game memory (LiveCharacter); the tests implement it with fixed values.
+
+using Lumina.Excel.Sheets;
+
+namespace GuideFFXIVTerminal;
+
+/// <summary>One terminal request. JSON names are the camelCase forms of these properties.</summary>
+/// <param name="Mode">Command name: journal, zone, vol, quete, suite, objet, butin, objectif, vente, transfo, chasse, carte.</param>
+/// <param name="Couleur">zone filter: "toutes", "bleue" or "rouge".</param>
+/// <param name="Etherite">zone filter: aetheryte name.</param>
+/// <param name="Mission">butin: duty name used to disambiguate a boss.</param>
+/// <param name="Cible">carte: what to mark (quete, objet, vents, chasse, efface).</param>
+/// <param name="Minimum">vente: minimum gain over the NPC price, in gil.</param>
+internal sealed record GuideRequest(int Version, string Mode, string Query, string? Couleur = null, string? Etherite = null,
+    string? Mission = null, string? Cible = null, int? Minimum = null);
+
+/// <summary>Answer sent back to the terminal: success flag and French text lines.</summary>
+internal sealed record GuideReply(bool Ok, IReadOnlyList<string> Lines)
+{
+    internal static GuideReply Error(params string[] lines) => new(false, lines);
+    internal static GuideReply Output(params string[] lines) => new(true, lines);
+}
+
+/// <summary>One inventory slot that could be sold. <see cref="Place"/> is a French label (sacs, arsenal…).</summary>
+internal readonly record struct InventoryStack(uint ItemId, int Quantity, bool Hq, string Place);
+
+/// <summary>A mark bill held by the player.</summary>
+/// <param name="OrderType">MobHuntOrderType row (also the index in the game's MobHunt arrays).</param>
+/// <param name="OrderRow">MobHuntOrder row whose sub-rows are the bill's targets.</param>
+/// <param name="Kills">Targets already defeated, one counter per sub-row.</param>
+internal sealed record HuntBill(uint OrderType, uint OrderRow, int[] Kills);
+
+/// <summary>What the guide may know about the player. Default members return "unknown".</summary>
+internal interface ICharacter
+{
+    bool IsReady { get; }
+    uint TerritoryId { get; }
+    uint CurrentJobId { get; }
+    int CurrentJobLevel { get; }
+    uint? EquippedMainHandId { get; }
+    IReadOnlySet<uint> UnlockedAetherytes { get; }
+    IReadOnlySet<uint> AttunedCurrents { get; }
+    IReadOnlySet<uint> FlyingZones { get; }
+    byte? Sequence(uint questId);
+    bool Completed(uint questId);
+    (int Rank, int Points)? Reputation(uint tribeId);
+    int InventoryCount(uint itemId, bool hqOnly = false);
+    int JobLevel(ClassJob job);
+    bool? DutyUnlocked(ContentFinderCondition duty);
+    bool? ItemUnlocked(Item item);
+    uint HomeWorldId => 0;
+    uint FirstClassId => 0;
+    uint StartTownId => 0;
+    IReadOnlyList<InventoryStack> Stacks => [];
+    IReadOnlyList<HuntBill> HuntBills => [];
+    bool? RecipeUnlocked(Recipe recipe) => null;
+    bool? SecretBookUnlocked(SecretRecipeBook book) => null;
+
+    /// <summary>Level of every class and job, read once per request (empty when not read).</summary>
+    IReadOnlyDictionary<uint, int> JobLevels => new Dictionary<uint, int>();
+
+    /// <summary>Highest expansion owned (0 = A Realm Reborn), or -1 when unknown.</summary>
+    int MaxExpansion => -1;
+
+    /// <summary>Grand Company joined (0 = none), or null when unknown.</summary>
+    uint? GrandCompanyId => null;
+
+    /// <summary>Rank in a Grand Company (1 = Maelstrom, 2 = Twin Adder, 3 = Immortal Flames), or null when unknown.</summary>
+    int? GrandCompanyRank(uint company) => null;
+}

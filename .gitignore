@@ -1,0 +1,6 @@
+bin/
+obj/
+__pycache__/
+.claude-test/
+resultats-tests/
+*.user

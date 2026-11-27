@@ -1,0 +1,90 @@
+# Guide FFXIV Terminal — code overview
+
+Plain-English map of the code, for anyone who wants to read or change it.
+Player-facing text (terminal output, in-game map titles) is French on purpose; code, comments
+and this file are English.
+
+## How a command travels
+
+```
+terminal                         plugin (inside the game)
+────────                         ────────────────────────
+ffxiv-guide vente
+  │ writes requests/<id>.json ─▶ TerminalBridge.Poll        (background thread, low priority)
+  │                                │
+  │                                ├─ LiveCharacter snapshot  (game thread, a few ms)
+  │                                └─ Guide.Run(request)       (background thread)
+  │                                     └─ TradeGuide / ZoneGuide / MapGuide / …
+  │ reads replies/<id>.json  ◀── TerminalBridge writes the answer
+  ▼
+prints the French lines
+```
+
+* The terminal side is a single Python script, `ffxiv-guide`. It only validates arguments,
+  writes one JSON request and waits for the reply. Timeout: 45 s, 90 s for market commands.
+* The plugin never draws a window. Its only action in the game is `carte`, which places markers
+  on the map and opens it.
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `Plugin/Plugin.cs` | Dalamud entry point. Starts the listener thread, answers each request. |
+| `Plugin/TerminalBridge.cs` | File dialogue with the terminal. Never answers the same request twice. |
+| `Plugin/Contracts.cs` | Request, reply, inventory stack, hunt bill, and `ICharacter`. |
+| `Plugin/LiveCharacter.cs` | `ICharacter` built from game memory on the game thread. |
+| `Plugin/Guide.cs` | Command dispatcher, plus `quete`, `suite`, `objet`, `objectif`, `journal`. |
+| `Plugin/QuestAvailability.cs` | Accessible / blocked / to confirm / excluded, with the reasons. |
+| `Plugin/QuestGraph.cs` | Prerequisite graph and text normalisation for searches. |
+| `Plugin/ZoneGuide.cs` | `zone`: progress per zone, aetheryte, expansion and globally. |
+| `Plugin/FlightGuide.cs` | `vol`: aether currents and flight quests. |
+| `Plugin/LootGuide.cs` | `butin`: loot per boss and duty. |
+| `Plugin/TradeGuide.cs` | `vente` and `transfo` presentation. |
+| `Plugin/CraftPlanner.cs` | Profit and effort of each recipe that uses the player's items. |
+| `Plugin/CraftIndex.cs` | Recipe lookups (by ingredient, by result). |
+| `Plugin/Market.cs` | Universalis client: aggregated endpoint (100 ids per call, 30 min cache), weekly tax rates, one retry on HTTP 429. |
+| `Plugin/HuntGuide.cs` | `chasse`: mark bill targets and their possible positions. |
+| `Plugin/HuntSpawns.cs` | B/A/S spawn points per zone, from `Plugin/Data/HuntSpawnPoints.json` (HuntHelper, MIT). |
+| `Plugin/MapGuide.cs` | `carte`: builds the list of points for a quest, item, currents or hunt. |
+| `Plugin/GameMap.cs` | Draws those points on the game map (flag + up to 12 temporary markers). |
+| `Plugin/MapIcons.cs` | Icon ids used for the markers. |
+| `Plugin/GameCatalog.cs` | French game sheets and shared lazily built indexes. |
+| `Plugin/SourceIndex.cs` | Vendors, gathering points, fishing spots and rewards per item. |
+| `Plugin/SupplementalCatalog.cs` | Allagan Tools community tables, read as data from its DLL. |
+
+## Rules the code follows
+
+* **Game memory is read on the game thread only**, once per request, in `LiveCharacter`.
+  Everything else runs on the low-priority listener thread.
+* **Heavy indexes are built once** (first command that needs them) and reused.
+* **One `Guide` per request.** Per-request caches (quest states) never leak into the next request.
+* **Native game functions are only called after checking their address** was resolved for the
+  running game version (`AgentMap.Addresses.*.Value != 0`).
+* **Text from linked rows**: a `RowRef` coming from a sheet without text (Recipe, MobHuntOrder…)
+  resolves in English. Always re-read the row from the French sheet (`data.Sheet<T>()`) before
+  showing its name.
+* **Coordinates**: `Level` and `ExportedGatheringPoint` are world positions; `FishingSpot` and
+  `MapMarker` are pixels on the 2048 × 2048 map texture; Allagan Tools' `MobSpawn` is in-game map
+  coordinates. `GameCatalog` converts all of them to world positions for the map.
+
+## Third-party data
+
+* `Plugin/Data/HuntSpawnPoints.json` comes from HuntHelper by imaginary-png (MIT licence, kept next to it).
+* Allagan Tools' tables (LuminaSupplemental, GPLv3) are **not** shipped: the plugin reads them at run time
+  from the user's own Allagan Tools installation, as data, without loading its code.
+* Prices come from the public Universalis API at run time.
+
+## Tests
+
+```bash
+dalamud_dir="$HOME/.xlcore/dalamud/Hooks/15.0.4.1"
+python3 -m unittest discover -s tests -v                                   # terminal script
+dotnet run --project tests/offline -p:DalamudPath="$dalamud_dir" -- /path/to/game/sqpack [LuminaSupplemental.Excel.dll]
+dotnet run --project tests/probe -p:DalamudPath="$dalamud_dir" -- /path/to/game/sqpack sweep   # every quest, zone, sample of items
+dotnet run --project tests/probe -p:DalamudPath="$dalamud_dir" -- /path/to/game/sqpack bench   # time per command
+```
+
+`tests/offline` runs every command against the real game files with a simulated character.
+`tests/probe` is an exploration tool: `quest ID`, `item NAME`, `gather ID`, `fish ID`,
+`recipes ID`, `hunttypes`, `symbols`, `iconsheet out.png ID…`, `guide MODE QUERY`.
+A character can be described in JSON and passed with `PROBE_CHAR=file.json`.

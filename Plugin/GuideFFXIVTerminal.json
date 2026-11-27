@@ -1,0 +1,11 @@
+{
+  "Author": "alphaziod",
+  "Name": "Guide FFXIV Terminal",
+  "InternalName": "GuideFFXIVTerminal",
+  "AssemblyVersion": "0.7.0.0",
+  "DalamudApiLevel": 15,
+  "ApplicableVersion": "any",
+  "LoadPriority": 0,
+  "Punchline": "Consulte ta progression FFXIV depuis le terminal.",
+  "Description": "Progression des quêtes, déblocages, butin par boss, rentabilité au tableau des ventes, chasse et marqueurs de carte depuis le terminal."
+}
