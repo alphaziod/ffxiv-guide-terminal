@@ -33,7 +33,10 @@ internal static class SpecialContentModuleTests
         text = Expect.Text(reply);
         Expect.That(reply.Ok && text.Contains("actifs : 1") && text.Contains(festivalQuest.Name.ExtractText()), "un événement actif liste ses quêtes : " + text);
         reply = Expect.Run(catalog, new TestCharacter { ModuleData = new SpecialSnapshot(0, null, []) }, "evenements");
-        Expect.That(reply.Lines[0].StartsWith("Aucun événement"), "sans événement actif, la réponse le dit");
+        Expect.That(reply.Lines[0].StartsWith("Aucune fête saisonnière active"), "sans événement actif, la réponse le dit");
+        // A festival is active but no quest is tied to it (collaborations): said plainly, with its id for diagnosis.
+        reply = Expect.Run(catalog, new TestCharacter { ModuleData = new SpecialSnapshot(0, null, [((ushort)999, 1)]) }, "evenements");
+        Expect.That(reply.Lines[0].Contains("1 fête(s) active(s)") && reply.Lines[0].Contains("999"), "une fête active sans quête est signalée : " + Expect.Text(reply));
 
         // Housing, without network.
         var saved = HousingModule.Fetch;

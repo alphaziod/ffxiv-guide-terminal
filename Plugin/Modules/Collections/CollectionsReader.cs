@@ -100,8 +100,16 @@ internal sealed partial class ExplorationModule
         try
         {
             var sheet = context.Data.Sheet<Adventure>();
+            byte? logState = null;
+            unsafe
+            {
+                var state = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
+                if (state is not null)
+                    logState = state->SightseeingLogUnlockState;
+            }
             return new ExplorationSnapshot(VistaCatalog.For(context.Data).All
-                .Where(vista => sheet.GetRowOrDefault(vista.Id) is { } row && context.Unlocks.IsAdventureComplete(row)).Select(vista => vista.Id).ToHashSet());
+                .Where(vista => sheet.GetRowOrDefault(vista.Id) is { } row && context.Unlocks.IsAdventureComplete(row)).Select(vista => vista.Id).ToHashSet(),
+                logState);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {

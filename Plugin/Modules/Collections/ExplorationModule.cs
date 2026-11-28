@@ -6,7 +6,8 @@ using Lumina.Excel.Sheets;
 namespace GuideFFXIVTerminal;
 
 /// <summary>Vistas already completed (null = not read).</summary>
-internal sealed record ExplorationSnapshot(IReadOnlySet<uint>? Done);
+/// <param name="LogState">PlayerState.SightseeingLogUnlockState (0 = sightseeing log not unlocked yet), null when not read.</param>
+internal sealed record ExplorationSnapshot(IReadOnlySet<uint>? Done, byte? LogState = null);
 
 internal sealed record Vista(uint Id, string Name, string Description, string Impression, uint Territory, string Zone, string Region, string Expansion,
     uint ExpansionOrder, Level Level, uint EmoteId, string Emote, int MinTime, int MaxTime, uint WeatherId, string? Weather, int MinLevel);
@@ -69,6 +70,8 @@ internal sealed partial class ExplorationModule : IGuideModule
         lines.Add(owned is { } count
             ? $"Exploration — {count}/{total} panoramas observés ({CollectionsText.Percent(count, total)}), détecté."
             : $"Exploration — non lu : le jeu n’a pas donné l’état du carnet d’exploration ({total} panoramas dans les données, calculé).");
+        if (owned == 0 && context.SnapshotAs<ExplorationSnapshot>()?.LogState == 0)
+            lines.Add("Le carnet d’exploration n’est pas encore débloqué sur ce personnage (état lu dans le jeu) : 0 ne veut pas dire « aucun panorama vu ».");
 
         IEnumerable<Vista> scope = vistas;
         string? label = null;

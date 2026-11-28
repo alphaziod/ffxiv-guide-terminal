@@ -27,8 +27,10 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
         var events = quests.GroupBy(quest => quest.Festival.RowId).ToArray();
         var lines = new List<string>
         {
-            events.Length == 0
-                ? "Aucun événement saisonnier avec des quêtes n’est actif en ce moment · détecté."
+            events.Length == 0 && active.Count > 0
+                ? $"{active.Count} fête(s) active(s) lue(s) dans le jeu (n° {string.Join(", ", active.Order())}), mais aucune quête de la feuille Quest n’y est rattachée · détecté. Voir `actualites` pour l’annonce officielle."
+                : events.Length == 0
+                ? "Aucune fête saisonnière active lue dans le jeu · détecté. Les collaborations sans fête du client n’apparaissent pas ici : voir `actualites`."
                 : $"Événements saisonniers actifs : {events.Length} · détecté (dates de fin : non fournies par le jeu, voir le Lodestone).",
         };
         var result = new List<object>();
@@ -53,6 +55,6 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
         }
         if (events.Length > 0)
             lines.Add("Détail d’une quête (récompenses, prérequis) : `quete NOM`. Les conditions de participation sont celles de la première quête.");
-        return new GuideReply(true, lines) { Data = result };
+        return new GuideReply(true, lines) { Data = result.Count > 0 ? result : snapshot.Festivals.Select(festival => (object)new { evenement = (uint)festival.Id, phase = festival.Phase, quetes = Array.Empty<object>() }).ToList() };
     }
 }
