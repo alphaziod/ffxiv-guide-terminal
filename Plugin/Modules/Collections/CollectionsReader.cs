@@ -92,3 +92,20 @@ internal sealed partial class AchievementsModule
         return new AchievementSnapshot(complete is not null, complete, titlesLoaded, titles, CollectionsReader.ReadCollections(context, null));
     }
 }
+
+internal sealed partial class ExplorationModule
+{
+    public object? ReadGame(GameReadContext context, GuideRequest request)
+    {
+        try
+        {
+            var sheet = context.Data.Sheet<Adventure>();
+            return new ExplorationSnapshot(VistaCatalog.For(context.Data).All
+                .Where(vista => sheet.GetRowOrDefault(vista.Id) is { } row && context.Unlocks.IsAdventureComplete(row)).Select(vista => vista.Id).ToHashSet());
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return new ExplorationSnapshot(null);
+        }
+    }
+}
