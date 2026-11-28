@@ -292,6 +292,8 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
     {
         yield return $"{item.Name.ExtractText()} [#{item.RowId}]";
         yield return $"Inventaire du personnage : {character.InventoryCount(item.RowId)}.";
+        foreach (var line in InventaireModule.Breakdown(data, character, storage, clock?.Invoke() ?? DateTimeOffset.UtcNow, item.RowId))
+            yield return line;
         if (character.ItemUnlocked(item) is bool unlocked)
             yield return unlocked ? "Récompense déjà enregistrée." : "Récompense à enregistrer.";
         var sources = data.ItemSources(item).ToArray();
