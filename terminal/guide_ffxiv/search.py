@@ -27,7 +27,7 @@ KIND_LABELS = {
     "monture": ("Monture", "collection"), "mascotte": ("Mini-familier", "collection"),
     "musique": ("Orchestrion", "collection"), "haut-fait": ("Haut fait", "hauts-faits"),
     "emote": ("Emote", "collection"), "lieu": ("Lieu", "zone"), "carte": ("Carte de Triple Triade", "triple-triade"),
-    "accessoire": ("Accessoire", "collection"), "titre": ("Titre", "hauts-faits"),
+    "accessoire": ("Accessoire", "collection"), "titre": ("Titre", "hauts-faits"), "monstre": ("Monstre", "butin"),
 }
 
 
@@ -37,6 +37,7 @@ class Hit:
     label: str          # what the player reads
     detail: str         # second line (kind, other language)
     argv: tuple[str, ...]
+    kind: str = ""      # category shown in front of the name (Quête, Objet, Monture…)
 
 
 class NameIndex:
@@ -115,8 +116,8 @@ class NameIndex:
     def _hit(kind, identifier, fr, en, score) -> Hit:
         label, command = KIND_LABELS[kind]
         argv = (command, str(identifier)) if command in {"quete", "objet"} else (command, fr)
-        detail = label + (f" · {en}" if en and normalize(en) != normalize(fr) else "")
-        return Hit(score, fr, detail, argv)
+        detail = label + (f" · {en}" if en and normalize(en) != normalize(fr) else "") + f" · #{identifier}"
+        return Hit(score, fr, detail, argv, label)
 
 
 NAMES = NameIndex()
@@ -138,14 +139,17 @@ def command_hits(query: str, limit: int = 12) -> list[Hit]:
             score = 0.7
         else:
             continue
-        hits.append(Hit(score, view.label, f"{view.category} · {view.command.help}", view.argv))
+        hits.append(Hit(score, view.label, f"{view.category} · {view.command.help}", view.argv, "Commande"))
     hits.sort(key=lambda hit: -hit.score)
     return hits[:limit]
 
 
 def fallback_hits(query: str) -> list[Hit]:
-    """Always possible: look the text up as a quest or an item."""
-    text = query.strip()
+    """Always possible: look the text up as a quest or an item (an id opens both directly)."""
+    text = query.strip().lstrip("#")
+    if text.isdigit():
+        return [Hit(0.9, f"Quête n° {text}", "Fiche quête par identifiant", ("quete", text)),
+                Hit(0.89, f"Objet n° {text}", "Fiche objet par identifiant", ("objet", text))]
     if len(text) < 2:
         return []
     return [Hit(0.2, f"Chercher « {text} » comme quête", "Fiche quête", ("quete", text)),

@@ -177,7 +177,9 @@ class GuideSearch(Provider):
             hits.extend(await asyncio.to_thread(search.NAMES.search, query))
         hits.extend(search.fallback_hits(query))
         for hit in sorted(hits, key=lambda item: -item.score)[:40]:
-            yield Hit(hit.score, Text(hit.label), self._open(hit.argv), text=hit.label, help=hit.detail)
+            label = Text(f"{hit.kind:<15}", style="#8d86a3") if hit.kind else Text()
+            label.append(hit.label)
+            yield Hit(hit.score, label, self._open(hit.argv), text=hit.label, help=hit.detail)
 
 
 # --------------------------------------------------------------------------- dashboard cards
@@ -556,7 +558,7 @@ class Cockpit(App):
             # The rail shows glyphs only when space is tight (options are replaced in place: no remount).
             highlighted = rail.highlighted
             rail.clear_options()
-            rail.add_options([Option(space.glyph if size_class == "narrow" else f"{space.glyph}  {space.label}", id=space.key)
+            rail.add_options([Option(self.tx(space.glyph if size_class == "narrow" else f"{space.glyph}  {space.label}"), id=space.key)
                               for space in SPACES])
             rail.highlighted = highlighted
             self.size_class = size_class
@@ -565,6 +567,9 @@ class Cockpit(App):
 
     def apply_options(self):
         self.arrange_dashboard()
+        self.size_class = ""                     # rebuild the rail labels (ASCII mode may have changed)
+        if self.is_mounted and self.size.width:
+            self.apply_size(self.size.width, self.size.height)
         try:
             from . import views as view_module
         except ImportError:
