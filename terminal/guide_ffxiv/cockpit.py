@@ -208,6 +208,7 @@ DASHBOARD = (
     ("alertes", "Alertes", ("alertes",)),
     ("objectifs", "Objectifs", ("suivi",)),
     ("journal", "Quêtes en cours", ("journal",)),
+    ("zone", "Zone actuelle · vol", ("vol", "ici")),
 )
 
 
@@ -578,12 +579,11 @@ class Cockpit(App):
         else:
             line.append("● Connecté", style="#8fe3a9")
             info = self.profile.data if isinstance(self.profile.data, dict) else {}
-            if info.get("personnage"):
-                line.append(" · " + str(info["personnage"]), style="bold")
-            if info.get("job"):
-                line.append(f" · {info['job']} {info.get('niveau', '')}".rstrip())
-            if info.get("zone"):
-                line.append(" · " + str(info["zone"]), style="#c7a6ff")
+            for value, style in ((info.get("personnage"), "bold"), (f"{info.get('job') or ''} {info.get('niveau') or ''}".strip(), ""),
+                                 (info.get("zone"), "#c7a6ff")):
+                if value:
+                    line.append("  ·  ", style="#5e5874")
+                    line.append(str(value), style=style)
         self.find("status").update(line)
 
     def show_banner(self, text: str = "", info: bool = False):
@@ -781,6 +781,9 @@ class Cockpit(App):
                         page.argv = tuple(replies[0].argv)
                 page.replies = list(replies)
                 page.stamp = time.time()
+                data = replies[0].data if replies and isinstance(replies[0].data, dict) else {}
+                if page.argv[:1] in (("quete",), ("objet",)) and data.get("nom"):
+                    page.title = str(data["nom"])
                 page.cached = False
                 page.link = link
                 for reply in page.replies:
@@ -949,11 +952,11 @@ class Cockpit(App):
         if errors and errors == len(page.replies):
             meta.append("erreur", style="#ff8f8f")
         else:
-            meta.append(source, style="#8fe3a9" if not page.cached else "#f6c96b")
+            meta.append(source + " ", style="#8fe3a9" if not page.cached else "#f6c96b")
         if page.cached:
-            meta.append(f" · copie de session, jeu hors ligne · il y a {self.age(page.stamp)}", style="#f6c96b")
+            meta.append(f"· copie de session, jeu hors ligne · il y a {self.age(page.stamp)}", style="#f6c96b")
         elif page.stamp:
-            meta.append(f" · il y a {self.age(page.stamp)}", style="#8d86a3")
+            meta.append(f"· il y a {self.age(page.stamp)}", style="#8d86a3")
         if page.argv:
             meta.append("  " + command_text(page.argv), style="#5e5874")
         return meta
@@ -972,6 +975,7 @@ class Cockpit(App):
         model = tables.get(page.section)
         columns = list(model.columns) if model else []
         rows = list(model.rows) if model else []
+        shown = self.visible_columns(model, page) if model else []
         picker = self.find("section", Select)
         picker.display = len(pres.tables) > 1
         if len(pres.tables) > 1:
@@ -999,27 +1003,43 @@ class Cockpit(App):
             available -= (34 if self.screen.has_class("narrow") else 44) + 1
         available = max(30, available - 2 * len(columns) - 2)
         widths = []
-        for index, title in enumerate(columns):
+        for index in shown:
             values = [item.cells[index] for item in rows[:400] if index < len(item.cells)]
-            widths.append(min(60, max([Text(title).cell_len + 2] + [
+            widths.append(min(60, max([Text(columns[index]).cell_len + 2] + [
                 value.cell_len if isinstance(value, Text) else Text(str(value)).cell_len for value in values])))
         while sum(widths) > available and max(widths) > 8:
             widths[widths.index(max(widths))] -= 1
-        for index, title in enumerate(columns):
-            label = Text(title)
+        for position, index in enumerate(shown):
+            label = Text(columns[index])
             if page.sort_column == index:
                 label.append(" ↓" if page.reverse else " ↑", style="#ff8fc8")
-            table.add_column(label, width=widths[index])
+            table.add_column(label, width=widths[position])
         for item in rows:
-            table.add_row(*[cell if isinstance(cell, Text) else Text(str(cell), overflow="ellipsis", no_wrap=True) for cell in item.cells])
-        if not rows and columns:
+            table.add_row(*[(item.cells[index] if isinstance(item.cells[index], Text)
+                             else Text(str(item.cells[index]), overflow="ellipsis", no_wrap=True)) for index in shown])
+        if not rows and shown:
             table.add_row(*([Text("Aucune ligne" if not words else "Aucune correspondance pour ce filtre", style="#8d86a3")]
-                            + [Text("")] * (len(columns) - 1)))
+                            + [Text("")] * (len(shown) - 1)))
         elif rows and page.cursor:
             table.move_cursor(row=min(page.cursor, len(rows) - 1), animate=False)
         if page.scroll:
             self.call_after_refresh(lambda: table.scroll_to(y=page.scroll, animate=False))
         self.paint_drawer()
+
+    def visible_columns(self, model, page) -> list[int]:
+        """Columns that fit: the table's dispensable ones go first, never the first two."""
+        shown = list(range(len(model.columns)))
+        available = (self.find("desk", Vertical).size.width or self.size.width) - 4
+        if page.detail is not None and not self.screen.has_class("tiny"):
+            available -= 35 if self.screen.has_class("narrow") else 45
+        def needed(indexes):
+            return sum(max(6, min(18, Text(model.columns[index]).cell_len + 2)) + 2 for index in indexes) + 14
+        for index in model.drop:
+            if needed(shown) <= available:
+                break
+            if index in shown and index > 1:
+                shown.remove(index)
+        return shown
 
     def paint_drawer(self):
         page = self.page
@@ -1068,7 +1088,9 @@ class Cockpit(App):
 
     @on(DataTable.HeaderSelected, "#rows")
     def header_selected(self, event):
-        self.set_sort(event.column_index)
+        model = next((table for table in self.pres.tables if table.key == self.page.section), None)
+        shown = self.visible_columns(model, self.page) if model else []
+        self.set_sort(shown[event.column_index] if event.column_index < len(shown) else event.column_index)
 
     def set_sort(self, column: int):
         page = self.page
@@ -1079,7 +1101,10 @@ class Cockpit(App):
 
     def action_sort(self):
         if self.find("content", ContentSwitcher).current == "tablepane":
-            self.set_sort(self.find("rows", ResultTable).cursor_column)
+            model = next((table for table in self.pres.tables if table.key == self.page.section), None)
+            shown = self.visible_columns(model, self.page) if model else []
+            column = self.find("rows", ResultTable).cursor_column
+            self.set_sort(shown[column] if column < len(shown) else column)
 
     def action_filter(self):
         if self.find("content", ContentSwitcher).current == "tablepane":
@@ -1291,6 +1316,19 @@ class Cockpit(App):
                     body.append(f"  {label}\n")
                 else:
                     body.append(("✓ " if item.get("reached") else "• ") + label + "\n")
+        elif key == "zone" and isinstance(data, dict) and "vents" in data:
+            winds = [wind for wind in data.get("vents") or [] if isinstance(wind, dict)]
+            got = sum(bool(wind.get("obtenu")) for wind in winds)
+            body.append(f"{data.get('zone') or '—'}", style="bold")
+            body.append(f" · {data.get('extension') or ''}\n", style="#8d86a3")
+            if data.get("volDebloque"):
+                body.append("Vol débloqué ✓", style="#8fe3a9")
+            else:
+                body.append_text(bar(got, len(winds), 14))
+                body.append(f"  {got}/{len(winds)}\n", style="bold")
+                body.append(f"{len(winds) - got} vent(s) ou quête(s) manquant(s) · clic pour les voir", style="#8d86a3")
+        elif key == "zone":
+            body.append(reply.lines[0] if reply.lines else "Pas de vol dans cette zone.", style="#8d86a3")
         else:
             doc = document(reply)
             entries = [display_cell(row.cells[0]) for section in doc.sections for row in section.rows][:5]

@@ -64,7 +64,7 @@ class FakeGuide:
                 "quetesTerminees": 1294, "quetesEnCours": 2}
         if key == ("vol",):
             return self.unpack("vol")
-        if key == ("vol", "Kozama'uka"):
+        if key in (("vol", "Kozama'uka"), ("vol", "ici")):
             return self.unpack("vol-kozamauka")
         if key == ("carte", "vents", "Kozama'uka"):
             return self.unpack("carte-vents")

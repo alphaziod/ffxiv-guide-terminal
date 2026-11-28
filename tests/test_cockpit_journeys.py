@@ -153,7 +153,10 @@ class EconomyJourney(Journey):
             app.open_space("economie")
             await self.loaded(pilot, app, ("vente",))
             self.assertEqual(len(app.rows), 3)
-            await pilot.click(app.query_one("#rows"), offset=(4, 0))   # header of the first column
+            table = app.query_one("#rows")
+            await self.wait(pilot, lambda: table.row_count == 3 and table.region.height > 3, "le tableau est dessiné")
+            await pilot.pause(0.1)
+            await pilot.click(table, offset=(4, 0))                    # header of the first column
             await self.wait(pilot, lambda: app.page.sort_column == 0, "le clic sur l’en-tête trie")
             self.assertEqual(app.rows[0].title, "Hache")
             await pilot.press("ctrl+f", "m", "i", "n")
@@ -278,6 +281,54 @@ class RobustnessJourney(Journey):
             self.assertEqual(app.page.kind, "dashboard")
             texts = self.option_texts(app, "favorites")
             self.assertTrue(any("Quotidiennes" in text for text in texts), texts)
+
+
+class SearchAndSettingsJourney(Journey):
+    async def test_universal_search_finds_names_with_typos_and_opens_the_fiche(self):
+        import json
+        from guide_ffxiv import search
+        index = self.guide.bridge.parent / "cache" / "statique"
+        index.mkdir(parents=True)
+        (index / "noms.json").write_text(json.dumps({"languages": ["fr", "en", "de", "ja"], "entries": [
+            ["quete", 66748, "La maison de mes rêves à Lavandière", "Dream Home", "", ""],
+            ["objet", 5106, "Minerai de cuivre", "Copper Ore", "Kupfererz", "銅鉱"],
+            ["carte", 300, "Météion", "Meteion", "", ""]]}), encoding="utf-8")
+        search.NAMES = search.NameIndex()
+        hits = search.NAMES.search("meteon")                         # typo, no accent
+        self.assertEqual(hits[0].label, "Météion")
+        self.assertEqual(search.NAMES.search("copper ore")[0].argv, ("objet", "5106"))
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            await pilot.click("#search")
+            await self.wait(pilot, lambda: type(app.screen).__name__ == "CommandPalette", "la recherche s’ouvre")
+            await pilot.press(*"maison de mes reves")
+            await pilot.pause(0.4)
+            await pilot.press("enter")
+            if type(app.screen).__name__ == "CommandPalette":
+                await pilot.press("enter")
+            await self.loaded(pilot, app, ("quete", "66748"))
+            self.assertEqual(app.page.title, "La maison de mes rêves à Lavandière")
+
+    async def test_settings_persist_theme_density_and_marker_shortcut(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.open_space("reglages")
+            await self.wait(pilot, lambda: app.page.kind == "settings")
+            app.query_one("#set-theme").value = "jade"
+            app.query_one("#set-density").value = "confort"
+            app.query_one("#set-key").value = "f9"
+            app.query_one("#save-settings").focus()
+            await pilot.press("enter")
+            await self.wait(pilot, lambda: "theme" in paths.settings(), "les réglages sont enregistrés")
+            saved = paths.settings()
+            self.assertEqual((saved["theme"], saved["densite"], saved["raccourci_marqueurs"]), ("jade", "confort", "f9"))
+            self.assertTrue(app.screen.has_class("theme-jade") and app.screen.has_class("confort"))
+            await pilot.press("f9")
+            await self.wait(pilot, lambda: ("carte", "efface") in self.guide.sent, "la nouvelle touche efface les marqueurs")
+        again = Cockpit()
+        async with again.run_test(size=self.size) as pilot:
+            self.assertTrue(again.screen.has_class("theme-jade"))
+            self.assertEqual(again.marker_binding, "f9")
 
 
 if __name__ == "__main__":

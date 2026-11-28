@@ -51,6 +51,7 @@ class Table:
     title: str
     columns: list[str]
     rows: list[TRow]
+    drop: tuple[int, ...] = ()      # columns hidden first when the window is narrow (most dispensable first)
 
 
 @dataclass
@@ -190,10 +191,11 @@ def checklist(reply) -> Presentation:
     counted = sum(item.get("etat") != "pas encore disponible" for item in items)
     summary = bar(done, counted, 16)
     summary.append(f"  {done}/{counted} faites ou en attente", style="bold")
-    rest = first_line(reply).split(" · ", 1)
-    if len(rest) > 1:
-        summary.append("  ·  " + rest[1], style="#8d86a3")
-    return Presentation("table", summary, [Table("activites", "Activités", ["", "Activité", "Où tu en es", "Compteur", "Échéance"], rows)])
+    deadline = re.search(r"remise à zéro (.+?)(?:\s*·|\.?$)", first_line(reply))
+    if deadline:
+        summary.append("  ·  remise à zéro " + deadline.group(1).rstrip("."), style="#8d86a3")
+    return Presentation("table", summary, [Table("activites", "Activités", ["", "Activité", "Où tu en es", "Compteur", "Échéance"], rows,
+                                                 drop=(2, 3))])
 
 
 def points(reply, page_argv) -> Presentation | None:
@@ -222,7 +224,7 @@ def points(reply, page_argv) -> Presentation | None:
             actions.append(("Marquer à nouveau ces points", replace_argv, "map"))
         actions.append(("Effacer les marqueurs du guide", ("carte", "efface"), "map"))
         rows.append(row([name, zone, place], name, [f"{name} — {zone} ({place})"], actions))
-    tables = [Table("points", f"Points marqués ({shown})", ["Point", "Zone", "Coordonnées"], rows)]
+    tables = [Table("points", f"Points marqués ({shown})", ["Point", "Zone", "Coordonnées"], rows, drop=(1,))]
     elsewhere = [point for point in data.get("ailleurs") or [] if isinstance(point, dict)]
     if elsewhere:
         tables.append(Table("ailleurs", f"Sur d’autres cartes ({len(elsewhere)})", ["Point", "Zone", "Coordonnées"],
@@ -259,11 +261,11 @@ def flight_summary(reply) -> Presentation:
     for expansion, rows in by_expansion.items():
         left = sum(1 for item in rows if item.cells[0] is TODO)
         tables.append(Table(normalize(expansion), f"{expansion} · {left} à débloquer" if left else f"{expansion} · complet ✓",
-                            ["", "Zone", "Vents", "Quêtes", "Progression"], rows))
+                            ["", "Zone", "Vents", "Quêtes", "Progression"], rows, drop=(3, 2)))
     # Open on the first expansion that still has zones to unlock.
     default = next((table.key for table in tables if "à débloquer" in table.title), tables[0].key if tables else "")
     summary = Text(f"Vol : {sum(len(table.rows) for table in tables) - remaining} zone(s) débloquée(s), {remaining} restante(s)", style="bold")
-    summary.append("  ·  Entrée sur une zone pour ses vents ; les marqueurs vont sur la carte du jeu", style="#8d86a3")
+    summary.append("  ·  Entrée : vents de la zone", style="#8d86a3")
     return Presentation("table", summary, tables, default=default)
 
 
@@ -294,7 +296,7 @@ def flight_zone(reply) -> Presentation:
     summary = Text("Vol débloqué ✓  " if data.get("volDebloque") else "", style="bold #8fe3a9")
     summary.append_text(bar(got, len(rows), 14))
     summary.append(f"  {got}/{len(rows)} · {zone} · {data.get('extension') or ''}", style="bold")
-    return Presentation("table", summary, [Table("vents", "Vents et quêtes de vol", ["", "Élément", "Type", "Coordonnées"], rows)])
+    return Presentation("table", summary, [Table("vents", "Vents et quêtes de vol", ["", "Élément", "Type", "Coordonnées"], rows, drop=(2,))])
 
 
 def zone_quests(reply) -> Presentation:
@@ -313,7 +315,8 @@ def zone_quests(reply) -> Presentation:
                         [f"{'Quête bleue (déblocage)' if blue else 'Quête'} · niveau {quest.get('niveau')}", f"État : {quest.get('etat')}",
                          f"Départ : {data.get('zone')} ({place})"], actions))
     summary = Text(first_line(reply), style="bold")
-    return Presentation("table", summary, [Table("quetes", f"Quêtes · {data.get('zone')}", ["", "Quête", "Niv.", "État", "Départ"], rows)])
+    return Presentation("table", summary, [Table("quetes", f"Quêtes · {data.get('zone')}", ["", "Quête", "Niv.", "État", "Départ"], rows,
+                                                 drop=(4, 3))])
 
 
 def journal(reply) -> Presentation:
@@ -327,7 +330,7 @@ def journal(reply) -> Presentation:
                         [f"Étape {quest.get('etape')}", *(f"Objectif : {goal}" for goal in goals)],
                         [("Fiche de la quête", ("quete", identifier), "open"), ("Marquer la quête", ("carte", "quete", identifier), "map")]))
     summary = Text(first_line(reply) or f"{len(rows)} quête(s) en cours", style="bold")
-    return Presentation("table", summary, [Table("journal", "Quêtes en cours", ["Quête", "Étape", "Zone", "Objectif"], rows)])
+    return Presentation("table", summary, [Table("journal", "Quêtes en cours", ["Quête", "Étape", "Zone", "Objectif"], rows, drop=(1, 2))])
 
 
 def generic(replies) -> Presentation:

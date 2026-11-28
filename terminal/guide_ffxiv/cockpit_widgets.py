@@ -2,12 +2,9 @@
 
 from __future__ import annotations
 
-from functools import partial
-
 from rich.text import Text
 from textual import events, on
 from textual.binding import Binding
-from textual.command import DiscoveryHit, Hit, Provider
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.coordinate import Coordinate
 from textual.screen import ModalScreen
@@ -15,9 +12,9 @@ from textual.suggester import SuggestFromList
 from textual.widgets import Button, Checkbox, DataTable, Input, Label, Select, Static
 
 try:
-    from .commands import UI_COMMANDS, VIEWS, normalize, sensitive
+    from .commands import sensitive
 except ImportError:  # run as a plain script
-    from commands import UI_COMMANDS, VIEWS, normalize, sensitive
+    from commands import sensitive
 
 
 class Prompt(Input):
@@ -51,42 +48,6 @@ class Prompt(Input):
             self.position += 1
             self.value = self.history[self.position] if self.position < len(self.history) else self.draft
             self.cursor_position = len(self.value)
-
-
-class GuidePalette(Provider):
-    def entries(self):
-        for command, label in UI_COMMANDS[:4]:
-            yield command, label, "", partial(self.app.handle_input, command)
-        for view in VIEWS:
-            yield view.key, view.label, view.command.help, partial(self.app.open_view, view)
-        for command, label in UI_COMMANDS[4:]:
-            yield command, label, "", partial(self.app.handle_input, command)
-
-    async def discover(self):
-        for cmd, label, help_text, callback in self.entries():
-            yield DiscoveryHit(Text(f"{label}  ·  {cmd}"), callback, help=help_text or None)
-
-    async def search(self, query):
-        query = normalize(query).strip()
-        matcher = self.matcher(query)
-        words = query.split()
-        for cmd, label, help_text, callback in self.entries():
-            visible = f"{label}  ·  {cmd}"
-            normalized_cmd = normalize(cmd)
-            normalized_label = normalize(label)
-            if query in (normalized_cmd, normalized_label):
-                score = 5
-            elif normalized_cmd.startswith(query) or normalized_label.startswith(query):
-                score = 4
-            elif all(term in normalize(visible) for term in words):
-                score = 3
-            elif all(term in normalize(help_text) for term in words):
-                score = 2
-            else:
-                fuzzy = matcher.match(normalize(visible))
-                score = fuzzy / (1 + fuzzy)
-            if score:
-                yield Hit(score, Text(visible), callback, text=visible, help=help_text or None)
 
 
 class CommandForm(ModalScreen):

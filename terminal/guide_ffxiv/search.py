@@ -44,7 +44,7 @@ class NameIndex:
 
     def __init__(self):
         self._lock = threading.Lock()
-        self._entries: list[tuple[str, int, str, str, str, str]] | None = None
+        self._entries: list[tuple[str, int, str, str, str, str, str]] | None = None
         self.source: Path | None = None
         self.error = ""
 
@@ -67,9 +67,9 @@ class NameIndex:
                         if kind not in KIND_LABELS or not names or not names[0]:
                             continue
                         fr = str(names[0])
+                        en = str(names[1]) if len(names) > 1 and names[1] else ""
                         others = " ".join(str(name) for name in names[1:] if name)
-                        entries.append((kind, int(identifier), fr, str(names[1] if len(names) > 1 else ""),
-                                        normalize(fr), normalize(others)))
+                        entries.append((kind, int(identifier), fr, en, normalize(fr), normalize(en), normalize(others)))
                     self.source = path
                 except (OSError, ValueError, TypeError) as error:
                     self.error = str(error)
@@ -83,10 +83,10 @@ class NameIndex:
         entries = self.load()
         words = key.split()
         found: list[Hit] = []
-        for kind, identifier, fr, en, norm_fr, norm_other in entries:
-            if norm_fr == key or norm_other == key:
+        for kind, identifier, fr, en, norm_fr, norm_en, norm_other in entries:
+            if norm_fr == key or norm_en == key:
                 score = 1.0
-            elif norm_fr.startswith(key):
+            elif norm_fr.startswith(key) or norm_en.startswith(key):
                 score = 0.9 - min(len(norm_fr) - len(key), 40) / 400
             elif all(word in norm_fr for word in words):
                 score = 0.75 - min(len(norm_fr), 60) / 600
@@ -98,7 +98,7 @@ class NameIndex:
         if len(found) < 5 and len(key) >= 4:
             # Typo tolerance on French names: closest spellings.
             # Same first letter only: keeps the fuzzy pass fast on ~100 000 names.
-            names = {norm_fr: (kind, identifier, fr, en) for kind, identifier, fr, en, norm_fr, _ in entries
+            names = {norm_fr: (kind, identifier, fr, en) for kind, identifier, fr, en, norm_fr, _, _ in entries
                      if norm_fr[:1] == key[:1]}
             for close in difflib.get_close_matches(key, names.keys(), n=8, cutoff=0.78):
                 kind, identifier, fr, en = names[close]

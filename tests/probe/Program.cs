@@ -322,6 +322,14 @@ switch (command)
         foreach (var q in quests.Where(q => q.Id.ExtractText().Contains(rest[0])))
             Console.WriteLine($"{catalog.Graph.Display(q.RowId)} id={q.Id.ExtractText()} prev={string.Join(",", q.PreviousQuest.Select(p => p.RowId))} lock={string.Join(",", q.QuestLock.Select(p => p.RowId))} lvl={q.ClassJobLevel[0]} icon={q.EventIconType.RowId} genre={q.JournalGenre.RowId} unlockJob={q.ClassJobUnlock.RowId} start={catalog.StartingPoint(q)}");
         break;
+    case "noms":
+    {
+        // Writes the static name index the plugin builds with `cache construire` (for terminal search tests).
+        var names = StaticAtlas.Names(catalog, CancellationToken.None);
+        File.WriteAllText(rest[0], System.Text.Json.JsonSerializer.Serialize(names, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
+        Console.WriteLine($"{names.Entries.Count} noms écrits dans {rest[0]}");
+        break;
+    }
     case "guide":
         var character = ProbeCharacter.Load(Environment.GetEnvironmentVariable("PROBE_CHAR"));
         var request = new GuideRequest(1, rest[0], rest.Length > 1 ? rest[1] : "", rest.Length > 2 ? rest[2] : null,
