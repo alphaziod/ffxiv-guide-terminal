@@ -39,8 +39,8 @@ try:
     from . import __version__, diagnostic, paths, search, tui
     from .commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, needs_confirmation,
                            normalize, space_of, tab_label, view_for)
-    from .cockpit_data import COORDINATES, IDENTIFIER, document, map_points
     from .cockpit_widgets import CommandForm, ConfirmCommand, Prompt, ResultTable
+    from .views import STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
 except ImportError:  # run as a plain script
     import diagnostic
     import paths
@@ -48,23 +48,14 @@ except ImportError:  # run as a plain script
     import tui
     from commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, needs_confirmation,
                           normalize, space_of, tab_label, view_for)
-    from cockpit_data import COORDINATES, IDENTIFIER, document, map_points
     from cockpit_widgets import CommandForm, ConfirmCommand, Prompt, ResultTable
+    from views import STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
     __version__ = "1.0.0"
 
 
 MAX_HISTORY = 80
 MAX_CACHE = 64
 CHECKLIST_MODES = {"quotidien", "hebdo", "priorites"}
-POINT_MODES = {"carte", "chasse"}
-FICHE_MODES = {"quete", "objet", "activite", "suivi"}
-
-# Activity states, in the order a player wants to see them, with a glyph and a colour.
-STATES = {
-    "à faire": (0, "●", "#f6c96b"), "en cours": (1, "◐", "#c7a6ff"), "à lancer": (1, "▸", "#ffb27a"),
-    "à vérifier": (2, "?", "#7fd9e8"), "en attente": (3, "⧗", "#8ab8ff"), "répétable": (4, "∞", "#7fe0cf"),
-    "fait": (5, "✓", "#8fe3a9"), "pas encore disponible": (6, "⊘", "#6b7a8c"),
-}
 THEMES = {"violet": "Violet", "jade": "Jade", "rose": "Rose", "azur": "Azur"}
 DEFAULT_SETTINGS = {"theme": "violet", "densite": "compacte", "raccourci_marqueurs": "f8", "actualisation_minutes": 3}
 
@@ -72,68 +63,7 @@ DEFAULT_SETTINGS = {"theme": "violet", "densite": "compacte", "raccourci_marqueu
 # --------------------------------------------------------------------------- small helpers
 
 
-def display_cell(value) -> str:
-    if value is None:
-        return "—"
-    if isinstance(value, bool):
-        return "Oui" if value else "Non"
-    if isinstance(value, int):
-        return f"{value:,}".replace(",", " ")
-    if isinstance(value, float):
-        integer, _, decimals = f"{value:,.2f}".partition(".")
-        decimals = decimals.rstrip("0")
-        return integer.replace(",", " ") + ("," + decimals if decimals else "")
-    return str(value)
-
-
-def sort_key(value):
-    if isinstance(value, Text):
-        value = value.plain
-    if isinstance(value, (float, int)) and not isinstance(value, bool):
-        return (0, value)
-    if value in (None, "", "—"):
-        return (2, 0)
-    number = re.fullmatch(r"[\d\s  ]+", str(value))
-    if number:
-        return (0, int(re.sub(r"\D", "", str(value))))
-    return (1, normalize(str(value)))
-
-
-def parse_time(value) -> datetime | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        moment = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
-
-
-def until(moment: datetime | None) -> str:
-    """"dans 2 h 10", "dans 3 j 1 h", "dans 45 min" — or "maintenant" once passed."""
-    if moment is None:
-        return "—"
-    seconds = int((moment - datetime.now(timezone.utc)).total_seconds())
-    if seconds <= 0:
-        return "maintenant"
-    days, rest = divmod(seconds, 86400)
-    hours, rest = divmod(rest, 3600)
-    minutes = rest // 60
-    if days:
-        return f"dans {days} j {hours} h"
-    if hours:
-        return f"dans {hours} h {minutes:02d}"
-    return f"dans {max(minutes, 1)} min"
-
-
-def bar(done: float, total: float, width: int = 12) -> Text:
-    """A progress bar with the percentage, e.g. ███████░░░░░ 58 %."""
-    ratio = 0.0 if total <= 0 else max(0.0, min(1.0, done / total))
-    filled = round(ratio * width)
-    text = Text("█" * filled, style="#b48cff")
-    text.append("░" * (width - filled), style="#3a3550")
-    text.append(f" {round(ratio * 100):>3} %", style="#d8d0f0")
-    return text
+display_cell = display
 
 
 def read_json_list(file: Path) -> list:
@@ -203,17 +133,7 @@ class Page:
     scroll: float = 0.0
     detail: int | None = None
     raw: bool = False
-
-
-@dataclass
-class TRow:
-    """One table row, already shaped for the screen, with its fiche and actions."""
-
-    cells: list
-    title: str
-    details: list[str]
-    actions: list[tuple[str, tuple[str, ...], str]]
-    sort: list
+    space: str = ""                 # space the page was opened from (for pages without their own tab)
 
 
 # --------------------------------------------------------------------------- search provider
@@ -435,13 +355,16 @@ class Cockpit(App):
         self.profile_checked = 0.0
         self.character = None
         self.rows: list[TRow] = []                  # rows shown in the table (after filter and sort)
-        self.sections: dict[str, tuple] = {}         # section key → (reply index, title, rows)
+        self.presentation_cache: tuple | None = None  # (page, replies id, raw) → Presentation
+        self.pres: Presentation = Presentation("text")
         self.drawer_actions: dict[str, tuple] = {}
         self.fiche_actions: dict[str, tuple] = {}
         self.library_actions: dict[str, object] = {}
         self.clearing_markers = False
         self.marker_binding = ""
         self.size_class = ""
+        self.closing = False
+        self.timers = []
 
     # ----------------------------------------------------------------- layout
 
@@ -523,7 +446,23 @@ class Cockpit(App):
         yield Footer()
 
     def find(self, name, cls=Static):
-        return self.query_one(f"#{name}", cls)
+        """Widgets of the main screen, even while a dialog or the search palette is on top."""
+        return self.main_screen.query_one(f"#{name}", cls)
+
+    @property
+    def main_screen(self):
+        return self.screen_stack[0] if self.screen_stack else self.screen
+
+    @property
+    def alive(self) -> bool:
+        """False while the app shuts down: timers and background tasks then stop painting."""
+        return (self.is_running and not self.closing and bool(self.screen_stack)
+                and self.main_screen.is_attached and bool(self.main_screen.query("#status")))
+
+    def on_unmount(self):
+        self.closing = True
+        for timer in self.timers:
+            timer.stop()
 
     def on_mount(self):
         self.apply_options()
@@ -531,14 +470,18 @@ class Cockpit(App):
         self.update_connection()
         self.render_page()
         self.find("prompt", Prompt).focus()
-        self.set_interval(3, self.update_connection)
-        self.set_interval(1, self.tick)
+        self.timers = [self.set_interval(3, self.update_connection), self.set_interval(1, self.tick)]
 
     def on_resize(self, event):
         if self.is_mounted:
             self.apply_size(event.size.width, event.size.height)
 
     def apply_size(self, width, height):
+        search_button = self.find("search", Button)
+        search_button.label = "⌕" if width < 90 else "⌕ Rechercher"
+        if not self.clearing_markers:
+            self.find("clear-markers", Button).label = "✕" if width < 60 else "✕ Marqueurs"
+        self.find("brand").update("◆" if width < 60 else "◆ ff14")
         self.screen.set_class(width < 110, "narrow")
         self.screen.set_class(width < 76, "tiny")
         self.screen.set_class(height < 26, "short")
@@ -574,6 +517,8 @@ class Cockpit(App):
     # ----------------------------------------------------------------- connection and status
 
     def update_connection(self):
+        if not self.alive:
+            return
         try:
             bridge = paths.find_bridge()
             ready = (bridge / "ready").stat()
@@ -612,6 +557,8 @@ class Cockpit(App):
                 self.notify(f"Personnage changé : {character}.")
             self.character = character
             self.profile = reply
+            if not self.alive:
+                return
             self.show_status()
             self.show_banner()
             if self.page.kind == "dashboard" and reply.ok:
@@ -650,6 +597,8 @@ class Cockpit(App):
 
     def tick(self):
         """Every second: live countdowns only (no request)."""
+        if not self.alive:
+            return
         if self.page.kind == "dashboard":
             self.paint_card("echeances")
         if self.page.kind == "dashboard" and self.link and self.profile and self.profile.ok and not self.home_loading:
@@ -681,7 +630,7 @@ class Cockpit(App):
         if page.library in {"history", "favorites"}:
             return "suivi"
         found = space_of(page.argv) if page.argv else None
-        return found.key if found else ""
+        return found.key if found else page.space
 
     def save_state(self):
         page = self.page
@@ -693,10 +642,7 @@ class Cockpit(App):
             page.scroll = self.find("dashboard", VerticalScroll).scroll_y
 
     def action_back(self):
-        if self.page.detail is not None:
-            self.page.detail = None
-            self.render_page()
-            return
+        """Previous page, as it was left (open drawer included). Escape closes the drawer instead."""
         if self.back_stack:
             self.save_state()
             self.forward_stack.append(self.page)
@@ -714,6 +660,7 @@ class Cockpit(App):
         if self.focused is self.find("filter", Input) and self.page.filter_text:
             self.find("filter", Input).value = ""
         elif self.page.detail is not None:
+            self.page.cursor = self.find("rows", ResultTable).cursor_row
             self.page.detail = None
             self.render_page()
             self.find("rows", ResultTable).focus()
@@ -802,12 +749,12 @@ class Cockpit(App):
         title = (tab_label(view.key) if view and view.key == " ".join(argv) else view.label if view else command_text(argv))
         if len(argv) > len(view.argv if view else ()) and argv[0] in {"quete", "objet", "prix", "liquidite", "vendeur", "inventaire", "butin", "objectif", "suite"}:
             title = f"{view.label} · {' '.join(argv[len(view.argv):])}" if view else title
-        page = Page("result", title, argv, loading=True)
+        page = Page("result", title, argv, loading=True, space=self.space_for(self.page) or "accueil")
         self.go(page)
         self.load(page)
 
     def open_text(self, text: str):
-        page = Page("result", text[:60], text=text, loading=True)
+        page = Page("result", text[:60], text=text, loading=True, space=self.space_for(self.page) or "accueil")
         self.go(page)
         self.load(page)
 
@@ -850,7 +797,7 @@ class Cockpit(App):
             finally:
                 page.loading = False
         self.remember(page)
-        if page is self.page:
+        if page is self.page and self.alive:
             self.render_page()
         if page.argv[:1] == ("cache",) and page.replies and isinstance(page.replies[0].data, dict):
             job = page.replies[0].data.get("job") or {}
@@ -903,9 +850,13 @@ class Cockpit(App):
                             severity="error", title="Marqueurs non effacés", timeout=8)
         finally:
             self.clearing_markers = False
-            button = self.find("clear-markers", Button)
-            button.label = "✕ Marqueurs"
-            button.remove_class("-busy")
+            if self.alive:
+                self.reset_marker_button()
+
+    def reset_marker_button(self):
+        button = self.find("clear-markers", Button)
+        button.label = "✕" if self.screen.has_class("tiny") else "✕ Marqueurs"
+        button.remove_class("-busy")
 
     # ----------------------------------------------------------------- rendering
 
@@ -919,12 +870,12 @@ class Cockpit(App):
         for space in SPACES:
             self.find(f"tabs-{space.key}", Horizontal).display = space.key == (space_key or "accueil")
         current_key = " ".join(page.argv)
-        for tab in self.query(".tab"):
+        for tab in self.main_screen.query(".tab"):
             tab.set_class(tab.name == current_key, "-active")
             if tab.name == current_key and tab.parent and tab.parent.display:
                 self.call_after_refresh(lambda tab=tab: tab.scroll_visible(animate=False))
         self.find("tabbar", HorizontalScroll).display = space_key not in ("", "accueil")
-        self.find("back", Button).disabled = not (self.back_stack or page.detail is not None)
+        self.find("back", Button).disabled = not self.back_stack
         self.find("forward", Button).disabled = not self.forward_stack
         self.find("title").update(Text(page.title))
         self.find("meta").update(self.meta_text(page))
@@ -951,13 +902,40 @@ class Cockpit(App):
             self.find("loading-text").update(Text(("Claude consulte le guide… " if not page.argv else "Lecture du jeu… ")
                                                   + (command_text(page.argv) if page.argv else page.text)))
         else:
-            kind = self.presentation(page)
-            if kind in {"checklist", "points", "table"}:
+            self.pres = self.presentation_for(page)
+            if self.pres.kind == "table":
                 switcher.current = "tablepane"
                 self.paint_table()
             else:
                 switcher.current = "fichepane"
                 self.paint_fiche()
+        self.call_after_refresh(self.settle_focus)
+
+    def settle_focus(self):
+        """After a page change, keep the focus somewhere visible and useful (never on a hidden list)."""
+        if not self.alive or self.screen is not self.main_screen:
+            return
+        focused = self.focused
+        keep = {"prompt", "rail", "filter"}
+        if focused is not None and focused.id in keep:
+            return
+        if focused is not None and focused.is_on_screen and focused.display and focused.id not in {"drawer-actions", "fiche-links"}:
+            return
+        current = self.find("content", ContentSwitcher).current
+        target = {"tablepane": "rows", "fichepane": "fiche-links", "library": "library", "dashboard": "favorites"}.get(current)
+        if target:
+            widget = self.find(target, OptionList if target in {"fiche-links", "library", "favorites"} else ResultTable)
+            if widget.display and (not isinstance(widget, OptionList) or widget.option_count):
+                widget.focus()
+                return
+        self.find("prompt", Prompt).focus()
+
+    def presentation_for(self, page: Page) -> Presentation:
+        """Built once per answer (sorting, filtering and selection reuse it)."""
+        key = (id(page), id(page.replies), len(page.replies), page.raw, page.claude)
+        if self.presentation_cache is None or self.presentation_cache[0] != key:
+            self.presentation_cache = (key, present(page.argv, page.replies, page.claude, page.raw))
+        return self.presentation_cache[1]
 
     def meta_text(self, page: Page) -> Text:
         meta = Text()
@@ -985,175 +963,59 @@ class Cockpit(App):
         seconds = max(0, int(time.time() - stamp))
         return f"{seconds} s" if seconds < 60 else f"{seconds // 60} min" if seconds < 3600 else f"{seconds // 3600} h"
 
-    def presentation(self, page: Page) -> str:
-        if page.claude or not page.replies:
-            return "text"
-        reply = page.replies[0]
-        mode = (reply.argv or page.argv or ("",))[0]
-        if page.raw or not reply.ok:
-            return "text"
-        if mode in CHECKLIST_MODES and isinstance(reply.data, list) and reply.data:
-            return "checklist"
-        if mode in POINT_MODES and map_points(reply):
-            return "points"
-        if mode in FICHE_MODES or len(page.replies) > 1:
-            return "fiche"
-        if any(document(item).sections for item in page.replies):
-            return "table"
-        return "text"
-
-    # ----------------------------------------------------------------- tables
-
-    def build_rows(self, page: Page) -> tuple[str, list[str], list[TRow], str]:
-        """Rows for the current page: (summary, column titles, rows, section key)."""
-        reply = page.replies[0]
-        kind = self.presentation(page)
-        summary = reply.lines[0] if reply.lines else ""
-        if kind == "checklist":
-            rows = []
-            for item in reply.data:
-                if not isinstance(item, dict):
-                    continue
-                state = str(item.get("etat") or "à vérifier")
-                order, glyph, colour = STATES.get(state, (2, "?", "#7fd9e8"))
-                moment = parse_time(item.get("reset"))
-                deadline = until(moment) if moment else (str(item.get("resetLocal") or "—").split(" (")[0])
-                details = [f"État : {state} · {item.get('fiabilite') or ''}".rstrip(" ·"),
-                           *(f"{label} : {item[key]}" for key, label in (
-                               ("progression", "Où tu en es"), ("compteur", "Compteur"), ("resetLocal", "Remise à zéro"),
-                               ("gain", "Gain"), ("commentFaire", "Comment"), ("deblocage", "Déblocage"),
-                               ("eligibilite", "Éligibilité"), ("lieu", "Lieu"), ("limite", "Limite")) if item.get(key))]
-                rows.append(TRow([Text(glyph, style=colour), str(item.get("nom") or "—"), str(item.get("progression") or ""),
-                                  str(item.get("compteur") or ""), deadline],
-                                 str(item.get("nom") or "—"), details,
-                                 fiche_actions("activite", str(item.get("cle") or "")),
-                                 [order, normalize(str(item.get("nom") or "")), "", item.get("compteur") or "", moment.timestamp() if moment else 9e12]))
-            done = sum(1 for item in reply.data if isinstance(item, dict) and item.get("etat") in {"fait", "en attente"})
-            counted = sum(1 for item in reply.data if isinstance(item, dict) and item.get("etat") != "pas encore disponible")
-            return summary, ["", "Activité", "Où tu en es", "Compteur", "Échéance"], rows, ""
-        if kind == "points":
-            section = map_points(reply)
-            announced = re.search(r"(\d+)\s+point", summary)
-            shown = len(section.rows)
-            data = reply.data if isinstance(reply.data, dict) else {}
-            placed = data.get("places") if isinstance(data.get("places"), int) else (int(announced.group(1)) if announced else None)
-            if placed is not None and placed != shown:
-                summary = f"⚠ Le plugin annonce {placed} point(s) mais {shown} sont lus ici. " + summary
-            rows = []
-            for row in section.rows:
-                name, zone, coords = row.cells
-                actions = [("Copier les coordonnées", ("copy", f"{name} — {zone} ({coords})"), "copy")]
-                if page.argv and page.argv[0] in POINT_MODES:
-                    actions.append(("Marquer à nouveau ces points", page.argv, "map"))
-                actions.append(("Effacer les marqueurs du guide", ("carte", "efface"), "map"))
-                rows.append(TRow([name, zone, coords], name, [f"{name} — {zone} ({coords})"], actions,
-                                 [normalize(name), normalize(zone), coords]))
-            return summary, ["Point", "Zone", "Coordonnées"], rows, ""
-        # Generic tables (economy, collections…): one section at a time.
-        self.sections = {}
-        for index, item in enumerate(page.replies):
-            for sub, section in enumerate(document(item).sections):
-                self.sections[f"{index}:{sub}"] = (index, section)
-        if page.section not in self.sections:
-            page.section = next(iter(self.sections), "")
-        if not page.section:
-            return summary, [], [], ""
-        index, section = self.sections[page.section]
-        summary = page.replies[index].lines[0] if page.replies[index].lines else summary
-        columns = list(section.columns)
-        progress = self.progress_columns(columns)
-        if progress:
-            columns.append("Progression")
-        rows = []
-        for row in section.rows:
-            cells = [display_cell(value) for value in row.cells]
-            if progress:
-                done, total = (row.cells[progress[0]], row.cells[progress[1]])
-                cells.append(bar(float(done), float(total), 10) if isinstance(done, (int, float)) and isinstance(total, (int, float)) and total else "")
-            actions = []
-            if row.open:
-                actions.append((f"Ouvrir : {COMMANDS[row.open[0]].label}", row.open, "open"))
-            if row.marker:
-                actions.append(("Marquer sur la carte du jeu", row.marker, "map"))
-            details = list(row.details) or [f"{label} : {display_cell(value)}" for label, value in zip(section.columns, row.cells)]
-            rows.append(TRow(cells, display_cell(row.cells[0]), details, actions,
-                             [sort_key(value)[1] if sort_key(value)[0] == 0 else sort_key(value)[1] for value in row.cells]
-                             + ([float(row.cells[progress[0]]) / float(row.cells[progress[1]]) if progress and isinstance(row.cells[progress[1]], (int, float)) and row.cells[progress[1]] else 0] if progress else [])))
-        return summary, columns, rows, page.section
-
-    @staticmethod
-    def progress_columns(columns: list[str]) -> tuple[int, int] | None:
-        lowered = [normalize(column) for column in columns]
-        if "total" not in lowered:
-            return None
-        total = lowered.index("total")
-        for name in ("obtenus", "termines", "debloques", "faites", "possedes"):
-            if name in lowered:
-                return lowered.index(name), total
-        return None
-
     def paint_table(self):
         page = self.page
-        summary, columns, rows, _ = self.build_rows(page)
-        # Section picker (generic tables only).
+        pres = self.pres
+        tables = {table.key: table for table in pres.tables}
+        if page.section not in tables:
+            page.section = pres.default if pres.default in tables else (pres.tables[0].key if pres.tables else "")
+        model = tables.get(page.section)
+        columns = list(model.columns) if model else []
+        rows = list(model.rows) if model else []
         picker = self.find("section", Select)
-        options = [(Text(f"{section.title} ({len(section.rows)})"), key) for key, (index, section) in self.sections.items()] \
-            if self.presentation(page) == "table" else []
-        picker.display = len(options) > 1
-        if options:
+        picker.display = len(pres.tables) > 1
+        if len(pres.tables) > 1:
             with picker.prevent(Select.Changed):
-                picker.set_options(options)
+                picker.set_options([(Text(table.title), table.key) for table in pres.tables])
                 picker.value = page.section
         filter_box = self.find("filter", Input)
         if filter_box.value != page.filter_text:
             with filter_box.prevent(Input.Changed):
                 filter_box.value = page.filter_text
-        # Filter and sort.
         words = normalize(page.filter_text).split()
         if words:
-            rows = [row for row in rows if all(word in normalize(" ".join(
-                cell.plain if isinstance(cell, Text) else str(cell) for cell in row.cells) + " " + " ".join(row.details)) for word in words)]
+            rows = [item for item in rows if all(word in normalize(" ".join(
+                cell.plain if isinstance(cell, Text) else str(cell) for cell in item.cells) + " " + " ".join(item.details)) for word in words)]
         if page.sort_column is not None and page.sort_column < len(columns):
             column = page.sort_column
-            rows.sort(key=lambda row: (row.sort[column] if column < len(row.sort) else "") if not isinstance(
-                row.sort[column] if column < len(row.sort) else "", str) else (1, row.sort[column]), reverse=page.reverse)
+            rows.sort(key=lambda item: item.sort[column] if column < len(item.sort) else (3, ""), reverse=page.reverse)
         self.rows = rows
-        head = Text(summary)
-        if self.presentation(page) == "checklist":
-            data = page.replies[0].data
-            done = sum(1 for item in data if isinstance(item, dict) and item.get("etat") in {"fait", "en attente"})
-            counted = sum(1 for item in data if isinstance(item, dict) and item.get("etat") != "pas encore disponible")
-            head = bar(done, counted, 16)
-            head.append(f"  {done}/{counted} faites ou en attente", style="bold")
-            head.append("  ·  " + summary.split(" · ", 1)[-1] if " · " in summary else "", style="#8d86a3")
-        self.find("summary").update(head)
-        # Table, sized to the space really available (no horizontal scrolling).
+        summary = pres.summary if pres.summary.plain else Text(page.replies[0].lines[0] if page.replies and page.replies[0].lines else "")
+        self.find("summary").update(summary)
         table = self.find("rows", ResultTable)
         table.clear(columns=True)
-        drawer_open = page.detail is not None
         available = self.find("desk", Vertical).size.width or self.size.width
-        if drawer_open and not self.screen.has_class("tiny"):
+        if page.detail is not None and not self.screen.has_class("tiny"):
             available -= (34 if self.screen.has_class("narrow") else 44) + 1
         available = max(30, available - 2 * len(columns) - 2)
         widths = []
         for index, title in enumerate(columns):
-            values = [row.cells[index] for row in rows[:400] if index < len(row.cells)]
-            longest = max([Text(title).cell_len] + [(value.cell_len if isinstance(value, Text) else Text(str(value)).cell_len) for value in values])
-            widths.append(min(longest, 60))
+            values = [item.cells[index] for item in rows[:400] if index < len(item.cells)]
+            widths.append(min(60, max([Text(title).cell_len + 2] + [
+                value.cell_len if isinstance(value, Text) else Text(str(value)).cell_len for value in values])))
         while sum(widths) > available and max(widths) > 8:
-            widest = widths.index(max(widths))
-            widths[widest] -= 1
+            widths[widths.index(max(widths))] -= 1
         for index, title in enumerate(columns):
             label = Text(title)
             if page.sort_column == index:
                 label.append(" ↓" if page.reverse else " ↑", style="#ff8fc8")
             table.add_column(label, width=widths[index])
-        for row in rows:
-            table.add_row(*[cell if isinstance(cell, Text) else Text(str(cell), overflow="ellipsis", no_wrap=True) for cell in row.cells])
-        if not rows:
+        for item in rows:
+            table.add_row(*[cell if isinstance(cell, Text) else Text(str(cell), overflow="ellipsis", no_wrap=True) for cell in item.cells])
+        if not rows and columns:
             table.add_row(*([Text("Aucune ligne" if not words else "Aucune correspondance pour ce filtre", style="#8d86a3")]
-                            + [Text("")] * (len(columns) - 1))) if columns else None
-        elif page.cursor:
+                            + [Text("")] * (len(columns) - 1)))
+        elif rows and page.cursor:
             table.move_cursor(row=min(page.cursor, len(rows) - 1), animate=False)
         if page.scroll:
             self.call_after_refresh(lambda: table.scroll_to(y=page.scroll, animate=False))
@@ -1180,12 +1042,21 @@ class Cockpit(App):
 
     @on(DataTable.RowSelected, "#rows")
     def row_selected(self, event):
-        if 0 <= event.cursor_row < len(self.rows):
-            self.page.detail = event.cursor_row
-            self.page.cursor = event.cursor_row
-            self.paint_table()
-            if self.rows[event.cursor_row].actions:
-                self.find("drawer-actions", OptionList).focus()
+        """Enter (or click) opens the row's drawer; Enter again on the same row runs its main action."""
+        row = event.cursor_row
+        if not 0 <= row < len(self.rows):
+            return
+        page = self.page
+        if page.detail == row and self.rows[row].actions:
+            argv, kind = self.rows[row].actions[0][1], self.rows[row].actions[0][2]
+            self.perform(argv, kind)
+            return
+        was_open = page.detail is not None
+        page.detail = page.cursor = row
+        if was_open:
+            self.paint_drawer()          # same width: no need to rebuild the table
+        else:
+            self.paint_table()           # the table narrows to make room for the drawer
 
     @on(DataTable.RowHighlighted, "#rows")
     def row_highlighted(self, event):
@@ -1218,6 +1089,7 @@ class Cockpit(App):
         if self.find("content", ContentSwitcher).current != "tablepane":
             return
         table = self.find("rows", ResultTable)
+        self.page.cursor = table.cursor_row
         self.page.detail = None if self.page.detail is not None else (table.cursor_row if self.rows else None)
         self.paint_table()
 
@@ -1231,7 +1103,8 @@ class Cockpit(App):
 
     @on(Select.Changed, "#section")
     def section_changed(self, event):
-        if self.page.kind == "result" and isinstance(event.value, str) and event.value in self.sections and event.value != self.page.section:
+        if self.page.kind == "result" and isinstance(event.value, str) and event.value in {table.key for table in self.pres.tables} \
+                and event.value != self.page.section:
             self.page.section = event.value
             self.page.sort_column = None
             self.page.detail = None
@@ -1241,9 +1114,9 @@ class Cockpit(App):
     @on(OptionList.OptionSelected, "#drawer-actions")
     def drawer_action(self, event):
         argv, kind = self.drawer_actions.get(event.option.id, ((), ""))
-        self.run_action(argv, kind)
+        self.perform(argv, kind)
 
-    def run_action(self, argv, kind):
+    def perform(self, argv, kind):
         if not argv:
             return
         if kind == "copy":
@@ -1295,56 +1168,20 @@ class Cockpit(App):
                 body.append("\n")
             text.update(body)
         options = []
-        for label, argv, kind in self.fiche_links(page):
+        for label, argv, kind in self.pres.links:
             key = f"f{len(options)}"
             self.fiche_actions[key] = (argv, kind)
-            glyph = "⌖ " if kind == "map" else "✎ " if kind == "note" else "› "
+            glyph = "⌖ " if kind == "map" else "✎ " if kind == "note" else "⧉ " if kind == "copy" else "› "
             options.append(Option(Text(glyph + label), id=key))
         links.display = bool(options)
         links.add_options(options)
         self.find("fiche-scroll", VerticalScroll).scroll_to(y=page.scroll, animate=False)
 
-    def fiche_links(self, page: Page) -> list[tuple[str, tuple[str, ...], str]]:
-        """Related things and actions of a fiche, from structured data first, else from the ids in the text."""
-        reply = page.replies[0]
-        if not reply.ok or page.claude:
-            return []
-        mode = (reply.argv or page.argv or ("",))[0]
-        data = reply.data if isinstance(reply.data, dict) else {}
-        first = reply.lines[0] if reply.lines else ""
-        identifier = str(data.get("id") or "") or (IDENTIFIER.search(first).group("id") if IDENTIFIER.search(first) else "")
-        name = str(data.get("nom") or IDENTIFIER.sub("", first).split(" — ")[0].strip(" :"))
-        links: list[tuple[str, tuple[str, ...], str]] = []
-        seen = set()
-
-        def add(label, argv, kind="open"):
-            if argv not in seen and argv != page.argv:
-                seen.add(argv)
-                links.append((label, argv, kind))
-
-        for key, command, title in (("prerequis", "quete", "Prérequis"), ("suite", "quete", "Suite"),
-                                    ("objets", "objet", "Objet demandé"), ("recompenses", "objet", "Récompense"),
-                                    ("quetes", "quete", "Quête liée")):
-            for item in data.get(key) or []:
-                if isinstance(item, dict) and item.get("id"):
-                    state = f" · {item['etat']}" if item.get("etat") else ""
-                    owned = f" · possédé {item['possede']}" if item.get("possede") is not None else ""
-                    add(f"{title} : {item.get('nom', item['id'])}{state}{owned}", (command, str(item["id"])))
-        if not data:
-            for section in document(reply).sections:
-                for row in section.rows:
-                    if row.open and row.open[1:] != (identifier,):
-                        add(f"{COMMANDS[row.open[0]].label} : {display_cell(row.cells[0])}", row.open)
-        if mode in {"quete", "objet"} and identifier:
-            for label, argv, kind in fiche_actions(mode, identifier, name):
-                add(label, argv, kind)
-        return links
-
     @on(OptionList.OptionSelected, "#fiche-links")
     def fiche_link(self, event):
         argv, kind = self.fiche_actions.get(event.option.id, ((), ""))
         self.page.scroll = self.find("fiche-scroll", VerticalScroll).scroll_y
-        self.run_action(argv, kind)
+        self.perform(argv, kind)
 
     # ----------------------------------------------------------------- dashboard
 
@@ -1370,11 +1207,11 @@ class Cockpit(App):
                     return
                 if reply.ok or key not in self.home:
                     self.home[key] = (reply, time.time())
-                if self.page.kind == "dashboard":
+                if self.page.kind == "dashboard" and self.alive:
                     self.paint_card(key)
         finally:
             self.home_loading = False
-            if self.page.kind == "dashboard":
+            if self.page.kind == "dashboard" and self.alive:
                 self.paint_dashboard()
 
     def paint_dashboard(self):
@@ -1397,7 +1234,7 @@ class Cockpit(App):
         favorites.add_options(options)
 
     def paint_card(self, key: str):
-        card = self.query_one(f"#card-{key}", Card)
+        card = self.main_screen.query_one(f"#card-{key}", Card)
         reply, stamp = self.home.get(key, (None, 0))
         meta = ""
         if stamp and (not self.link or time.time() - stamp > 60):
@@ -1415,10 +1252,11 @@ class Cockpit(App):
             for item in data[:5]:
                 if isinstance(item, dict):
                     moment = parse_time(item.get("utc")) or parse_time(item.get("local"))
-                    local = moment.astimezone().strftime("%a %H:%M") if moment else ""
-                    body.append(f"{until(moment):>13}", style="bold #ff8fc8" if moment and (moment - datetime.now(timezone.utc)).total_seconds() < 3600 else "bold")
-                    body.append(f"  {item.get('nom', '—')}", style="#e6e1f2")
-                    body.append(f"  {local}\n", style="#8d86a3")
+                    soon = moment is not None and (moment - datetime.now(timezone.utc)).total_seconds() < 3600
+                    name = re.sub(r"^Remise à zéro ", "", str(item.get("nom") or "—"))
+                    body.append(f"{until(moment):<12}", style="bold #ff8fc8" if soon else "bold")
+                    body.append(f" {name[:1].upper()}{name[1:]}")
+                    body.append(f" · {local_short(moment)}\n", style="#8d86a3")
         elif key in {"jour", "semaine"} and isinstance(data, list):
             items = [item for item in data if isinstance(item, dict)]
             done = sum(item.get("etat") in {"fait", "en attente"} for item in items)

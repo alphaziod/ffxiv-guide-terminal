@@ -1,0 +1,284 @@
+"""Player journeys through the ff14 cockpit, driven like a real session (keyboard and mouse),
+on real reply shapes captured from the game data (tests/fixtures)."""
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "terminal"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cockpit_fake import FakeGuide
+from guide_ffxiv import paths, tui
+from guide_ffxiv.cockpit import Cockpit
+from textual.widgets import OptionList, Select
+
+
+class Journey(unittest.IsolatedAsyncioTestCase):
+    size = (130, 38)
+
+    async def asyncSetUp(self):
+        self.guide = FakeGuide()
+        for patcher in self.guide.patches(tui, paths):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.addCleanup(self.guide.folder.cleanup)
+
+    async def wait(self, pilot, condition, message="état attendu absent"):
+        for _ in range(80):
+            if condition():
+                return
+            await pilot.pause(0.03)
+        self.fail(message)
+
+    async def loaded(self, pilot, app, argv=None):
+        await self.wait(pilot, lambda: not app.page.loading and (argv is None or app.page.argv == tuple(argv)),
+                        f"la page {argv} ne s’est pas chargée (page actuelle : {app.page.argv})")
+
+    @staticmethod
+    def option_texts(app, widget_id):
+        widget = app.query_one(f"#{widget_id}", OptionList)
+        return [str(widget.get_option_at_index(index).prompt) for index in range(widget.option_count)]
+
+    async def choose(self, pilot, app, widget_id, label):
+        texts = self.option_texts(app, widget_id)
+        index = next((i for i, text in enumerate(texts) if label in text), None)
+        self.assertIsNotNone(index, f"« {label} » absent de #{widget_id} : {texts}")
+        widget = app.query_one(f"#{widget_id}", OptionList)
+        widget.focus()
+        widget.highlighted = index
+        await pilot.press("enter")
+
+
+class FlightJourney(Journey):
+    async def test_unlock_flight_dawntrail_zone_markers_refresh_and_global_clear(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.open_space("quetes")
+            await self.loaded(pilot, app, ("journal",))
+            await pilot.click(next(tab for tab in app.query(".tab") if tab.name == "vol"))
+            await self.loaded(pilot, app, ("vol",))
+            self.assertEqual(app.space_for(app.page), "quetes")
+            # Sections by expansion, opening on the first one with zones left.
+            picker = app.query_one("#section", Select)
+            self.assertTrue(picker.display)
+            dawntrail = next(table for table in app.pres.tables if table.key.startswith("dawntrail"))
+            picker.value = dawntrail.key
+            await pilot.pause(0.1)
+            self.assertEqual(app.page.section, dawntrail.key)
+            zone = next(index for index, row in enumerate(app.rows) if row.title == "Kozama'uka")
+            table = app.query_one("#rows")
+            table.focus()
+            table.move_cursor(row=zone)
+            await pilot.press("enter")                                  # opens the drawer
+            self.assertEqual(app.page.detail, zone)
+            await self.choose(pilot, app, "drawer-actions", "Vents et quêtes de vol de la zone")
+            await self.loaded(pilot, app, ("vol", "Kozama'uka"))
+            self.assertIn("0/", app.pres.summary.plain)
+            missing = [row for row in app.rows if row.cells[0].plain == "●"]
+            self.assertTrue(missing and all(row.cells[3].startswith("X ") and "· Y " in row.cells[3] for row in missing))
+            table.move_cursor(row=0)
+            await pilot.press("enter")
+            await self.choose(pilot, app, "drawer-actions", "Marquer tous les vents manquants")
+            await self.loaded(pilot, app, ("carte", "vents", "Kozama'uka"))
+            # Every announced point is listed once, with its full name and both coordinates.
+            self.assertIn("12 point(s) marqué(s) sur la carte du jeu · confirmé par le plugin", app.pres.summary.plain)
+            self.assertEqual(len(app.rows), 12)
+            self.assertTrue(all(row.cells[2].startswith("X ") for row in app.rows))
+            sent_before = len(self.guide.sent)
+            await pilot.press("f5")                                     # refresh = same request again
+            await self.loaded(pilot, app, ("carte", "vents", "Kozama'uka"))
+            self.assertEqual(self.guide.sent[sent_before], ("carte", "vents", "Kozama'uka"))
+            page = app.page
+            await pilot.click("#clear-markers")                         # global button, any page
+            await self.wait(pilot, lambda: ("carte", "efface") in self.guide.sent and not app.clearing_markers)
+            self.assertIs(app.page, page, "effacer les marqueurs ne change pas de page")
+            # Back returns to the zone, then to the flight overview on Dawntrail, cursor on Kozama'uka.
+            await pilot.press("alt+left")
+            self.assertEqual(app.page.argv, ("vol", "Kozama'uka"))
+            await pilot.press("alt+left")
+            self.assertEqual((app.page.argv, app.page.section), (("vol",), dawntrail.key))
+            self.assertEqual(app.rows[app.query_one("#rows").cursor_row].title, "Kozama'uka")
+            await pilot.press("alt+right")
+            self.assertEqual(app.page.argv, ("vol", "Kozama'uka"))
+
+    async def test_marker_clear_shortcut_and_disconnected_plugin(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            await pilot.press(app.marker_binding)
+            await self.wait(pilot, lambda: ("carte", "efface") in self.guide.sent and not app.clearing_markers)
+            self.guide.disconnect()
+            app.update_connection()
+            count = len(self.guide.sent)
+            await pilot.click("#clear-markers")
+            await self.wait(pilot, lambda: not app.clearing_markers)
+            self.assertEqual(len(self.guide.sent), count, "hors ligne, aucune requête n’est envoyée")
+            self.assertTrue(any("Plugin déconnecté" in str(note.message) for note in app._notifications))
+            # Double click never sends two clears at once.
+            self.guide.connect()
+            app.update_connection()
+            self.guide.delay = 0.2
+            count = len(self.guide.sent)
+            app.action_clear_markers()
+            app.action_clear_markers()
+            await self.wait(pilot, lambda: not app.clearing_markers)
+            self.assertEqual(sum(1 for args in self.guide.sent[count:] if args == ("carte", "efface")), 1)
+
+
+class QuestItemJourney(Journey):
+    async def test_quest_prerequisite_item_source_and_back_keeps_position(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.handle_input("quete 66748")
+            await self.loaded(pilot, app, ("quete", "66748"))
+            links = self.option_texts(app, "fiche-links")
+            self.assertTrue(any("Prérequis : Bienvenue à Gridania · terminée" in text for text in links), links)
+            self.assertTrue(any("Départ : Margeria — Forêt centrale (X 21.7 · Y 21.9)" in text for text in links), links)
+            await self.choose(pilot, app, "fiche-links", "Objet demandé : Minerai de cuivre")
+            await self.loaded(pilot, app, ("objet", "5106"))
+            self.assertEqual(app.space_for(app.page), "accueil")
+            item_links = self.option_texts(app, "fiche-links")
+            self.assertTrue(any("Vendeur : O'rhoyod — Vieille Gridania (X 14.4 · Y 8.9)" in text for text in item_links), item_links)
+            self.assertTrue(any("Prix par monde" in text for text in item_links))
+            await pilot.press("alt+left")
+            self.assertEqual(app.page.argv, ("quete", "66748"))
+            self.assertTrue(any("Objet demandé" in text for text in self.option_texts(app, "fiche-links")))
+            self.assertEqual(sum(1 for args in self.guide.sent if args == ("quete", "66748")), 1, "le retour ne relance pas la quête")
+
+
+class EconomyJourney(Journey):
+    async def test_sort_filter_open_item_and_return_with_filters(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.open_space("economie")
+            await self.loaded(pilot, app, ("vente",))
+            self.assertEqual(len(app.rows), 3)
+            await pilot.click(app.query_one("#rows"), offset=(4, 0))   # header of the first column
+            await self.wait(pilot, lambda: app.page.sort_column == 0, "le clic sur l’en-tête trie")
+            self.assertEqual(app.rows[0].title, "Hache")
+            await pilot.press("ctrl+f", "m", "i", "n")
+            await self.wait(pilot, lambda: [row.title for row in app.rows] == ["Minerai de cuivre"], "le filtre s’applique")
+            table = app.query_one("#rows")
+            table.focus()
+            await pilot.press("enter")
+            await self.choose(pilot, app, "drawer-actions", "Ouvrir : Fiche objet")
+            await self.loaded(pilot, app, ("objet", "5106"))
+            await pilot.press("alt+left")
+            self.assertEqual((app.page.argv, app.page.filter_text, app.page.sort_column), (("vente",), "min", 0))
+            self.assertEqual([row.title for row in app.rows], ["Minerai de cuivre"])
+            self.assertEqual(app.query_one("#filter").value, "min")
+
+
+class ActivityJourney(Journey):
+    async def test_checklist_deadlines_details_manual_note_and_refresh(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.open_space("activites")
+            await self.loaded(pilot, app, ("quotidien",))
+            titles = [row.title for row in app.rows]
+            self.assertEqual(titles[0], "Mission aléatoire : défis", "ce qui reste à faire vient d’abord")
+            self.assertEqual(titles[-1], "Mission aléatoire : mentor", "ce qui est verrouillé vient en dernier")
+            deadline = app.rows[0].cells[4]
+            self.assertRegex(deadline, r"^dans 2 h (0[0-9]|10)$")
+            self.assertIn("faites ou en attente", app.pres.summary.plain)
+            cactpot = titles.index("Mini Cactpot")
+            table = app.query_one("#rows")
+            table.focus()
+            table.move_cursor(row=cactpot)
+            await pilot.press("enter")
+            self.assertIn("Comment : Guichet du Gold Saucer.", " ".join(app.rows[cactpot].details))
+            await self.choose(pilot, app, "drawer-actions", "Noter faite")
+            await self.wait(pilot, lambda: ("activite", "mini-cactpot", "--fait") in self.guide.sent)
+            await self.wait(pilot, lambda: not app.page.loading and any(
+                row.title == "Mini Cactpot" and row.cells[0].plain == "✓" for row in app.rows), "la note est relue")
+            self.assertEqual(app.page.argv, ("quotidien",), "noter une activité ne quitte pas la liste")
+
+
+class RobustnessJourney(Journey):
+    async def test_long_answer_resize_history_disconnect_error_empty_and_reconnect(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.handle_input("vente")
+            await self.loaded(pilot, app, ("vente",))
+            # Very long answer: one fiche, scrollable, nothing lost.
+            app.handle_input("gils")
+            await self.loaded(pilot, app, ("gils",))
+            self.assertEqual(len(app.page.replies[0].lines), 401)
+            if app.pres.kind == "table":
+                self.assertEqual(len(app.rows), 400)
+            else:
+                scroll = app.query_one("#fiche-scroll")
+                scroll.scroll_end(animate=False)
+                await pilot.pause(0.05)
+                self.assertGreater(scroll.scroll_y, 100)
+            for width, height in ((60, 20), (90, 30), (160, 45), (42, 16)):
+                await pilot.resize_terminal(width, height)
+                await pilot.pause(0.2)
+                self.assertTrue(app.query_one("#clear-markers").region.right <= width, "le bouton marqueurs reste visible")
+                self.assertTrue(app.query_one("#prompt").region.bottom <= height)
+            await pilot.resize_terminal(*self.size)
+            # History page lists visited pages and reopens them without a new request.
+            await pilot.press("ctrl+h")
+            self.assertEqual(app.page.library, "history")
+            await self.choose(pilot, app, "library", "À vendre")
+            self.assertEqual(app.page.argv, ("vente",))
+            # Disconnection: the cockpit keeps working with session copies, says so, sends nothing.
+            self.guide.disconnect()
+            app.update_connection()
+            sent = len(self.guide.sent)
+            app.handle_input("vente")
+            await self.loaded(pilot, app, ("vente",))
+            self.assertTrue(app.page.cached)
+            self.assertIn("copie de session", str(app.query_one("#meta").render()))
+            self.assertEqual(len(self.guide.sent), sent)
+            app.handle_input("hebdo")                                      # never read: honest error
+            await self.loaded(pilot, app, ("hebdo",))
+            self.assertFalse(app.page.replies[0].ok)
+            self.assertIn("indisponible", " ".join(app.page.replies[0].lines))
+            # Unknown command words go to the intents / Claude, never crash.
+            app.use_claude = False
+            app.handle_input("zzqx")
+            await self.wait(pilot, lambda: not app.page.loading)
+            # Empty result and reconnection.
+            self.guide.connect()
+            app.update_connection()
+            app.handle_input("alertes")
+            await self.loaded(pilot, app, ("alertes",))
+            self.assertTrue(app.page.replies[0].ok)
+            self.assertTrue(app.is_running)
+
+    async def test_keyboard_only_and_mouse_only(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            # Keyboard: rail → space → tab shortcut → drawer → escape → back.
+            await pilot.press("ctrl+b")
+            rail = app.query_one("#rail", OptionList)
+            self.assertTrue(rail.has_focus)
+            rail.highlighted = 1
+            await pilot.press("enter")
+            await self.loaded(pilot, app, ("quotidien",))
+            await pilot.press("alt+2")
+            await self.loaded(pilot, app, ("hebdo",))
+            app.query_one("#rows").focus()
+            await pilot.press("enter")
+            self.assertIsNotNone(app.page.detail)
+            await pilot.press("escape")
+            self.assertIsNone(app.page.detail)
+            await pilot.press("alt+left")
+            self.assertEqual(app.page.argv, ("quotidien",))
+            # Mouse: dashboard card → page; back button; favourite star.
+            await pilot.click("#rail", offset=(3, 0))
+            await pilot.pause(0.1)
+            self.assertEqual(app.page.kind, "dashboard")
+            await pilot.click("#card-jour")
+            await self.loaded(pilot, app, ("quotidien",))
+            await pilot.click("#pin")
+            self.assertIn(("quotidien",), app.favorites)
+            await pilot.click("#back")
+            self.assertEqual(app.page.kind, "dashboard")
+            texts = self.option_texts(app, "favorites")
+            self.assertTrue(any("Quotidiennes" in text for text in texts), texts)
+
+
+if __name__ == "__main__":
+    unittest.main()

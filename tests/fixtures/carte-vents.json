@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "lines": [
+    "Carte : Vents \u00E9th\u00E9r\u00E9s manquants \u00B7 Kozama\u0027uka \u00B7 12 point(s) marqu\u00E9(s). Le marqueur pr\u00E9c\u00E9dent est remplac\u00E9.",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B01 \u2014 Kozama\u0027uka (X 27.5 \u00B7 Y 7.7)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B02 \u2014 Kozama\u0027uka (X 9.5 \u00B7 Y 17.9)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B03 \u2014 Kozama\u0027uka (X 15.6 \u00B7 Y 34.3)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B04 \u2014 Kozama\u0027uka (X 22.5 \u00B7 Y 27.2)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B05 \u2014 Kozama\u0027uka (X 8.7 \u00B7 Y 11.7)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B06 \u2014 Kozama\u0027uka (X 39.8 \u00B7 Y 13.4)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B07 \u2014 Kozama\u0027uka (X 31.8 \u00B7 Y 14.5)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B08 \u2014 Kozama\u0027uka (X 6.4 \u00B7 Y 23.9)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B09 \u2014 Kozama\u0027uka (X 24.1 \u00B7 Y 31.9)",
+    "  - Vent \u00E9th\u00E9r\u00E9 n\u00B010 \u2014 Kozama\u0027uka (X 31.2 \u00B7 Y 38.1)",
+    "  - Qu\u00EAte de vol Le sauvetage de Wuk Lamat \u2014 Kozama\u0027uka (X 31.9 \u00B7 Y 25.5)",
+    "  - Qu\u00EAte de vol \uE0BE Une offrande \u00E0 Kixaihih \u2014 Kozama\u0027uka (X 20.1 \u00B7 Y 11.7)",
+    "La carte du jeu limite l\u2019affichage \u00E0 12 points."
+  ],
+  "data": {
+    "titre": "Vents \u00E9th\u00E9r\u00E9s manquants \u00B7 Kozama\u0027uka",
+    "places": 12,
+    "points": [
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B01",
+        "zone": "Kozama\u0027uka",
+        "x": 27.5,
+        "y": 7.7
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B02",
+        "zone": "Kozama\u0027uka",
+        "x": 9.5,
+        "y": 17.9
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B03",
+        "zone": "Kozama\u0027uka",
+        "x": 15.6,
+        "y": 34.3
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B04",
+        "zone": "Kozama\u0027uka",
+        "x": 22.5,
+        "y": 27.2
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B05",
+        "zone": "Kozama\u0027uka",
+        "x": 8.7,
+        "y": 11.7
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B06",
+        "zone": "Kozama\u0027uka",
+        "x": 39.8,
+        "y": 13.4
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B07",
+        "zone": "Kozama\u0027uka",
+        "x": 31.8,
+        "y": 14.5
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B08",
+        "zone": "Kozama\u0027uka",
+        "x": 6.4,
+        "y": 23.9
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B09",
+        "zone": "Kozama\u0027uka",
+        "x": 24.1,
+        "y": 31.9
+      },
+      {
+        "nom": "Vent \u00E9th\u00E9r\u00E9 n\u00B010",
+        "zone": "Kozama\u0027uka",
+        "x": 31.2,
+        "y": 38.1
+      },
+      {
+        "nom": "Qu\u00EAte de vol Le sauvetage de Wuk Lamat",
+        "zone": "Kozama\u0027uka",
+        "x": 31.9,
+        "y": 25.5
+      },
+      {
+        "nom": "Qu\u00EAte de vol \uE0BE Une offrande \u00E0 Kixaihih",
+        "zone": "Kozama\u0027uka",
+        "x": 20.1,
+        "y": 11.7
+      }
+    ],
+    "ailleurs": [],
+    "efface": false
+  }
+}

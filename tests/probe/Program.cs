@@ -327,8 +327,15 @@ switch (command)
         var request = new GuideRequest(1, rest[0], rest.Length > 1 ? rest[1] : "", rest.Length > 2 ? rest[2] : null,
             rest.Length > 3 && rest[3].Length > 0 ? rest[3] : null, null, rest.Length > 4 ? rest[4] : null);
         var reply = new GuideFFXIVTerminal.Guide(catalog, character, new FakeMarket(), new FakeMap()).Run(request);
+        if (Environment.GetEnvironmentVariable("PROBE_REPLY_JSON") is { Length: > 0 } replyFile)
+        {
+            File.WriteAllText(replyFile, System.Text.Json.JsonSerializer.Serialize(reply, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web) { WriteIndented = true }));
+            break;
+        }
         Console.WriteLine(reply.Ok ? "[ok]" : "[erreur]");
         foreach (var line in reply.Lines) Console.WriteLine(line);
+        if (reply.Data is not null)
+            Console.WriteLine("[data] " + System.Text.Json.JsonSerializer.Serialize(reply.Data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)));
         break;
 }
 

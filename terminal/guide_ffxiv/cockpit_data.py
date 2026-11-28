@@ -68,15 +68,17 @@ def split_outside(text: str, separator: str = " · ", limit: int = -1) -> list[s
     return parts
 
 
-def map_points(reply) -> Section | None:
+def map_points(reply, data=None) -> Section | None:
     """Rows of a `carte`/`chasse` answer: one row per point with its full name, zone and both coordinates."""
-    data = getattr(reply, "data", None)
+    data = data if data is not None else getattr(reply, "data", None)
     argv = tuple(getattr(reply, "argv", ()))
     rows: list[Row] = []
     if isinstance(data, dict) and isinstance(data.get("points"), list):
         for point in data["points"]:
             if isinstance(point, dict):
-                coords = f"X {point.get('x')} · Y {point.get('y')}" if point.get("x") is not None else str(point.get("coordonnees") or "—")
+                x, y = point.get("x"), point.get("y")
+                coords = (f"X {float(x):.1f} · Y {float(y):.1f}" if isinstance(x, (int, float)) and isinstance(y, (int, float))
+                          else str(point.get("coordonnees") or "—"))
                 rows.append(Row((str(point.get("nom") or "—"), str(point.get("zone") or "—"), coords), (), (), argv))
     else:
         for line in reply.lines[1:]:

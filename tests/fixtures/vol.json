@@ -1,0 +1,352 @@
+{
+  "ok": true,
+  "lines": [
+    "Vol \u2014 31 progression(s) restante(s), 0 d\u00E9bloqu\u00E9e(s).",
+    "  - A Realm Reborn (zones de d\u00E9part) : 0/0 vents du terrain \u00B7 1/1 qu\u00EAtes de vol (dont 0 bleues)",
+    "  - Hautes terres du Coerthas occidental : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 13 bleue(s) restante(s) dans la zone",
+    "  - Avant-pays dravanien : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 2 bleues) \u00B7 17 bleue(s) restante(s) dans la zone",
+    "  - Arri\u00E8re-pays dravanien : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 16 bleue(s) restante(s) dans la zone",
+    "  - L\u0027\u00C9cume des cieux de Dravania : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 3 bleues) \u00B7 14 bleue(s) restante(s) dans la zone",
+    "  - L\u0027\u00C9cume des cieux d\u0027Abalathia : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 3 bleues) \u00B7 15 bleue(s) restante(s) dans la zone",
+    "  - Azys Lla : 0/0 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 0 bleues) \u00B7 11 bleue(s) restante(s) dans la zone",
+    "  - Les Marges : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 28 bleue(s) restante(s) dans la zone",
+    "  - Mer de Rubis : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 24 bleue(s) restante(s) dans la zone",
+    "  - Les Pics : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 9 bleue(s) restante(s) dans la zone",
+    "  - Yanxia : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 18 bleue(s) restante(s) dans la zone",
+    "  - Les Lacs : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 17 bleue(s) restante(s) dans la zone",
+    "  - Steppe d\u0027Azim : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 14 bleue(s) restante(s) dans la zone",
+    "  - Grand-Lac : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 9 bleue(s) restante(s) dans la zone",
+    "  - Amh Araeng : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 13 bleue(s) restante(s) dans la zone",
+    "  - Il Mheg : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 15 bleue(s) restante(s) dans la zone",
+    "  - Kholusia : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 35 bleue(s) restante(s) dans la zone",
+    "  - Rak\u0027tika : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 23 bleue(s) restante(s) dans la zone",
+    "  - La Temp\u00EAte : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 4 bleue(s) restante(s) dans la zone",
+    "  - Le Labyrinthos : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 7 bleue(s) restante(s) dans la zone",
+    "  - Thavnair : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 26 bleue(s) restante(s) dans la zone",
+    "  - Garlemald : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 4 bleue(s) restante(s) dans la zone",
+    "  - Mare Lamentorum : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 13 bleue(s) restante(s) dans la zone",
+    "  - Elpis : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 5 bleue(s) restante(s) dans la zone",
+    "  - Ultima Thul\u00E9 : 4/4 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 10 bleue(s) restante(s) dans la zone",
+    "  - Urqopacha : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 17 bleue(s) restante(s) dans la zone",
+    "  - Kozama\u0027uka : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 9 bleue(s) restante(s) dans la zone",
+    "  - Yak T\u0027el : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 17 bleue(s) restante(s) dans la zone",
+    "  - Shaaloani : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 8 bleue(s) restante(s) dans la zone",
+    "  - L\u0027Hoirie recouvr\u00E9e : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 4 bleue(s) restante(s) dans la zone",
+    "  - La M\u00E9moire vivante : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues) \u00B7 4 bleue(s) restante(s) dans la zone",
+    "Pour voir les coordonn\u00E9es et les qu\u00EAtes pr\u00E9cises, lance \u00AB vol \u00BB avec le nom d\u2019une zone."
+  ],
+  "data": {
+    "regions": [
+      {
+        "zone": "A Realm Reborn (zones de d\u00E9part)",
+        "territoire": 156,
+        "extension": "A Realm Reborn",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 0,
+        "quetesFaites": 0,
+        "quetesTotal": 1
+      },
+      {
+        "zone": "Hautes terres du Coerthas occidental",
+        "territoire": 397,
+        "extension": "Heavensward",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Avant-pays dravanien",
+        "territoire": 398,
+        "extension": "Heavensward",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Arri\u00E8re-pays dravanien",
+        "territoire": 399,
+        "extension": "Heavensward",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "L\u0027\u00C9cume des cieux de Dravania",
+        "territoire": 400,
+        "extension": "Heavensward",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "L\u0027\u00C9cume des cieux d\u0027Abalathia",
+        "territoire": 401,
+        "extension": "Heavensward",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Azys Lla",
+        "territoire": 402,
+        "extension": "Heavensward",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 0,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Les Marges",
+        "territoire": 612,
+        "extension": "Stormblood",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Mer de Rubis",
+        "territoire": 613,
+        "extension": "Stormblood",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Les Pics",
+        "territoire": 620,
+        "extension": "Stormblood",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Yanxia",
+        "territoire": 614,
+        "extension": "Stormblood",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Les Lacs",
+        "territoire": 621,
+        "extension": "Stormblood",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Steppe d\u0027Azim",
+        "territoire": 622,
+        "extension": "Stormblood",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Grand-Lac",
+        "territoire": 813,
+        "extension": "Shadowbringers",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Amh Araeng",
+        "territoire": 815,
+        "extension": "Shadowbringers",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Il Mheg",
+        "territoire": 816,
+        "extension": "Shadowbringers",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Kholusia",
+        "territoire": 814,
+        "extension": "Shadowbringers",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Rak\u0027tika",
+        "territoire": 817,
+        "extension": "Shadowbringers",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "La Temp\u00EAte",
+        "territoire": 818,
+        "extension": "Shadowbringers",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Le Labyrinthos",
+        "territoire": 956,
+        "extension": "Endwalker",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Thavnair",
+        "territoire": 957,
+        "extension": "Endwalker",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Garlemald",
+        "territoire": 958,
+        "extension": "Endwalker",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Mare Lamentorum",
+        "territoire": 959,
+        "extension": "Endwalker",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Elpis",
+        "territoire": 961,
+        "extension": "Endwalker",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Ultima Thul\u00E9",
+        "territoire": 960,
+        "extension": "Endwalker",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 4,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Urqopacha",
+        "territoire": 1187,
+        "extension": "Dawntrail",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 10,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Kozama\u0027uka",
+        "territoire": 1188,
+        "extension": "Dawntrail",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 10,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Yak T\u0027el",
+        "territoire": 1189,
+        "extension": "Dawntrail",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 10,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "Shaaloani",
+        "territoire": 1190,
+        "extension": "Dawntrail",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 10,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "L\u0027Hoirie recouvr\u00E9e",
+        "territoire": 1191,
+        "extension": "Dawntrail",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 10,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      },
+      {
+        "zone": "La M\u00E9moire vivante",
+        "territoire": 1192,
+        "extension": "Dawntrail",
+        "volDebloque": false,
+        "ventsObtenus": 0,
+        "ventsTotal": 10,
+        "quetesFaites": 0,
+        "quetesTotal": 5
+      }
+    ]
+  }
+}

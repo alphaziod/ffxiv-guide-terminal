@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "lines": [
+    "Minerai de cuivre [#5106]",
+    "Inventaire du personnage : 0.",
+    "\u00C9changeable. Cherche le nom de l\u2019objet au tableau des ventes si tu y as acc\u00E8s.",
+    "Vendeur : Smydhaemr",
+    "Vendeur : Soemrwyb",
+    "Vendeur : Aistan",
+    "Vendeur : O\u0027rhoyod \u2014 Vieille Gridania (X 14.4 \u00B7 Y 8.9)",
+    "Vendeur : Engerrand \u2014 Limsa Lominsa - L\u0027Entrepont (X 8.6 \u00B7 Y 11.8)",
+    "Vendeur : Fridurih \u2014 Ul\u0027dah - Faubourg de Thal, Faubourg de Thal (X 13.8 \u00B7 Y 9.6)",
+    "Vendeur : Pasdevillet \u2014 Ishgard - Les Contreforts (X 7.3 \u00B7 Y 10.7)",
+    "R\u00E9colte : Thanalan central \u2014 Bassin des D\u00E9s\u00E9pin\u00E9s (X 19.2 \u00B7 Y 25.7) \u00B7 Extraction de minerai niv. 5.",
+    "R\u00E9colte : Thanalan occidental \u2014 Martelterre (X 26.7 \u00B7 Y 25.7) \u00B7 Extraction de minerai niv. 5.",
+    "R\u00E9compense de qu\u00EAte : Se forger un caract\u00E8re de bronze [#65810].",
+    "R\u00E9compense de qu\u00EAte : Mon premier marteau \u00E0 panne crois\u00E9e [#65828].",
+    "R\u00E9compense de qu\u00EAte : Battre le cuivre tant qu\u0027il est encore chaud [#66146].",
+    "Sur la carte du jeu : carte objet 5106"
+  ],
+  "data": {
+    "id": 5106,
+    "nom": "Minerai de cuivre",
+    "inventaire": 0,
+    "repartition": null,
+    "sources": [
+      {
+        "type": "march\u00E9",
+        "texte": "\u00C9changeable. Cherche le nom de l\u2019objet au tableau des ventes si tu y as acc\u00E8s."
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : Smydhaemr"
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : Soemrwyb"
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : Aistan"
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : O\u0027rhoyod \u2014 Vieille Gridania (X 14.4 \u00B7 Y 8.9)"
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : Engerrand \u2014 Limsa Lominsa - L\u0027Entrepont (X 8.6 \u00B7 Y 11.8)"
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : Fridurih \u2014 Ul\u0027dah - Faubourg de Thal, Faubourg de Thal (X 13.8 \u00B7 Y 9.6)"
+      },
+      {
+        "type": "vendeur",
+        "texte": "Vendeur : Pasdevillet \u2014 Ishgard - Les Contreforts (X 7.3 \u00B7 Y 10.7)"
+      },
+      {
+        "type": "r\u00E9colte",
+        "texte": "R\u00E9colte : Thanalan central \u2014 Bassin des D\u00E9s\u00E9pin\u00E9s (X 19.2 \u00B7 Y 25.7) \u00B7 Extraction de minerai niv. 5."
+      },
+      {
+        "type": "r\u00E9colte",
+        "texte": "R\u00E9colte : Thanalan occidental \u2014 Martelterre (X 26.7 \u00B7 Y 25.7) \u00B7 Extraction de minerai niv. 5."
+      },
+      {
+        "type": "qu\u00EAte",
+        "texte": "R\u00E9compense de qu\u00EAte : Se forger un caract\u00E8re de bronze [#65810]."
+      },
+      {
+        "type": "qu\u00EAte",
+        "texte": "R\u00E9compense de qu\u00EAte : Mon premier marteau \u00E0 panne crois\u00E9e [#65828]."
+      },
+      {
+        "type": "qu\u00EAte",
+        "texte": "R\u00E9compense de qu\u00EAte : Battre le cuivre tant qu\u0027il est encore chaud [#66146]."
+      }
+    ],
+    "vendeurs": [
+      {
+        "pnj": "O\u0027rhoyod",
+        "zone": "Vieille Gridania",
+        "x": 14.4,
+        "y": 8.9,
+        "prix": 2
+      },
+      {
+        "pnj": "Engerrand",
+        "zone": "Limsa Lominsa - L\u0027Entrepont",
+        "x": 8.6,
+        "y": 11.8,
+        "prix": 2
+      },
+      {
+        "pnj": "Fridurih",
+        "zone": "Ul\u0027dah - Faubourg de Thal",
+        "x": 13.8,
+        "y": 9.6,
+        "prix": 2
+      },
+      {
+        "pnj": "Pasdevillet",
+        "zone": "Ishgard - Les Contreforts",
+        "x": 7.3,
+        "y": 10.7,
+        "prix": 2
+      }
+    ],
+    "quetes": [
+      {
+        "id": 65810,
+        "nom": "Se forger un caract\u00E8re de bronze"
+      },
+      {
+        "id": 65828,
+        "nom": "Mon premier marteau \u00E0 panne crois\u00E9e"
+      },
+      {
+        "id": 66146,
+        "nom": "Battre le cuivre tant qu\u0027il est encore chaud"
+      }
+    ]
+  }
+}

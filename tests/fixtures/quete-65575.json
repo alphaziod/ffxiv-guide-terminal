@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "lines": [
+    "Bienvenue \u00E0 Gridania [#65575] \u2014 accessible",
+    "  Niveau requis : 1 \u00B7 Toutes les classes.",
+    "  D\u00E9part : Bertennant \u2014 Nouvelle Gridania (X 13.6 \u00B7 Y 14.1) \u00B7 carte quete 65575"
+  ],
+  "data": {
+    "id": 65575,
+    "nom": "Bienvenue \u00E0 Gridania",
+    "etat": "accessible",
+    "niveau": 1,
+    "extension": "A Realm Reborn",
+    "depart": {
+      "pnj": "Bertennant",
+      "zone": "Nouvelle Gridania",
+      "x": 13.6,
+      "y": 14.1,
+      "etherite": null
+    },
+    "prerequis": [],
+    "alternatives": [],
+    "objets": [],
+    "objectifs": [],
+    "blocages": [],
+    "aVerifier": [],
+    "recompenses": [],
+    "suite": []
+  }
+}

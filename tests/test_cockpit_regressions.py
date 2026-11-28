@@ -88,39 +88,43 @@ class LifecycleTest(unittest.IsolatedAsyncioTestCase):
     async def test_repeated_clicks_and_fast_selection_changes_do_not_crash(self):
         app = self.app_class()
         async with app.run_test(size=(120, 35)) as pilot:
-            app.submit_exact(("carte", "vents", "Kozama'uka"), confirm=False)
-            await self.wait(pilot, lambda: not app.page.loading and len(app.table_rows) == 3, "les 3 points s’affichent")
+            app.open_command(("carte", "vents", "Kozama'uka"))
+            await self.wait(pilot, lambda: not app.page.loading and len(app.rows) == 3, "les 3 points s’affichent")
             table = app.query_one("#rows")
             for index in range(30):
-                table.move_cursor(row=index % 3, column=0)
-                table.action_select_cursor()          # opens the detail drawer
+                table.focus()
+                table.move_cursor(row=index % 3)
+                await pilot.press("enter")                 # opens the drawer on this row
                 if index % 4 == 0:
-                    app.action_details()               # closes it
-                    app.action_details()               # reopens it at once
-            await pilot.pause(0.4)
+                    await pilot.press("escape")            # closes it
+                    app.action_drawer()                    # reopens it at once
+                if index % 7 == 0:
+                    await pilot.click(table, offset=(3, 1 + index % 3))
+            await pilot.pause(0.3)
             self.assertTrue(app.is_running)
-            self.assertEqual(len(app.query("#details-title")), 1)
-            self.assertEqual(str(app.query_one("#details-title").render()), app.detail.cells[0])
-            self.assertLessEqual(len(app.query("#details-actions Button")), 2)
+            self.assertEqual(len(app.query("#drawer-title")), 1)
+            self.assertEqual(str(app.query_one("#drawer-title").render()), app.rows[app.page.detail].title)
 
     async def test_concurrent_refreshes_and_back_and_forth_between_fiches(self):
         app = self.app_class()
         async with app.run_test(size=(100, 30)) as pilot:
             for round_ in range(4):
-                app.submit_exact(("vente",), confirm=False)
-                app.action_refresh_page()
-                await self.wait(pilot, lambda: not app.page.loading and len(app.table_rows) == 2, "la vente s’affiche")
-                app.submit_exact(("objet", str(42 + round_ % 2)), confirm=False)
+                app.open_command(("vente",))
+                app.action_refresh()
+                await self.wait(pilot, lambda: not app.page.loading and len(app.rows) == 2, "la vente s’affiche")
+                app.open_command(("objet", str(42 + round_ % 2)))
                 await self.wait(pilot, lambda: not app.page.loading, "la fiche objet s’affiche")
                 app.action_back()
                 await pilot.pause(0.05)
                 self.assertEqual(app.page.argv, ("vente",))
             app.query_one("#rows").focus()
             for _ in range(10):
-                app.action_details()
+                app.action_drawer()
+            app.action_clear_markers()
+            app.action_clear_markers()
             await pilot.pause(0.3)
             self.assertTrue(app.is_running)
-            self.assertEqual(len(app.query("#details-title")), 1)
+            self.assertEqual(len(app.query("#drawer-title")), 1)
 
 
 if __name__ == "__main__":

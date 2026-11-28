@@ -242,17 +242,7 @@ class ConfirmCommand(ModalScreen):
 
 
 class ResultTable(DataTable):
-    """A click on a link cell activates it. Other cells keep native table behavior."""
-
-    def on_click(self, event: events.Click) -> None:
-        row = event.style.meta.get("row", -1)
-        column = event.style.meta.get("column", -1)
-        if row >= 0 and column >= 0 and not event.style.meta.get("out_of_bounds"):
-            if self.app.activate_cell(row, column, link_only=True):
-                if self.is_attached:
-                    self.move_cursor(row=row, column=column)
-                event.prevent_default()
-                event.stop()
+    """The cockpit table: native DataTable behaviour (a click or Enter selects the row and opens its drawer)."""
 
     def selected_index(self) -> int:
         return self.cursor_coordinate.row

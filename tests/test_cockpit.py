@@ -122,6 +122,8 @@ class PresentationTest(unittest.TestCase):
 
 
 class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
+    """End to end through the real ffxiv-guide CLI and bridge files (a fake plugin answers the files)."""
+
     async def asyncSetUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -160,27 +162,23 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
                     continue
                 served.add(request.name)
                 self.sent.append(args)
-                mode, query = args["mode"], args["query"]
+                mode = args["mode"]
+                data = None
                 if mode == "perso":
                     data = {"personnage": "Aventurière Test", "job": "Mage blanc", "niveau": 100, "zone": "Forêt",
                             "quetesTerminees": 24, "quetesEnCours": 2}
                     lines = ["Job actuel : Mage blanc niveau 100 · zone : Forêt."]
                 elif mode == "vente":
-                    data = None
                     lines = ["À vendre",
                              "  - Lame [#42] ×2 · ≈ 12 000 gils net · aucune annonce",
                              "  - Hache [#43] ×1 · ≈ 5 000 gils net · aucune annonce"]
                 elif mode == "zone":
-                    data = None
-                    lines = ["Forêt",
-                             "  - [bleue · accessible] L'appel [#65542] · niv. 10",
+                    lines = ["Forêt", "  - [bleue · accessible] L'appel [#65542] · niv. 10",
                              "    Départ : PNJ, Forêt (X 8.8 · Y 9.8)."]
                 elif mode == "objet":
-                    data = None
                     lines = ["Lame [#42]", "Inventaire du personnage : 2."]
                 elif mode == "carte":
-                    data = None
-                    lines = ["Marqueur de test placé."]
+                    lines = ["Carte : test · 1 point(s) marqué(s).", "  - L'appel — Forêt (X 8.8 · Y 9.8)"]
                 elif mode == "cache":
                     self.cache_status_reads += 1
                     data = {"job": {"enCours": self.cache_status_reads == 1, "fait": self.cache_status_reads, "total": 2}}
@@ -194,83 +192,73 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.01)
 
     async def until(self, pilot, condition):
-        for _ in range(45):
+        for _ in range(90):
             if condition():
                 return
             await pilot.pause(0.05)
         self.assertTrue(condition(), "L’état attendu n’est pas apparu dans le cockpit.")
 
-    async def test_real_cli_bridge_from_menu_table_and_marker_confirmation(self):
+    async def test_real_cli_bridge_search_table_drawer_marker_and_history(self):
         app = Cockpit()
         async with app.run_test(size=(118, 31)) as pilot:
-            await self.until(pilot, lambda: app.home_stamp is not None)
+            await self.until(pilot, lambda: app.profile is not None and app.profile.ok)
             self.assertTrue(any(msg.get("options") == {"identite": "true"} for msg in self.sent))
             self.assertIn("Aventurière Test", str(app.find("status").render()))
-            await pilot.press("ctrl+p")
-            await pilot.press("v", "e", "r", "s", "i", "o", "n")
+            await pilot.press("ctrl+k")
+            await pilot.press(*"version")
             await pilot.pause(.3)
             self.assertEqual(type(app.screen).__name__, "CommandPalette")
             await pilot.press("enter")
             if type(app.screen).__name__ == "CommandPalette":
-                await pilot.press("enter")  # Textual 0.80 selects first, then executes.
+                await pilot.press("enter")
             await self.until(pilot, lambda: app.page.argv == ("version",) and not app.page.loading)
 
-            prompt = app.query_one("#prompt")
-            prompt.focus()
-            prompt.value = "vente"
-            await pilot.press("enter")
-            await self.until(pilot, lambda: len(app.table_rows) == 2)
-            table = app.query_one("#rows")
-            amount = app.table_rows[0].cells.index(12000)
-            table.move_cursor(row=0, column=amount)
-            await pilot.press("ctrl+s")
-            self.assertEqual(app.table_rows[0].cells[0], "Hache")
+            app.handle_input("vente")
+            await self.until(pilot, lambda: not app.page.loading and len(app.rows) == 2)
+            app.set_sort(0)
+            self.assertEqual(app.rows[0].title, "Hache")
             await pilot.press("ctrl+f", "l", "a", "m", "e")
-            self.assertEqual(len(app.table_rows), 1)
-            await pilot.click("#rows", offset=(2, 1))
+            await pilot.pause(.1)
+            self.assertEqual([row.title for row in app.rows], ["Lame"])
+            app.query_one("#rows").focus()
+            await pilot.press("enter")
+            await pilot.press("enter")                                 # first drawer action: the item fiche
             await self.until(pilot, lambda: app.page.argv == ("objet", "42") and not app.page.loading)
             self.assertTrue(any(msg["mode"] == "objet" and msg["query"] == "42" for msg in self.sent))
             await pilot.press("ctrl+d")
             self.assertIn(("objet", "42"), app.favorites)
 
             app.handle_input("zone ici")
-            await self.until(pilot, lambda: not app.page.loading)
+            await self.until(pilot, lambda: not app.page.loading and app.page.argv == ("zone", "ici"))
             app.query_one("#rows").focus()
-            await pilot.press("f2")
-            markers = lambda: [button for button in app.query("#details-actions Button") if button.name == "marker"]
-            await self.until(pilot, lambda: len(markers()) == 1)
-            marker = markers()[0]
-            await pilot.click(marker)
-            self.assertIsInstance(app.screen, ConfirmCommand)
-            self.assertFalse(any(msg["mode"] == "carte" for msg in self.sent))
-            await pilot.press("escape")
-            self.assertFalse(any(msg["mode"] == "carte" for msg in self.sent))
-            await pilot.click(marker)
-            await pilot.click("#confirm-command")
+            await pilot.press("enter")
+            actions = app.query_one("#drawer-actions")
+            labels = [str(actions.get_option_at_index(i).prompt) for i in range(actions.option_count)]
+            marker = next(i for i, label in enumerate(labels) if "Marquer" in label)
+            actions.focus()                                            # Tab from the table reaches the other actions
+            actions.highlighted = marker
+            await pilot.press("enter")                                 # explicit button: no confirmation dialog
             await self.until(pilot, lambda: not app.page.loading and app.page.argv[:2] == ("carte", "quete"))
             self.assertTrue(any(msg.get("cible") == "quete" and msg["query"] == "65542" for msg in self.sent))
+            self.assertIn("1 point(s) marqué(s)", app.pres.summary.plain)
             await pilot.press("ctrl+h")
-            self.assertEqual(app.page.kind, "history")
+            self.assertEqual(app.page.library, "history")
             self.assertTrue(app.query_one("#library").option_count >= 3)
             await pilot.press("ctrl+l")
             self.assertEqual(app.query_one("#library").option_count, 1)
 
-    async def test_narrow_menu_form_cache_progress_and_disconnection(self):
-        from guide_ffxiv.commands import VIEW_BY_KEY
-
+    async def test_narrow_rail_form_cache_progress_and_disconnection(self):
         app = Cockpit()
-        async with app.run_test(size=(42, 17)) as pilot:
-            await self.until(pilot, lambda: app.home_stamp is not None)
-            self.assertTrue(app.narrow)
-            self.assertFalse(app.query_one("#side").display)
-            self.assertLessEqual(app.query_one("#prompt").region.bottom, 17)
-            await pilot.click("#menu-button")
-            self.assertTrue(app.query_one("#nav").has_focus)
-            self.assertFalse(app.query_one("#desk").display)
-            await pilot.press("down", "down", "enter")
-            await pilot.pause()
+        async with app.run_test(size=(60, 20)) as pilot:
+            await self.until(pilot, lambda: app.profile is not None)
+            self.assertTrue(app.screen.has_class("tiny"))
+            self.assertFalse(app.query_one("#rail").display)
+            self.assertLessEqual(app.query_one("#prompt").region.bottom, 20)
+            self.assertLessEqual(app.query_one("#clear-markers").region.right, 60)
             await pilot.press("ctrl+b")
-            app.open_view(VIEW_BY_KEY["quete"])
+            self.assertTrue(app.query_one("#rail").display and app.query_one("#rail").has_focus)
+            await pilot.press("ctrl+b")
+            app.open_view_key("quete")
             self.assertIsInstance(app.screen, CommandForm)
             await pilot.pause()
             self.assertEqual(app.focused.id, "argument")
@@ -279,19 +267,17 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
             await pilot.press("escape")
             self.assertNotIsInstance(app.screen, CommandForm)
 
-            app.handle_input("cache statut")
-            await self.until(pilot, lambda: not app.page.loading)
-            app.poll_cache()
-            await self.until(pilot, lambda: self.cache_status_reads == 2 and
+            app.handle_input("cache statut")                           # a running job is re-read until it ends
+            await self.until(pilot, lambda: self.cache_status_reads >= 2 and not app.page.loading and
                              app.page.replies[0].lines[0] == "Construction terminée")
 
             app.handle_input("vente")
-            await self.until(pilot, lambda: not app.page.loading)
+            await self.until(pilot, lambda: not app.page.loading and app.page.argv == ("vente",))
             (self.bridge / "ready").unlink()
             app.update_connection()
             app.handle_input("vente")
-            self.assertTrue(app.page.cached_at)
-            self.assertIn("Copie de session", str(app.find("notice").render()))
+            self.assertTrue(app.page.cached)
+            self.assertIn("copie de session", str(app.find("meta").render()))
             self.assertEqual(len([msg for msg in self.sent if msg["mode"] == "vente"]), 1)
 
 

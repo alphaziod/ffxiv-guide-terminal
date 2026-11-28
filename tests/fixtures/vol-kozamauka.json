@@ -1,0 +1,156 @@
+{
+  "ok": true,
+  "lines": [
+    "Kozama\u0027uka \u2014 vol \u00E0 d\u00E9bloquer",
+    "Qu\u00EAtes bleues restantes dans la zone : 9.",
+    "Restants : 10/10 vents du terrain \u00B7 5/5 qu\u00EAtes de vol (dont 4 bleues).",
+    "  - Vent du terrain n\u00B01 [#2818419] \u2014 Kozama\u0027uka (X 27.5 \u00B7 Y 7.7) \u00B7 TP Ok\u0027hanu (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B02 [#2818420] \u2014 Kozama\u0027uka (X 9.5 \u00B7 Y 17.9) \u00B7 TP La Fourn\u00E9e (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B03 [#2818421] \u2014 Kozama\u0027uka (X 15.6 \u00B7 Y 34.3) \u00B7 TP La Fourn\u00E9e (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B04 [#2818422] \u2014 Kozama\u0027uka (X 22.5 \u00B7 Y 27.2) \u00B7 TP Maints-Feux (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B05 [#2818423] \u2014 Kozama\u0027uka (X 8.7 \u00B7 Y 11.7) \u00B7 TP Ok\u0027hanu (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B06 [#2818424] \u2014 Kozama\u0027uka (X 39.8 \u00B7 Y 13.4) \u00B7 TP Embarcad\u00E8re de Poga (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B07 [#2818425] \u2014 Kozama\u0027uka (X 31.8 \u00B7 Y 14.5) \u00B7 TP Embarcad\u00E8re de Poga (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B08 [#2818426] \u2014 Kozama\u0027uka (X 6.4 \u00B7 Y 23.9) \u00B7 TP La Fourn\u00E9e (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B09 [#2818427] \u2014 Kozama\u0027uka (X 24.1 \u00B7 Y 31.9) \u00B7 TP Maints-Feux (\u00E0 harmoniser).",
+    "  - Vent du terrain n\u00B010 [#2818428] \u2014 Kozama\u0027uka (X 31.2 \u00B7 Y 38.1) \u00B7 TP Maints-Feux (\u00E0 harmoniser).",
+    "  - \u00C9pop\u00E9e : Le sauvetage de Wuk Lamat [#70424] \u00B7 bloqu\u00E9e.",
+    "    D\u00E9part : Koana \u2014 Kozama\u0027uka (X 31.9 \u00B7 Y 25.5).",
+    "    - qu\u00EAte pr\u00E9requise : L\u0027amour vache marine [#70423].",
+    "    - niveau du job actuel 50, niveau 92 requis.",
+    "  - Qu\u00EAte bleue de vol : \uE0BE Une offrande \u00E0 Kixaihih [#70600] \u00B7 bloqu\u00E9e.",
+    "    D\u00E9part : A\u0027anuhanu \u2014 Kozama\u0027uka (X 20.1 \u00B7 Y 11.7).",
+    "    - qu\u00EAte pr\u00E9requise : Nos amis les Hanu Hanu [#70406].",
+    "    - niveau du job actuel 50, niveau 90 requis.",
+    "    - \u00C0 v\u00E9rifier : cette qu\u00EAte a des conditions suppl\u00E9mentaires dont la validation est \u00E0 confirmer.",
+    "  - Qu\u00EAte bleue de vol : \uE0BE Le rite de passage des vents [#70617] \u00B7 bloqu\u00E9e.",
+    "    D\u00E9part : Lanuhanu \u2014 Kozama\u0027uka (X 16.5 \u00B7 Y 10.4).",
+    "    - qu\u00EAte pr\u00E9requise : Nos amis les Hanu Hanu [#70406].",
+    "    - niveau du job actuel 50, niveau 90 requis.",
+    "    - \u00C0 v\u00E9rifier : cette qu\u00EAte a des conditions suppl\u00E9mentaires dont la validation est \u00E0 confirmer.",
+    "  - Qu\u00EAte bleue de vol : \uE0BE Escorte dans d\u0027immenses vestiges [#70610] \u00B7 bloqu\u00E9e.",
+    "    D\u00E9part : Vendavoq \u2014 Kozama\u0027uka (X 11.6 \u00B7 Y 26.9).",
+    "    - qu\u00EAte pr\u00E9requise : Projets de paix [#70420].",
+    "    - niveau du job actuel 50, niveau 90 requis.",
+    "    - \u00C0 v\u00E9rifier : cette qu\u00EAte a des conditions suppl\u00E9mentaires dont la validation est \u00E0 confirmer.",
+    "  - Qu\u00EAte bleue de vol : \uE0BE Une main-du-pot sur le d\u00E9part [#70621] \u00B7 bloqu\u00E9e.",
+    "    D\u00E9part : Movamuq \u2014 Kozama\u0027uka (X 11.1 \u00B7 Y 27.9).",
+    "    - qu\u00EAte pr\u00E9requise : Projets de paix [#70420].",
+    "    - niveau du job actuel 50, niveau 90 requis.",
+    "    - \u00C0 v\u00E9rifier : cette qu\u00EAte a des conditions suppl\u00E9mentaires dont la validation est \u00E0 confirmer.",
+    "Sur la carte du jeu : carte vents \u0022Kozama\u0027uka\u0022"
+  ],
+  "data": {
+    "zone": "Kozama\u0027uka",
+    "territoire": 1188,
+    "extension": "Dawntrail",
+    "volDebloque": false,
+    "vents": [
+      {
+        "nom": "Vent du terrain n\u00B01",
+        "obtenu": false,
+        "x": 27.5,
+        "y": 7.7,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B02",
+        "obtenu": false,
+        "x": 9.5,
+        "y": 17.9,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B03",
+        "obtenu": false,
+        "x": 15.6,
+        "y": 34.3,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B04",
+        "obtenu": false,
+        "x": 22.5,
+        "y": 27.2,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B05",
+        "obtenu": false,
+        "x": 8.7,
+        "y": 11.7,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B06",
+        "obtenu": false,
+        "x": 39.8,
+        "y": 13.4,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B07",
+        "obtenu": false,
+        "x": 31.8,
+        "y": 14.5,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B08",
+        "obtenu": false,
+        "x": 6.4,
+        "y": 23.9,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B09",
+        "obtenu": false,
+        "x": 24.1,
+        "y": 31.9,
+        "quete": null
+      },
+      {
+        "nom": "Vent du terrain n\u00B010",
+        "obtenu": false,
+        "x": 31.2,
+        "y": 38.1,
+        "quete": null
+      },
+      {
+        "nom": "Le sauvetage de Wuk Lamat",
+        "obtenu": false,
+        "x": 31.9,
+        "y": 25.5,
+        "quete": 70424
+      },
+      {
+        "nom": "\uE0BE Une offrande \u00E0 Kixaihih",
+        "obtenu": false,
+        "x": 20.1,
+        "y": 11.7,
+        "quete": 70600
+      },
+      {
+        "nom": "\uE0BE Le rite de passage des vents",
+        "obtenu": false,
+        "x": 16.5,
+        "y": 10.4,
+        "quete": 70617
+      },
+      {
+        "nom": "\uE0BE Escorte dans d\u0027immenses vestiges",
+        "obtenu": false,
+        "x": 11.6,
+        "y": 26.9,
+        "quete": 70610
+      },
+      {
+        "nom": "\uE0BE Une main-du-pot sur le d\u00E9part",
+        "obtenu": false,
+        "x": 11.1,
+        "y": 27.9,
+        "quete": 70621
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "lines": [
+    "La maison de mes rêves à Lavandière [#66748] — accessible",
+    "  Niveau requis : 10 · Toutes les classes.",
+    "  Départ : Margeria — Forêt centrale (X 21.7 · Y 21.9) · carte quete 66748",
+    "  Objets demandés au cours de la quête : Minerai de cuivre [#5106] · possédé 0"
+  ],
+  "data": {
+    "id": 66748,
+    "nom": "La maison de mes rêves à Lavandière",
+    "etat": "accessible",
+    "niveau": 10,
+    "extension": "A Realm Reborn",
+    "depart": {
+      "pnj": "Margeria",
+      "zone": "Forêt centrale",
+      "x": 21.7,
+      "y": 21.9,
+      "etherite": "Ranch de Brancharquée"
+    },
+    "prerequis": [
+      {
+        "id": 65575,
+        "nom": "Bienvenue à Gridania",
+        "etat": "terminée"
+      }
+    ],
+    "alternatives": [],
+    "objets": [
+      {
+        "id": 5106,
+        "nom": "Minerai de cuivre",
+        "quantite": 3,
+        "possede": 0
+      }
+    ],
+    "objectifs": [],
+    "blocages": [],
+    "aVerifier": [],
+    "recompenses": [],
+    "suite": []
+  }
+}

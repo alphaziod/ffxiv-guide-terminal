@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "lines": [
+    "La maison de mes r\u00EAves \u00E0 Lavandi\u00E8re [#66748] \u2014 accessible",
+    "  Niveau requis : 10 \u00B7 Toutes les classes.",
+    "  D\u00E9part : Margeria \u2014 For\u00EAt centrale (X 21.7 \u00B7 Y 21.9) \u00B7 carte quete 66748"
+  ],
+  "data": {
+    "id": 66748,
+    "nom": "La maison de mes r\u00EAves \u00E0 Lavandi\u00E8re",
+    "etat": "accessible",
+    "niveau": 10,
+    "extension": "A Realm Reborn",
+    "depart": {
+      "pnj": "Margeria",
+      "zone": "For\u00EAt centrale",
+      "x": 21.7,
+      "y": 21.9,
+      "etherite": "Ranch de Brancharqu\u00E9e"
+    },
+    "prerequis": [],
+    "alternatives": [],
+    "objets": [],
+    "objectifs": [],
+    "blocages": [],
+    "aVerifier": [],
+    "recompenses": [],
+    "suite": []
+  }
+}
