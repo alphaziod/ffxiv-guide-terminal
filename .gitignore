@@ -4,3 +4,10 @@ __pycache__/
 .claude-test/
 resultats-tests/
 *.user
+.prive
+bin/
+obj/
+__pycache__/
+*.egg-info/
+dist/
+build/

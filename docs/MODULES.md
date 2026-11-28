@@ -69,7 +69,7 @@ requests with `Expect.Run(catalog, character, "xxx", "query", options)` (see `Te
 
 ```bash
 dalamud_dir="$HOME/.xlcore/dalamud/Hooks/15.0.4.1"
-sqpack="/mnt/ssd-1tb/SteamLibrary/steamapps/common/FINAL FANTASY XIV Online/game/sqpack"
+sqpack="/chemin/vers/FINAL FANTASY XIV Online/game/sqpack"
 (cd Plugin && dotnet build -c Release -p:DalamudPath="$dalamud_dir")
 dotnet run --project tests/offline -c Release -p:DalamudPath="$dalamud_dir" -- "$sqpack"
 python3 -m unittest discover -s tests

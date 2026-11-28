@@ -1,0 +1,91 @@
+name: Release
+
+# Push a tag such as v1.0.0 to build and publish a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/check_privacy.py
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Dalamud reference assemblies
+        run: |
+          curl -sSfL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
+          unzip -q dalamud.zip -d "$HOME/dalamud"
+      - name: Versions match the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}.0"
+          grep -q "\"AssemblyVersion\": \"$version\"" Plugin/GuideFFXIVTerminal.json
+          grep -q "\"AssemblyVersion\": \"$version\"" repo.json
+      - run: dotnet build Plugin/GuideFFXIVTerminal.csproj -c Release -p:DalamudPath="$HOME/dalamud"
+      - name: Plugin archive (the format Dalamud installs)
+        run: |
+          mkdir -p dist
+          cd Plugin/bin/Release/net10.0-windows
+          zip -q "$GITHUB_WORKSPACE/dist/GuideFFXIVTerminal.zip" GuideFFXIVTerminal.dll GuideFFXIVTerminal.json
+      - uses: actions/upload-artifact@v4
+        with: { name: plugin, path: dist/ }
+
+  terminal:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64, exe: ".exe" }
+          - { os: ubuntu-22.04, name: linux-x64, exe: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Standalone executables (no Python needed)
+        shell: bash
+        run: |
+          python -m pip install ./terminal pyinstaller
+          cd terminal
+          pyinstaller --onefile --name ffxiv-guide entry_cli.py
+          pyinstaller --onefile --name ff14 --collect-all textual --collect-all rich entry_tui.py
+          dist/ffxiv-guide${{ matrix.exe }} --help > /dev/null
+      - name: Portable archive
+        shell: bash
+        run: |
+          mkdir -p out
+          cp terminal/dist/ffxiv-guide${{ matrix.exe }} terminal/dist/ff14${{ matrix.exe }} README.md out/
+          cd out
+          if [ "${{ matrix.exe }}" = ".exe" ]; then 7z a -bd "../ffxiv-guide-${{ matrix.name }}.zip" . > /dev/null
+          else tar -czf "../ffxiv-guide-${{ matrix.name }}.tar.gz" .; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terminal-${{ matrix.name }}
+          path: ffxiv-guide-${{ matrix.name }}.*
+
+  python-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install build && python -m build terminal --outdir dist
+      - uses: actions/upload-artifact@v4
+        with: { name: python, path: dist/ }
+
+  publish:
+    needs: [plugin, terminal, python-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - name: Checksums
+        run: cd artifacts && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true

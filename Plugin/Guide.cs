@@ -66,7 +66,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         return new GuideReply(true, lines);
     }
 
-    /// <summary>"Sagittarius (Chaos, Europe)": world, its data center and the data center's region.</summary>
+    /// <summary>"Cerberus (Chaos, Europe)": world, its data center and the data center's region.</summary>
     private string WorldLabel(uint worldId)
     {
         if (data.Sheet<World>().GetRowOrDefault(worldId) is not { } world)

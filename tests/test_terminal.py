@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -7,6 +8,10 @@ import time
 import unittest
 
 CLI = Path(__file__).resolve().parents[1] / "ffxiv-guide"
+# Run through the current Python so the test also works on Windows (no shebang there).
+RUN = [sys.executable, str(CLI)]
+# On Windows the terminal sends no IANA zone: the plugin uses the machine's own zone.
+ZONE = None if os.name == "nt" else "Europe/Paris"
 
 
 class TerminalTest(unittest.TestCase):
@@ -60,7 +65,7 @@ class TerminalTest(unittest.TestCase):
 
     def test_map_requires_a_name_for_quests(self):
         with tempfile.TemporaryDirectory() as tmp:
-            result = subprocess.run([str(CLI), "carte", "quete"], env=os.environ | {"FFXIV_GUIDE_DIR": tmp},
+            result = subprocess.run([*RUN, "carte", "quete"], env=os.environ | {"FFXIV_GUIDE_DIR": tmp},
                                     capture_output=True, text=True, timeout=3)
             self.assertEqual(result.returncode, 2)
 
@@ -71,9 +76,9 @@ class TerminalTest(unittest.TestCase):
             (bridge / "replies").mkdir()
             (bridge / "ready").touch()
             env = os.environ | {"FFXIV_GUIDE_DIR": tmp, "TZ": "Europe/Paris"}
-            expected = expected | {"fuseau": "Europe/Paris"}
+            expected = expected | {"fuseau": ZONE}
             with subprocess.Popen(
-                [str(CLI), "--json", *arguments],
+                [*RUN, "--json", *arguments],
                 env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -106,7 +111,7 @@ class TerminalTest(unittest.TestCase):
     def test_reports_missing_plugin(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = subprocess.run(
-                [str(CLI), "journal"],
+                [*RUN, "journal"],
                 env=os.environ | {"FFXIV_GUIDE_DIR": tmp},
                 capture_output=True,
                 text=True,

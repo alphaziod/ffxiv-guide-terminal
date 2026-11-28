@@ -71,7 +71,7 @@ internal static class EconomieModuleTests
         uint Id(string name) => worlds.First(world => world.Name.ExtractText() == name).RowId;
         MarketDataCenter[] centers =
         [
-            new("Chaos", "Europe", new[] { "Cerberus", "Louisoix", "Moogle", "Omega", "Phantom", "Ragnarok", "Sagittarius", "Spriggan" }.Select(Id).ToArray()),
+            new("Chaos", "Europe", new[] { "Cerberus", "Louisoix", "Moogle", "Omega", "Phantom", "Ragnarok", "Spriggan" }.Select(Id).ToArray()),
             new("Light", "Europe", new[] { "Alpha", "Lich", "Odin", "Phoenix", "Raiden", "Shiva", "Twintania", "Zodiark" }.Select(Id).ToArray()),
             new("Elemental", "Japan", [Id("Aegis")]),
         ];
@@ -81,7 +81,7 @@ internal static class EconomieModuleTests
 
         // ── worlds: same data center (visit) and region (travel), from the sheets ─────────────────────────
         Expect.That(scope.DcName == "Chaos" && scope.RegionName == "Europe", $"Cerberus : centre Chaos, région Europe ({scope.DcName}, {scope.RegionName})");
-        Expect.That(scope.DcWorlds.Count == 8 && scope.DcWorlds.Contains(homeId) && scope.RegionWorlds.Count >= 16 && scope.RegionWorlds.IsSupersetOf(scope.DcWorlds),
+        Expect.That(scope.DcWorlds.Count == 7 && scope.DcWorlds.Contains(homeId) && scope.RegionWorlds.Count >= 16 && scope.RegionWorlds.IsSupersetOf(scope.DcWorlds),
             $"les mondes accessibles viennent des tables ({scope.DcWorlds.Count} / {scope.RegionWorlds.Count})");
         var dcWorld = scope.DcWorlds.First(world => world != homeId);
         var farWorld = scope.RegionWorlds.First(world => !scope.DcWorlds.Contains(world));

@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No private data in the repository
+        run: python3 scripts/check_privacy.py
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Dalamud reference assemblies
+        run: |
+          curl -sSfL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
+          unzip -q dalamud.zip -d "$HOME/dalamud"
+      - name: Build the plugin
+        run: dotnet build Plugin/GuideFFXIVTerminal.csproj -c Release -p:DalamudPath="$HOME/dalamud"
+      - name: Tests without game files (quest graph)
+        # The full offline suite needs the game's sqpack files, which cannot be shipped: run it locally.
+        run: dotnet run --project tests/offline -c Release -p:DalamudPath="$HOME/dalamud"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin
+          path: |
+            Plugin/bin/Release/net10.0-windows/GuideFFXIVTerminal.dll
+            Plugin/bin/Release/net10.0-windows/GuideFFXIVTerminal.json
+
+  terminal:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the terminal package
+        run: python -m pip install ./terminal
+      - name: Terminal tests (requests, JSON, errors)
+        run: python -m unittest discover -s tests -v
+      - name: Commands answer without the game
+        shell: bash
+        run: |
+          ffxiv-guide --help > /dev/null
+          ffxiv-guide collection --help
+          set +e
+          FFXIV_GUIDE_DIR="$RUNNER_TEMP/aucun plugin é" ffxiv-guide --json journal; code=$?
+          set -e
+          test "$code" -eq 1   # clear error, no crash, path with a space and an accent
+          python -c "import guide_ffxiv.tui as t; assert t.plan_for('chasse').attempts == [['chasse']]"
+
+  shells-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh fish
+      - name: Installer (POSIX sh) and the commands in bash, zsh and fish
+        run: |
+          sh scripts/install.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          bash -c 'ffxiv-guide --help > /dev/null && echo bash ok'
+          zsh -c 'ffxiv-guide --help > /dev/null && echo zsh ok'
+          fish -c 'ffxiv-guide --help > /dev/null; and echo fish ok'
+          sh scripts/install.sh --uninstall
+          ! command -v ffxiv-guide
+
+  shells-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer in Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts/install.ps1
+          & "$env:LOCALAPPDATA\ffxiv-guide\bin\ffxiv-guide.cmd" --help | Out-Null
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: The command in CMD
+        shell: cmd
+        run: '"%LOCALAPPDATA%\ffxiv-guide\bin\ffxiv-guide.cmd" --help'
+      - name: The command in PowerShell 7, then uninstall
+        shell: pwsh
+        run: |
+          & "$env:LOCALAPPDATA\ffxiv-guide\bin\ffxiv-guide.cmd" collection --help
+          ./scripts/install.ps1 -Uninstall
+          if (Test-Path "$env:LOCALAPPDATA\ffxiv-guide\bin") { exit 1 }
