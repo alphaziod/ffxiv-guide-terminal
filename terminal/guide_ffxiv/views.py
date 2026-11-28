@@ -504,7 +504,8 @@ def item_fiche(reply, page_argv) -> Presentation:
              f"niveau d’objet {data['niveauObjet']}" if data.get("niveauObjet") else "",
              f"niveau {data['niveauRequis']}" if data.get("niveauRequis") else "", str(data.get("jobs") or "")]
     body.append("\n" + " · ".join(part for part in facts if part), style="#8d86a3")
-    owned = data.get("inventaire")
+    # possedeTotal = bags + armoury + worn (+ currency container); "inventaire" alone is the bags.
+    owned = data["possedeTotal"] if data.get("possedeTotal") is not None else data.get("inventaire")
     body.append("\n\nTu possèdes : ", style="bold")
     body.append(f"{owned}" if owned is not None else "non lu", style="#8fe3a9" if owned else "")
     if data.get("repartition"):

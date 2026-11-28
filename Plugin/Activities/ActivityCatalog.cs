@@ -124,8 +124,12 @@ internal static class ActivityCatalog
         if (currencies is not null)
             return currencies;
         var paid = EconomyGuide.Exchanges(data).ByCurrency.Select(group => group.Key).ToHashSet();
+        // Tomestones: their shops name them by slot (1, 2, 3…), not by item id, so "paid" misses the current ones
+        // (the capped tomestone was absent from `monnaie` and counted 0 in costs).
+        var tomestones = data.Sheet<TomestonesItem>().Where(row => row.Item.RowId > 0).Select(row => row.Item.RowId).ToHashSet();
         return currencies = data.Sheet<Item>()
-            .Where(item => !item.Name.IsEmpty && item.ItemUICategory.RowId is 63 or 100 && (item.RowId == 1 || paid.Contains(item.RowId)))
+            .Where(item => !item.Name.IsEmpty && item.ItemUICategory.RowId is 63 or 100
+                           && (item.RowId == 1 || paid.Contains(item.RowId) || tomestones.Contains(item.RowId)))
             .ToArray();
     }
 

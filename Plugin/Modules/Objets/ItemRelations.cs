@@ -38,7 +38,9 @@ internal sealed class ItemRelations(GameCatalog data, ICharacter character, IRea
     internal int? Owned(uint id)
     {
         if (IsWalletItem(id))
-            return character.Activities?.Currencies is { } wallet ? wallet.GetValueOrDefault(id) : null;
+            // Without the activity snapshot, the currency container (always read) gives the balance.
+            return character.Activities?.Currencies is { } wallet ? wallet.GetValueOrDefault(id)
+                : character.CurrencyContainerRead ? character.InventoryCount(id) : null;
         // Bags, plus the armoury chest and what is worn: shops take gear from there for upgrades (measured in game:
         // a worn ring showed "possédé 0" in its own upgrade cost).
         return character.InventoryCount(id) + character.Stacks.Where(stack => stack.ItemId == id && stack.Place == "arsenal").Sum(stack => stack.Quantity)
@@ -62,6 +64,7 @@ internal sealed class ItemRelations(GameCatalog data, ICharacter character, IRea
     internal IEnumerable<KeyValuePair<string, object?>> Facts(Item item)
     {
         var equipment = IsEquipment(item);
+        yield return new("possedeTotal", Owned(item.RowId));
         yield return new("rarete", item.Rarity > 0 ? (int)item.Rarity : null);
         yield return new("rareteLibelle", RarityLabel(item.Rarity));
         yield return new("categorie", item.ItemUICategory.RowId > 0 ? data.Sheet<ItemUICategory>().GetRowOrDefault(item.ItemUICategory.RowId)?.Name.ExtractText() : null);

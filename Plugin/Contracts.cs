@@ -73,6 +73,9 @@ internal interface ICharacter
     /// <summary>Items currently equipped (main hand first), for relic quests.</summary>
     IReadOnlyCollection<uint> EquippedItems => [];
 
+    /// <summary>True when the currency container (gil, tomestones, seals) was read with the bags.</summary>
+    bool CurrencyContainerRead => false;
+
     /// <summary>Level of every class and job, read once per request (empty when not read).</summary>
     IReadOnlyDictionary<uint, int> JobLevels => new Dictionary<uint, int>();
 

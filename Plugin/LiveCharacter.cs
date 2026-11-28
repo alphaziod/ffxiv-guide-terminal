@@ -21,6 +21,8 @@ internal sealed class LiveCharacter : ICharacter
     [
         GameInventoryType.Inventory1, GameInventoryType.Inventory2, GameInventoryType.Inventory3,
         GameInventoryType.Inventory4, GameInventoryType.Crystals, GameInventoryType.KeyItems,
+        // Gil, tomestones, seals: an exchange cost read without the activity snapshot showed 0 for 360 tomestones.
+        GameInventoryType.Currency,
     ];
 
     /// <summary>Everything that can be sold, with the French label shown to the player.</summary>
@@ -110,6 +112,13 @@ internal sealed class LiveCharacter : ICharacter
         }
         ReadInventory(inventory);
         Stacks = ReadSellableStacks(inventory);
+        // Worn gear is always read (a few slots): item fiches count it as owned.
+        var equipped = inventory.GetInventoryItems(GameInventoryType.EquippedItems);
+        if (!equipped.IsEmpty)
+            EquippedMainHandId = equipped[0].BaseItemId;
+        foreach (var slot in equipped)
+            if (slot.BaseItemId > 0)
+                equippedItems.Add(slot.BaseItemId);
         if (huntOrderStarts is not null)
             HuntBills = ReadHuntBills(huntOrderStarts);
         if (aetherytes is not null)
@@ -164,6 +173,7 @@ internal sealed class LiveCharacter : ICharacter
     public IReadOnlyDictionary<uint, int> JobLevels => jobLevels;
     public bool? ClassJobUnlocked(uint classJobId) => unlockedJobs.TryGetValue(classJobId, out var unlocked) ? unlocked : null;
     public IReadOnlyCollection<uint> EquippedItems => equippedItems;
+    public bool CurrencyContainerRead => true;
     public int JobLevel(ClassJob job) => jobLevels.TryGetValue(job.RowId, out var level) ? level : ReadLive(() => player.GetClassJobLevel(job));
     public bool? RecipeUnlocked(Recipe recipe) => ReadLive<bool?>(() => unlocks.IsRecipeUnlocked(recipe));
     public bool? SecretBookUnlocked(SecretRecipeBook book) => ReadLive<bool?>(() => unlocks.IsSecretRecipeBookUnlocked(book));
@@ -246,12 +256,6 @@ internal sealed class LiveCharacter : ICharacter
 
     private unsafe void ReadQuests(QuestManager* quests, IGameInventory inventory, uint[] questIds)
     {
-        var equipped = inventory.GetInventoryItems(GameInventoryType.EquippedItems);
-        if (!equipped.IsEmpty)
-            EquippedMainHandId = equipped[0].BaseItemId;
-        foreach (var slot in equipped)
-            if (slot.BaseItemId > 0)
-                equippedItems.Add(slot.BaseItemId);
 
         var tribal = quests->BeastReputation;
         for (var index = 0; index < tribal.Length; index++)

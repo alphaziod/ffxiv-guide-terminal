@@ -637,7 +637,11 @@ sealed class TestCharacter : ICharacter
     public IReadOnlySet<uint> CompletedQuests { get; init; } = new HashSet<uint> { 66740, 70058, 66232 };
     public byte? Sequence(uint questId) => questId is 66747 or 66741 ? (byte)1 : null;
     public bool Completed(uint questId) => CompletedQuests.Contains(questId);
-    public int InventoryCount(uint itemId, bool hqOnly = false) => hqOnly ? 0 : itemId switch { 17836 => 1, 5352 => 2, 5280 => 1, _ => 0 };
+    public int InventoryCount(uint itemId, bool hqOnly = false) => hqOnly ? 0 : Currency.TryGetValue(itemId, out var held) ? held : itemId switch { 17836 => 1, 5352 => 2, 5280 => 1, _ => 0 };
+    /// <summary>Simulated currency container; when set, it counts as read.</summary>
+    public Dictionary<uint, int> Currency { get; init; } = [];
+    public bool CurrencyContainerRead => Currency.Count > 0;
+    public IReadOnlyCollection<uint> EquippedItems { get; init; } = [];
     public int JobLevel(ClassJob job) => Levels is null ? 72 : Levels.GetValueOrDefault(job.RowId);
     public bool? DutyUnlocked(ContentFinderCondition duty) => true;
     public bool? ItemUnlocked(Item item) => null;

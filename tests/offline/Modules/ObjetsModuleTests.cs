@@ -51,6 +51,23 @@ internal static class ObjetsModuleTests
             && tomestoneShop.GetProperty("x").ValueKind == JsonValueKind.Number && tomestoneShop.GetProperty("etherite").GetString() is { Length: > 0 }, "objet 40090 : mémoquartz 600, PNJ localisé");
         Expect.That(tomestoneShop.GetProperty("cout")[0].GetProperty("possede").ValueKind == JsonValueKind.Null && tomestoneShop.GetProperty("assez").ValueKind == JsonValueKind.Null
             && tomestoneShop.GetProperty("manque").GetArrayLength() == 0, "objet 40090 : portefeuille non lu → possede/assez null, jamais 0");
+
+        // Seen in game: a worn item showed "Tu possèdes : 0" and its own upgrade cost "tu en as 0", and 360 capped
+        // tomestones showed 0. Worn gear and the currency container are now counted.
+        var wearing = new TestCharacter { EquippedItems = [Weapon660], Currency = new Dictionary<uint, int> { [Poetics] = 700 } };
+        var wornReply = Expect.Show(Expect.Run(catalog, wearing, "objet", Weapon660.ToString()), "objet 40090 porté");
+        var wornData = Json(wornReply);
+        Expect.That(wornData.GetProperty("possedeTotal").GetInt32() == 1, "objet porté : possedeTotal = 1");
+        var paid = wornData.GetProperty("echanges").EnumerateArray().Single(exchange => exchange.GetProperty("cout").GetArrayLength() == 1
+            && exchange.GetProperty("cout")[0].GetProperty("id").GetUInt32() == Poetics && exchange.GetProperty("cout")[0].GetProperty("quantite").GetInt32() == 600);
+        Expect.That(paid.GetProperty("cout")[0].GetProperty("possede").GetInt32() == 700 && paid.GetProperty("assez").GetBoolean(),
+            "mémoquartz lus dans le conteneur de monnaie sans le relevé d’activités : 700, assez");
+        var ownUpgrade = wornData.GetProperty("ameliorations").EnumerateArray().First();
+        Expect.That(ownUpgrade.GetProperty("cout").EnumerateArray().Single(part => part.GetProperty("id").GetUInt32() == Weapon660).GetProperty("possede").GetInt32() == 1,
+            "objet porté : compté dans le coût de sa propre amélioration");
+        var capped = ActivityCatalog.LimitedTomestone(catalog);
+        Expect.That(capped == 0 || ActivityCatalog.CurrencyItems(catalog).Any(item => item.RowId == capped),
+            "le mémoquartz plafonné de la semaine est une monnaie (il manquait à `monnaie`)");
         // The old poetics weapon shop (type 4) costs poetics too, not gil.
         Expect.That(exchanges.Any(exchange => exchange.GetProperty("boutique").GetString()!.Contains("Mémoquartz allagois poétiques (armes") && exchange.GetProperty("cout")[0].GetProperty("id").GetUInt32() == Poetics
             && exchange.GetProperty("cout")[0].GetProperty("quantite").GetInt32() == 430), "objet 40090 : boutique d’armes à 430 mémoquartz poétiques (pas des gils)");
