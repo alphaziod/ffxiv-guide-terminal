@@ -76,6 +76,9 @@ class Entry:
     def state(self, now: datetime) -> str:
         """en cours | à venir | terminé | annoncé (no date in the text)."""
         start, end = self.start_at, self.end_at
+        if self.when == "at" and start and not end:
+            # One moment ("le 31 octobre à 16 h 15": a broadcast, a launch): over a few hours later, never "en cours" for weeks.
+            return "à venir" if start > now else "en cours" if now - start < timedelta(hours=3) else "terminé"
         if end and end <= now:
             return "terminé"
         if start and start > now:
@@ -488,3 +491,24 @@ def alerts(snapshot: Snapshot, now: datetime, seen_ids: set[str]) -> list[dict]:
             result.append({"id": f"lodestone:nouveau:{entry.id}", "kind": "lodestone", "title": "Annonce officielle",
                            "text": entry.title})
     return result
+
+
+def official_events(snapshot: Snapshot, now: datetime) -> tuple[list[str], list[dict]]:
+    """Official events (Lodestone, cached copy only: no download here) running now, for `evenements`.
+
+    The game only knows its own festivals; collaborations and campaigns are announced on the Lodestone.
+    """
+    # Same rule as `actualites` (start-only announcements count as running for two weeks).
+    current = {entry["id"] for entry in report(snapshot, now)[1].get("enCours", [])}
+    running = [entry for entry in dedupe(snapshot.entries) if entry.kind == "evenement" and entry.id in current]
+    if not snapshot.fetched:
+        return ["Annonces officielles : pas encore lues sur ce PC (`ffxiv-guide actualites` les télécharge)."], []
+    age = max(0, int(time.time() - snapshot.fetched))
+    fresh = f"Lodestone officiel, copie d’il y a {age // 3600} h {age % 3600 // 60:02d} min" if age >= 3600 else \
+        f"Lodestone officiel, copie d’il y a {max(1, age // 60)} min"
+    if not running:
+        return [f"Annonces officielles en cours : aucune ({fresh})."], []
+    lines = [f"Annonces officielles en cours ({fresh}) :"]
+    lines += [f"  - {entry.title} — {describe(entry, now)}" for entry in running]
+    return lines, [{"id": entry.id, "titre": entry.title, "quand": describe(entry, now), "lien": entry.url,
+                    "fin": entry.end, "dates": entry.dates, "source": "Lodestone"} for entry in running]

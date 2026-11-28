@@ -32,9 +32,20 @@ internal static class SpecialContentModuleTests
         reply = Expect.Run(catalog, festive, "evenements");
         text = Expect.Text(reply);
         Expect.That(reply.Ok && text.Contains("actifs : 1") && text.Contains(festivalQuest.Name.ExtractText()), "un événement actif liste ses quêtes : " + text);
-        reply = Expect.Run(catalog, new TestCharacter { ModuleData = new SpecialSnapshot(0, null, []) }, "evenements");
-        Expect.That(reply.Lines[0].StartsWith("Aucune fête saisonnière active"), "sans événement actif, la réponse le dit");
+        reply = Expect.Run(catalog, new TestCharacter { Key = "fest000000000000", ModuleData = new SpecialSnapshot(0, null, []) }, "evenements");
+        Expect.That(reply.Lines[0].StartsWith("Aucune fête saisonnière active"), "sans événement actif (ni lecture récente), la réponse le dit");
         // A festival is active but no quest is tied to it (collaborations): said plainly, with its id for diagnosis.
+        // Seen in game: festivals readable at the Gold Saucer, none in an instanced area: the last reading is kept 48 h.
+        var festivalId = (ushort)festivalQuest.Festival.RowId;
+        var fan = new TestCharacter { Key = "fest000000000001", ModuleData = new SpecialSnapshot(0, null, [(festivalId, 1)]) };
+        var seen = Expect.Run(catalog, fan, "evenements", now: new DateTimeOffset(2026, 11, 28, 16, 0, 0, TimeSpan.Zero));
+        var later = Expect.Run(catalog, new TestCharacter { Key = "fest000000000001", ModuleData = new SpecialSnapshot(0, null, []) }, "evenements",
+            now: new DateTimeOffset(2026, 11, 28, 18, 0, 0, TimeSpan.Zero));
+        Expect.That(seen.Lines[0].StartsWith("Événements saisonniers actifs") && later.Lines[0].StartsWith("Événements saisonniers actifs")
+            && later.Lines[1].Contains("dernière lecture") && later.Lines[1].Contains("en cache"), "fête vue ailleurs : reprise du cache avec sa date : " + Expect.Text(later));
+        var tooLate = Expect.Run(catalog, new TestCharacter { Key = "fest000000000001", ModuleData = new SpecialSnapshot(0, null, []) }, "evenements",
+            now: new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero));
+        Expect.That(tooLate.Lines[0].StartsWith("Aucune fête"), "après 48 h, le cache n’est plus utilisé");
         reply = Expect.Run(catalog, new TestCharacter { ModuleData = new SpecialSnapshot(0, null, [((ushort)999, 1)]) }, "evenements");
         Expect.That(reply.Lines[0].Contains("1 fête(s) active(s)") && reply.Lines[0].Contains("999"), "une fête active sans quête est signalée : " + Expect.Text(reply));
 

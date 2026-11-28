@@ -25,7 +25,7 @@ internal sealed partial class CollectionModule : IGuideModule
         var catalog = CollectionCatalog.For(context.Data);
         var snapshot = context.SnapshotAs<CollectionSnapshot>();
         var query = request.Query.Trim();
-        var listMissing = request.Flag("manquants") || request.Flag("sans-chance") || request.Flag("facile");
+        var listMissing = request.Flag("manquants") || request.Flag("sans-chance") || request.Flag("facile") || request.Flag("solo") || request.Flag("obtenus");
 
         if (query.Length == 0)
             return Summary(catalog, snapshot, listMissing);
@@ -95,6 +95,8 @@ internal sealed partial class CollectionModule : IGuideModule
     {
         var noLuck = request.Flag("sans-chance");
         var easy = request.Flag("facile");
+        var solo = request.Flag("solo");
+        var obtained = request.Flag("obtenus");
         var owned = snapshot is not null && snapshot.Unlocked.TryGetValue(kind.Key, out var set) ? set : null;
         var entries = kind.Entries.Where(entry => text.Length == 0 || Matches(context.Data, entry, text)).ToArray();
         var done = owned is null ? (int?)null : entries.Count(entry => owned.Contains(entry.Id));
@@ -109,23 +111,34 @@ internal sealed partial class CollectionModule : IGuideModule
 
         if (owned is null && (listMissing || text.Length > 0))
             lines.Add("Impossible de dire ce qui manque sans cette lecture ; voici les sources de chacun (calculé).");
-        var wanted = owned is null ? entries : entries.Where(entry => !owned.Contains(entry.Id)).ToArray();
+        if (obtained && owned is null)
+            return GuideReply.Error($"{kind.Label} : la liste des éléments obtenus n’a pas été lue dans le jeu.");
+        var wanted = owned is null ? entries : entries.Where(entry => owned.Contains(entry.Id) == obtained).ToArray();
         var availability = new QuestAvailability(context.Data, context.Character);
         var origins = OriginIndex.For(context.Data);
         var locator = new Locator(context.Data);
         var cache = new Dictionary<uint, IReadOnlyList<Origin>>();
         var rows = wanted.Select(entry => new Row(entry, owned?.Contains(entry.Id), EntryOrigins(context, kind, entry, origins, locator, availability, cache))).ToList();
 
-        if (owned is not null && wanted.Length > 0)
+        if (owned is not null && wanted.Length > 0 && !obtained)
         {
             var split = rows.GroupBy(row => row.Best).OrderBy(group => group.Key)
                 .Select(group => $"{group.Count()} {Origin.Label(group.Key)}");
             lines.Add($"Manquants : {wanted.Length} — {string.Join(" · ", split)} (calculé).");
         }
 
-        var filtered = rows.Where(row => (!noLuck || row.Best is Ease.Buy or Ease.Reward) && (!easy || row.Origins.Any(origin => origin.Easy))).ToList();
-        if (noLuck || easy)
-            lines.Add($"Filtre {(noLuck ? "sans chance (achat et récompenses garanties)" : "")}{(noLuck && easy ? " + " : "")}{(easy ? "facile (achat direct ou quête accessible)" : "")} : {filtered.Count} sur {rows.Count}.");
+        var filtered = rows.Where(row => (!noLuck || row.Best is Ease.Buy or Ease.Reward) && (!easy || row.Origins.Any(origin => origin.Easy))
+                                         && (!solo || row.Origins.Any(origin => origin.Solo == true))).ToList();
+        var filters = new[]
+        {
+            noLuck ? "sans chance (achat et récompenses garanties)" : null,
+            easy ? "facile (achat direct ou quête accessible)" : null,
+            solo ? "solo (achat en gils, quête, tableau des ventes, pêche, récolte ; échanges de monnaie et hauts faits exclus car leur monnaie peut demander un groupe)" : null,
+        }.OfType<string>().ToArray();
+        if (obtained)
+            lines.Add($"Obtenus : {wanted.Length} (détecté).");
+        if (filters.Length > 0)
+            lines.Add($"Filtre {string.Join(" + ", filters)} : {filtered.Count} sur {rows.Count}.");
 
         if (listMissing || text.Length > 0)
         {
@@ -138,12 +151,13 @@ internal sealed partial class CollectionModule : IGuideModule
                     items.AddRange(Format(context, kind, row, detailed));
             }
             if (filtered.Count == 0)
-                lines.Add(owned is not null && wanted.Length == 0 ? "Rien ne manque : collection complète." : "Aucun élément ne correspond à ces filtres.");
+                lines.Add(obtained && wanted.Length == 0 ? "Aucun élément obtenu dans cette collection."
+                    : owned is not null && wanted.Length == 0 ? "Rien ne manque : collection complète." : "Aucun élément ne correspond à ces filtres.");
             else
                 CollectionsText.AddCapped(lines, items, MaxListed, $"`collection {kind.Key} {(text.Length > 0 ? text + " " : "")}--manquants` avec un filtre plus précis, ou `--json`");
         }
         else if (wanted.Length > 0)
-            lines.Add($"Pour la liste : `collection {kind.Key} --manquants` (options : --sans-chance, --facile).");
+            lines.Add($"Pour la liste : `collection {kind.Key} --manquants` (options : --sans-chance, --facile, --solo ; `--obtenus` pour ce que tu as).");
         else if (owned is not null)
             lines.Add("Rien ne manque : collection complète.");
 
@@ -159,6 +173,8 @@ internal sealed partial class CollectionModule : IGuideModule
                     id = row.Entry.Id, nom = row.Entry.Name, difficulte = Origin.Label(row.Best), facile = row.Origins.Any(origin => origin.Easy),
                     objets = row.Entry.Items.Select(CollectionCatalog.For(context.Data).ItemName).ToArray(),
                     sources = row.Origins.Select(origin => origin.Text).ToArray(),
+                    solo = row.Origins.Any(origin => origin.Solo == true),
+                    obtenu = row.Owned,
                 }).ToArray(),
             },
         };
@@ -180,7 +196,7 @@ internal sealed partial class CollectionModule : IGuideModule
                 var access = availability.Check(row);
                 var done = context.Character.Completed(quest);
                 var easy = !done && access.Blockers.Length == 0 && access.Unknowns.Length == 0;
-                list.Add(new Origin(Ease.Reward, easy, $"récompense de {locator.Quest(quest)}{(done ? " (déjà faite)" : easy ? " (accessible)" : "")}"));
+                list.Add(new Origin(Ease.Reward, easy, $"récompense de {locator.Quest(quest)}{(done ? " (déjà faite)" : easy ? " (accessible)" : "")}", Solo: true));
             }
         list.AddRange(ExtraOrigins(context, kind, entry));
         if (list.Count == 0)

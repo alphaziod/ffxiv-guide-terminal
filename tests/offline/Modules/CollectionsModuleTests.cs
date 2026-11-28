@@ -65,6 +65,14 @@ internal static class CollectionsModuleTests
             && !safe.Lines.Any(line => line.Contains("dépend de la chance (")), "--sans-chance : aucun butin aléatoire : " + Expect.Text(safe));
         var easy = Json(Expect.Run(catalog, character, "collection", "montures", Opt("facile")), "manquants");
         Expect.That(easy.Count > 0 && easy.All(row => row.Easy), "--facile : achat direct ou quête accessible seulement");
+        var solo = Expect.Run(catalog, character, "collection", "montures", Opt("solo"));
+        var soloData = Json(solo, "manquants");
+        Expect.That(soloData.Count > 0 && soloData.Count < missingData.Count && solo.Lines.Any(line => line.Contains("Filtre solo")),
+            $"--solo : un sous-ensemble des manquants ({soloData.Count}/{missingData.Count}), filtre expliqué");
+        var obtained = Expect.Run(catalog, character, "collection", "montures", Opt("obtenus"));
+        Expect.That(Json(obtained, "manquants").Count == 100 && obtained.Lines.Any(line => line.StartsWith("Obtenus : 100")),
+            "--obtenus : les 100 montures possédées : " + string.Join(" | ", obtained.Lines.Take(3)));
+        Expect.That(!Expect.Run(catalog, new TestCharacter(), "collection", "montures", Opt("obtenus")).Ok, "--obtenus sans lecture : erreur claire");
 
         // Search by name across every collection.
         var search = Expect.Run(catalog, character, "collection", "sifflet chocobo");

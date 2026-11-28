@@ -186,3 +186,15 @@ sources: [{ type, texte }] }`.
 `{ images: { images, secondes, fpsMoyen, fps1PourCentBas, imageMaxMs, imageMoyenneMs } | null, fenetreSecondes,
 commandes: [{ mode, filDuJeuMs, pauseMaxMs, totalMs }], memoire: { processusMo, tasNetMo } }`. `pauseMaxMs` est la plus longue
 occupation d'un seul coup du fil du jeu ; `processusMo` couvre tout le jeu (Dalamud et tous les plugins compris).
+
+## `evenements` — ajout 2.0
+
+`data` est inchangé (fêtes du jeu et leurs quêtes). Le terminal ajoute à la réponse une clé `officiels` :
+`[{ id, titre, quand, lien, fin, dates, source: "Lodestone" }]`, les événements officiels en cours lus dans la copie locale
+du Lodestone (aucun téléchargement par `evenements` ; `actualites` met la copie à jour). Quand le jeu n'expose pas ses fêtes
+dans la zone actuelle, la dernière lecture (48 h au plus) est reprise et sa date est donnée.
+
+## `collection` — filtres 2.0
+
+`--solo` (sources faisables seul : achat en gils, quête, tableau des ventes, pêche, récolte) et `--obtenus` (ce qui est déjà
+obtenu). Chaque élément de `manquants` gagne `solo` et `obtenu`.

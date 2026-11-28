@@ -238,6 +238,8 @@ def exchange(message, as_json, mode):
         if warning:
             print(f"⚠ {warning}", file=sys.stderr)
         data = send(message, mode)
+        if mode == "evenements" and data.get("ok"):
+            data = with_official_events(data)
         if as_json:
             print(json.dumps(data, ensure_ascii=False, indent=2))
         else:
@@ -253,6 +255,21 @@ def exchange(message, as_json, mode):
         # Output cut by "head" or a pager: nothing to report.
         sys.stderr = open(os.devnull, "w")
         return 0
+
+
+def with_official_events(data: dict) -> dict:
+    """`evenements`: the game's festivals, then the official announcements (collaborations are not festivals)."""
+    from datetime import datetime, timezone
+    try:
+        from . import lodestone
+    except ImportError:
+        import lodestone
+    try:
+        lines, events = lodestone.official_events(lodestone.Lodestone().snapshot, datetime.now(timezone.utc))
+    except (OSError, ValueError):
+        return data
+    # `data` keeps its format (the game's festivals); the announcements go in their own key.
+    return {**data, "lines": [*data.get("lines", []), *lines], "officiels": events}
 
 
 def home_world():

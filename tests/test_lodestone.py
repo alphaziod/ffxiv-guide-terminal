@@ -71,6 +71,32 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(light.center, "Light", "le centre de données vient de la page officielle")
 
 
+class OfficialEventsTest(unittest.TestCase):
+    """`evenements` adds the running official events (collaborations are not game festivals)."""
+
+    def entry(self, ident, title, when, start=None, end=None):
+        return lodestone.Entry(ident, "evenement", title, "https://example.invalid/" + ident, "", "", start, end, "", "topics", when)
+
+    def test_running_events_only_and_one_moment_ends(self):
+        now = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+        snapshot = lodestone.Snapshot("fr", fetched=now.timestamp() - 600, entries=[
+            self.entry("a", "Événement collaboratif", "range", "2026-11-18T08:00:00+00:00", "2026-12-09T14:59:00+00:00"),
+            self.entry("b", "Diffusion du festival", "at", "2026-11-25T15:00:00+00:00"),
+            self.entry("c", "Événement à venir", "range", "2026-12-15T08:00:00+00:00", "2026-12-20T08:00:00+00:00"),
+        ])
+        with patch.object(lodestone.time, "time", return_value=now.timestamp()):
+            lines, events = lodestone.official_events(snapshot, now)
+        self.assertEqual([event["titre"] for event in events], ["Événement collaboratif"])
+        self.assertIn("copie d’il y a 10 min", lines[0])
+        self.assertEqual(snapshot.entries[1].state(now), "terminé", "un moment passé de 3 jours n’est plus « en cours »")
+        self.assertEqual(snapshot.entries[1].state(datetime(2026, 11, 25, 16, 0, tzinfo=timezone.utc)), "en cours")
+
+    def test_never_downloaded_says_so(self):
+        lines, events = lodestone.official_events(lodestone.Snapshot("fr"), datetime(2026, 11, 28, tzinfo=timezone.utc))
+        self.assertEqual(events, [])
+        self.assertIn("pas encore lues", lines[0])
+
+
 class FollowAndAlertTest(unittest.TestCase):
     def test_follow_reminders_and_new_announcements(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(lodestone.paths, "data_dir", lambda: Path(folder)):
