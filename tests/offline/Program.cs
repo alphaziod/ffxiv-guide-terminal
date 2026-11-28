@@ -374,6 +374,10 @@ var eliteMap = new RecordingMap();
 var elite = new GuideFFXIVTerminal.Guide(catalog, eliteHunter, null, eliteMap).Run(new(1, "carte", "", Cible: "chasse"));
 Check(elite.Ok && eliteMap.Pins.Count >= 3 && eliteMap.Pins.All(pin => pin.Icon == MapIcons.EliteHunt),
     "une cible d’élite affiche plusieurs points d’apparition possibles : " + string.Join(" | ", elite.Lines));
+var huntMap = new RecordingMap();
+var huntWithMap = new GuideFFXIVTerminal.Guide(catalog, eliteHunter, null, huntMap).Run(new(1, "chasse", ""));
+Check(huntWithMap.Ok && huntMap.Pins.Count >= 3 && huntWithMap.Lines.Any(line => line.StartsWith("Carte du jeu ouverte")),
+    "chasse ouvre aussi la carte du jeu sur les cibles : " + string.Join(" | ", huntWithMap.Lines));
 var troll = new GuideFFXIVTerminal.Guide(catalog, trader, new FixedMarket(new() { [(5106u, false)] = new(5106, false, 20_000_000, null, null, 0, null, null, 0, null) }))
     .Run(new(1, "vente", "", Minimum: 2000));
 Check(troll.Lines.Any(line => line.StartsWith("À mettre en vente (0)")) && troll.Lines.Any(line => line.StartsWith("Prix douteux")),

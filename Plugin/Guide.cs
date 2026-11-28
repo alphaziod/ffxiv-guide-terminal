@@ -37,7 +37,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "objectif" => Objective(request.Query),
             "vente" => new TradeGuide(data, character, market).Sell(request.Minimum ?? 2000),
             "transfo" => new TradeGuide(data, character, market).Transform(request.Query),
-            "chasse" => new HuntGuide(data, character).Run(),
+            "chasse" => HuntWithMap(),
             "perso" => Profile(),
             "carte" => new MapGuide(data, character, map).Run(request.Cible ?? "", request.Query),
             "quotidien" or "hebdo" or "farm" or "endgame" or "reset" or "priorites" or "activite" or "contenus" => Activities(request).Run(request),
@@ -46,6 +46,20 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "economie" => Economy(request, market).Economy(request.Objectif),
             _ => GuideReply.Error("Commande inconnue.")
         };
+    }
+
+    /// <summary>`chasse`: lists the targets and also opens the game map on them, like `carte chasse`.</summary>
+    private GuideReply HuntWithMap()
+    {
+        var reply = new HuntGuide(data, character).Run();
+        if (!reply.Ok || character.HuntBills.Count == 0 || map is null)
+            return reply;
+        var shown = new MapGuide(data, character, map).Run("chasse", "");
+        var lines = reply.Lines.Where(line => !line.StartsWith("Pour afficher les cibles restantes", StringComparison.Ordinal)).ToList();
+        lines.Add(shown.Ok
+            ? "Carte du jeu ouverte sur les cibles restantes (`carte efface` pour retirer les marqueurs)."
+            : $"Carte du jeu non ouverte : {shown.Lines.FirstOrDefault() ?? "raison inconnue"}");
+        return new GuideReply(true, lines);
     }
 
     private ActivityGuide Activities(GuideRequest request) =>
