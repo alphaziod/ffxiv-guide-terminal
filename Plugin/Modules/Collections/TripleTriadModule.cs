@@ -95,7 +95,7 @@ internal sealed partial class TripleTriadModule : IGuideModule
     private static IEnumerable<string> DescribeOpponent(ModuleContext context, TripleTriadIndex index, Locator locator, QuestAvailability availability,
         TriadOpponent opponent, IReadOnlySet<uint>? owned, Lumina.Excel.ExcelSheet<TripleTriadCard> cards)
     {
-        yield return $"{opponent.Name} — {index.Where(locator, opponent)}";
+        yield return index.Where(locator, opponent);
         yield return $"  Mise : {opponent.Fee} MGP · règles : {(opponent.Rules.Length == 0 ? "non répertoriées" : string.Join(", ", opponent.Rules))}{(opponent.Regional ? " (règles régionales en plus)" : "")}.";
         if (opponent.Quests.Length > 0)
         {
