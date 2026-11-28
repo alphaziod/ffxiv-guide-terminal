@@ -240,6 +240,8 @@ def exchange(message, as_json, mode):
         data = send(message, mode)
         if mode == "evenements" and data.get("ok"):
             data = with_official_events(data)
+        if mode == "farmgils" and data.get("ok"):
+            data = with_farm_tracking(data, message)
         if as_json:
             print(json.dumps(data, ensure_ascii=False, indent=2))
         else:
@@ -255,6 +257,25 @@ def exchange(message, as_json, mode):
         # Output cut by "head" or a pager: nothing to report.
         sys.stderr = open(os.devnull, "w")
         return 0
+
+
+def with_farm_tracking(data: dict, message: dict) -> dict:
+    """`farmgils`: what the current farm session has brought so far, when one runs (key `suivi`, data unchanged)."""
+    try:
+        from . import farmsuivi
+    except ImportError:
+        import farmsuivi
+    if farmsuivi.load() is None:
+        return {**data, "suivi": None}
+    try:
+        reply = send({"version": 1, "mode": "gils", "query": "", "fuseau": message.get("fuseau") or local_zone()}, "gils")
+    except (OSError, ValueError, TimeoutError):
+        return data
+    balance = (reply.get("data") or {}).get("gils") if isinstance(reply.get("data"), dict) else None
+    if not isinstance(balance, int):
+        return data
+    info = farmsuivi.record(balance)
+    return {**data, "lines": [*farmsuivi.text(info), *data.get("lines", [])], "suivi": info} if info else data
 
 
 def with_official_events(data: dict) -> dict:
@@ -288,6 +309,29 @@ def home_world():
 
 def local_command(mode, as_json, argv=()):
     """`version`, `diagnostic` and `actualites`: answered here, even when the plugin is missing."""
+    if mode == "gainfarm":
+        try:
+            from . import farmsuivi
+        except ImportError:
+            import farmsuivi
+        words = [word for word in argv if word not in ("--json", "gainfarm")]
+        action = (words[0] if words else "").casefold()
+        if action in ("demarre", "démarre", "start"):
+            reply = send({"version": 1, "mode": "gils", "query": "", "fuseau": local_zone()}, "gils")
+            balance = (reply.get("data") or {}).get("gils") if isinstance(reply.get("data"), dict) else None
+            if not isinstance(balance, int):
+                ok, lines = False, ["Solde de gils non lu : lance le jeu et connecte ton personnage."]
+            else:
+                farmsuivi.start(balance)
+                ok, lines = True, [f"Suivi du farm démarré à {balance:,} gils.".replace(",", " ")]
+        elif action in ("arrete", "arrête", "stop"):
+            farmsuivi.save(None)
+            ok, lines = True, ["Suivi du farm arrêté."]
+        else:
+            state = farmsuivi.load()
+            ok, lines = True, ["Suivi du farm : " + ("en cours." if state else "arrêté.") + " (`gainfarm demarre` / `gainfarm arrete`)"]
+        print(json.dumps({"ok": ok, "lines": lines}, ensure_ascii=False) if as_json else "\n".join(lines))
+        return 0 if ok else 1
     if mode == "liste":
         try:
             from . import wishlist

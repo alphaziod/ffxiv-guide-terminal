@@ -7,6 +7,7 @@ guide_ffxiv/cockpit_data.py
 guide_ffxiv/cockpit_widgets.py
 guide_ffxiv/commands.py
 guide_ffxiv/diagnostic.py
+guide_ffxiv/farmsuivi.py
 guide_ffxiv/lodestone.py
 guide_ffxiv/paths.py
 guide_ffxiv/search.py

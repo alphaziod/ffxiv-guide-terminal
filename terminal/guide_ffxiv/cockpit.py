@@ -356,6 +356,7 @@ class Cockpit(App):
         Binding("f5", "refresh", "Actualiser"),
         Binding("f2", "drawer", "Fiche", show=False),
         Binding("ctrl+d", "favorite", "Favori", show=False, priority=True),
+        Binding("ctrl+y", "copy_page", "Copier la page", show=False, priority=True),
         Binding("ctrl+f", "filter", "Filtrer", show=False, priority=True),
         Binding("ctrl+s", "sort", "Trier", show=False, priority=True),
         Binding("ctrl+b", "rail", "Menu", show=False, priority=True),
@@ -429,7 +430,11 @@ class Cockpit(App):
                     yield Static("", id="title")
                     yield Static("", id="meta")
                     yield Button("☆", id="pin", tooltip="Favori · Ctrl+D")
+                    yield Button("⧉ Copier", id="copy-page", tooltip="Copier la commande et toutes les données de la page · Ctrl+Y")
                     yield Button("Texte", id="raw", tooltip="Réponse brute du guide")
+                with Horizontal(id="page-buttons"):
+                    for index in range(3):
+                        yield Button("", id=f"pbtn-{index}", classes="page-button")
                 with ContentSwitcher(id="content", initial="dashboard"):
                     with VerticalScroll(id="dashboard"):
                         with Grid(id="cards"):
@@ -440,9 +445,6 @@ class Cockpit(App):
                             yield OptionList(id="favorites")
                     with Vertical(id="tablepane"):
                         yield Static("", id="summary")
-                        with Horizontal(id="page-buttons"):
-                            for index in range(3):
-                                yield Button("", id=f"pbtn-{index}", classes="page-button")
                         with Horizontal(id="tools"):
                             yield Select([], id="section", prompt="Section", allow_blank=True)
                             yield Input(placeholder="Filtrer · Ctrl+F", id="filter")
@@ -962,6 +964,9 @@ class Cockpit(App):
             self.show_markers_info()
         if page is self.page and self.alive:
             self.render_page()
+        if page.argv[:1] == ("farmgils",) and page is self.page and self.alive and page.replies \
+                and getattr(page.replies[0], "extra", {}).get("suivi"):
+            self.set_timer(30, lambda: self.page is page and not page.loading and self.load(page))
         if page.argv == ("nettoyage",) and page is self.page and self.alive:
             # After each manual sale the list must follow: re-read while the page stays open.
             self.set_timer(15, lambda: self.page is page and not page.loading and self.load(page))
@@ -1061,11 +1066,14 @@ class Cockpit(App):
         pin = self.find("pin", Button)
         pin.display = bool(page.argv and page.argv[0] in COMMANDS)
         pin.label = "★" if page.argv in self.favorites else "☆"
+        self.find("copy-page", Button).display = page.kind == "result" and bool(page.replies) and not page.loading
         raw = self.find("raw", Button)
         raw.display = page.kind == "result" and bool(page.replies) and not page.claude
         raw.label = "Vue" if page.raw else "Texte"
 
         switcher = self.find("content", ContentSwitcher)
+        if page.kind != "result" or (page.loading and not page.replies):
+            self.find("page-buttons", Horizontal).display = False
         if page.kind == "dashboard":
             switcher.current = "dashboard"
             self.paint_dashboard()
@@ -1083,6 +1091,7 @@ class Cockpit(App):
                                                   + (command_text(page.argv) if page.argv else page.text)))
         else:
             self.pres = self.presentation_for(page)
+            self.paint_buttons()
             if self.pres.kind == "table":
                 switcher.current = "tablepane"
                 self.paint_table()
@@ -1162,7 +1171,6 @@ class Cockpit(App):
     def paint_table(self):
         page = self.page
         pres = self.pres
-        self.paint_buttons()
         tables = {table.key: table for table in pres.tables}
         if page.section not in tables:
             page.section = pres.default if pres.default in tables else (pres.tables[0].key if pres.tables else "")
@@ -1377,7 +1385,7 @@ class Cockpit(App):
         self.notify((reply.lines[0] if reply.lines else "Note enregistrée.") if reply.ok
                     else "Échec : " + (reply.lines[0] if reply.lines else "pas de réponse"),
                     severity="information" if reply.ok else "error", timeout=5)
-        if reply.ok and self.page.kind == "result" and self.page.argv and (self.page.argv[0] in CHECKLIST_MODES or self.page.argv[:1] in (("liste",), ("nettoyage",))):
+        if reply.ok and self.page.kind == "result" and self.page.argv and (self.page.argv[0] in CHECKLIST_MODES or self.page.argv[:1] in (("liste",), ("nettoyage",), ("farmgils",))):
             self.load(self.page)
 
     # ----------------------------------------------------------------- fiches and text
@@ -1777,9 +1785,33 @@ class Cockpit(App):
             self.render_page()
         elif button.id == "save-settings":
             self.save_settings()
+        elif button.id == "copy-page":
+            self.action_copy_page()
         elif button.id and button.id.startswith("pbtn-") and button.id in getattr(self, "page_buttons", {}):
             argv, kind = self.page_buttons[button.id]
             self.perform(argv, kind)
+
+    def page_text(self, page: Page | None = None) -> str:
+        """What « ⧉ Copier » puts in the clipboard: the command(s) then every line the guide returned (ChatGPT prompts as is)."""
+        page = page or self.page
+        parts = []
+        for reply in page.replies:
+            prompt = reply.extra.get("prompt") if isinstance(getattr(reply, "extra", None), dict) else None
+            if prompt:
+                parts.append(prompt)
+                continue
+            command = " ".join(reply.argv) if reply.argv else reply.command or (" ".join(page.argv) if page.argv else "")
+            header = f"$ ffxiv-guide {command}" if command else f"Question : {page.text}"
+            parts.append("\n".join([header, *[str(line) for line in reply.lines]]))
+        return "\n\n".join(parts).strip()
+
+    def action_copy_page(self):
+        text = self.page_text() if self.page.kind == "result" else ""
+        if not text:
+            self.notify("Rien à copier sur cette page.", timeout=3)
+            return
+        self.copy_to_clipboard(text)
+        self.notify(f"Copié : commande et {text.count(chr(10)) + 1} ligne(s), prêt à coller.", timeout=4)
 
     def action_favorite(self):
         page = self.page

@@ -994,6 +994,17 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
         if mode in FICHE_MODES:
             return Presentation("fiche", links=fiche_links(reply, page_argv))
     presentation = generic(replies)
+    if mode == "farmgils":
+        # Farm session: what it has brought so far, and one ON/OFF switch to start or stop it.
+        tracking = getattr(reply, "extra", {}).get("suivi")
+        presentation.buttons = [(f"Suivi des gains : {'ON' if tracking else 'OFF'}", ("gainfarm", "arrete" if tracking else "demarre"), "note")]
+        if tracking:
+            head = Text(f"Depuis le début du suivi : {tracking['gain']:+,} gils".replace(",", " "), style="bold #8fe3a9" if tracking["gain"] >= 0 else "bold #ff8f8f")
+            head.append(f" · ≈ {tracking['parHeure']:,} gils/h".replace(",", " ") if tracking.get("parHeure") is not None else " · rythme dans une minute",
+                        style="bold")
+            head.append(f" · {int(tracking['minutes'])} min · mis à jour toutes les 30 s (variation nette : tes achats comptent aussi)\n", style="#8d86a3")
+            head.append_text(presentation.summary)
+            presentation.summary = head
     if presentation.kind == "text" and len(replies) == 1:
         presentation.links = fiche_links(reply, page_argv)
         presentation.kind = "fiche" if presentation.links else "text"

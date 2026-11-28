@@ -167,6 +167,8 @@ COMMANDS = {command.name: command for command in (
     module("perf", "Paramètres", "Maintenance", "Performances en jeu",
            "Mesure FPS, temps pris au fil du jeu par chaque commande et mémoire (perf --debut, puis perf)", "",
            options=(Option("debut", "Démarrer la mesure"),)),
+    Command("gainfarm", "Économie", "Gagner des gils", "Suivi du farm",
+            "Suit les gils gagnés pendant un farm (demarre, arrete) ; affiché sur la page Farm de gils", "local", "ACTION"),
     Command("liste", "Économie", "Vendre", "Objets recherchés",
             "Ta liste d’objets recherchés (ajoute, retire, vide), avec la quantité voulue", "local", "ACTION"),
     Command("diagnostic", "Paramètres", "Maintenance", "Diagnostic", "Vérifie le plugin et la disponibilité des sources", "local"),

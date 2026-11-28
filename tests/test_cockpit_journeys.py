@@ -1,6 +1,8 @@
 """Player journeys through the ff14 cockpit, driven like a real session (keyboard and mouse),
 on real reply shapes captured from the game data (tests/fixtures)."""
 
+import tempfile
+from pathlib import Path
 import sys
 import unittest
 from pathlib import Path
@@ -497,6 +499,39 @@ class PastedCommandTest(unittest.TestCase):
             plan = tui.plan_for(text)
             self.assertEqual(plan.attempts, [["carte", "quete", "65968"]], text)
             self.assertIsNone(plan.question, text)
+
+
+class CopyPageJourney(Journey):
+    async def test_every_result_page_copies_its_command_and_data(self):
+        app = Cockpit()
+        copied = []
+        app.copy_to_clipboard = copied.append
+        async with app.run_test(size=(150, 44)) as pilot:
+            app.open_command(("objet", "5106"))
+            await self.loaded(pilot, app, ("objet", "5106"))
+            self.assertTrue(app.query_one("#copy-page").display)
+            await pilot.click("#copy-page")
+            await self.wait(pilot, lambda: copied, "la page est copiée")
+            self.assertTrue(copied[0].startswith("$ ffxiv-guide objet 5106\n"), copied[0][:60])
+            self.assertIn(app.page.replies[0].lines[0], copied[0])
+            await pilot.press("ctrl+y")
+            await self.wait(pilot, lambda: len(copied) == 2, "Ctrl+Y copie aussi")
+
+
+class FarmTrackingTest(unittest.TestCase):
+    def test_session_gain_rate_and_net_change(self):
+        from unittest.mock import patch as mock_patch
+        from guide_ffxiv import farmsuivi, paths as guide_paths
+        with tempfile.TemporaryDirectory() as folder, mock_patch.object(guide_paths, "data_dir", lambda: Path(folder)):
+            self.assertIsNone(farmsuivi.load())
+            farmsuivi.start(1_000_000, now=1000)
+            info = farmsuivi.record(1_030_000, now=1000 + 30 * 60)
+            self.assertEqual(info["gain"], 30_000)
+            self.assertEqual(info["parHeure"], 60_000)
+            self.assertIn("+30 000 gils", farmsuivi.text(info)[0])
+            self.assertIn("variation nette", farmsuivi.text(info)[0])
+            farmsuivi.save(None)
+            self.assertIsNone(farmsuivi.record(2_000_000))
 
 
 class QuestFicheJourney(Journey):
