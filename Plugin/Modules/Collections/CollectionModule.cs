@@ -66,7 +66,7 @@ internal sealed partial class CollectionModule : IGuideModule
         foreach (var (kind, owned) in rows)
             lines.Add(owned is { } count
                 ? $"  {kind.Label} : {CollectionsText.Count(count)}/{CollectionsText.Count(kind.Entries.Count)} ({CollectionsText.Percent(count, kind.Entries.Count)}) — {CollectionsText.Count(kind.Entries.Count - count)} manquant{(kind.Entries.Count - count > 1 ? "s" : "")}"
-                : $"  {kind.Label} : non lu ({CollectionsText.Count(kind.Entries.Count)} obtenables, calculé)");
+                : $"  {kind.Label} : non lu ({CollectionsText.Count(kind.Entries.Count)} obtenables, calculé){HowToRead(kind.Key)}");
         var excluded = rows.Where(row => row.Kind.Excluded > 0).Select(row => $"{row.Kind.Label.ToLowerInvariant()} {row.Kind.Excluded} ({row.Kind.ExclusionReason})").ToArray();
         lines.Add("Les totaux ne comptent que les éléments obtenables (calculé)" + (excluded.Length == 0 ? "." : $" ; exclus : {string.Join(" ; ", excluded)}."));
         lines.Add("Détail : `collection montures`, `collection montures --manquants [--sans-chance] [--facile]`.");
@@ -86,6 +86,13 @@ internal sealed partial class CollectionModule : IGuideModule
         };
     }
 
+    /// <summary>What makes the game send an unread list (the title list only arrives once its window was opened).</summary>
+    private static string HowToRead(string key) => key switch
+    {
+        "titres" => " — ouvre une fois la liste des titres en jeu (fenêtre du personnage → Titre), puis relance",
+        _ => "",
+    };
+
     private static int? OwnedCount(CollectionKind kind, CollectionSnapshot? snapshot) =>
         snapshot is not null && snapshot.Unlocked.TryGetValue(kind.Key, out var set) ? kind.Entries.Count(entry => set.Contains(entry.Id)) : null;
 
@@ -104,7 +111,7 @@ internal sealed partial class CollectionModule : IGuideModule
         {
             done is { } count
                 ? $"{kind.Label} — {CollectionsText.Count(count)}/{CollectionsText.Count(entries.Length)} ({CollectionsText.Percent(count, entries.Length)}), détecté{(text.Length > 0 ? $" parmi « {text} »" : "")}."
-                : $"{kind.Label} — non lu : le jeu n’a pas donné la liste des éléments débloqués ({CollectionsText.Count(entries.Length)} obtenables, calculé).",
+                : $"{kind.Label} — non lu : le jeu n’a pas donné la liste des éléments débloqués ({CollectionsText.Count(entries.Length)} obtenables, calculé){HowToRead(kind.Key)}.",
         };
         if (kind.Excluded > 0 && text.Length == 0)
             lines.Add($"Total = éléments obtenables seulement ; {kind.Excluded} exclus ({kind.ExclusionReason}).");
