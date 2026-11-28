@@ -93,4 +93,13 @@ internal interface ICharacter
 
     /// <summary>Anonymous key of the character (hash of the content id) for local files, or "" when unknown.</summary>
     string CharacterKey => "";
+
+    /// <summary>World the character is on right now (differs from the home world while travelling), 0 when unknown.</summary>
+    uint CurrentWorldId => 0;
+
+    /// <summary>Language of the game client (French, English, German, Japanese…), or "" when unknown.</summary>
+    string ClientLanguage => "";
+
+    /// <summary>Version of the game files (ffxivgame.ver), or "" when unknown.</summary>
+    string GameVersion => "";
 }

@@ -31,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
         // Sheet data of the activity tracker, prepared once on the first activity command.
         var activityInputs = new Lazy<ActivityInputs>(() => PrepareActivities(catalog));
         var stop = stopping.Token;
+        var gameVersion = data.GameData.Repositories.TryGetValue("ffxiv", out var repository) ? repository.Version ?? "" : "";
         bridge = new TerminalBridge(Path.Combine(configDirectory, "terminal"));
 
         // A dedicated low-priority thread: the guide never competes with the game for CPU time.
@@ -92,7 +93,8 @@ public sealed class Plugin : IDalamudPlugin
                     needsTeleports ? aetherytes : null,
                     needsFlight ? catalog.Flights : null,
                     huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null,
-                    module is null ? null : key => module.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request));
+                    module is null ? null : key => module.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
+                    gameVersion);
             }).WaitAsync(stop).GetAwaiter().GetResult();
 
             return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);

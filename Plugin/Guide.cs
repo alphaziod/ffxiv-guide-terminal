@@ -66,6 +66,17 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         return new GuideReply(true, lines);
     }
 
+    /// <summary>"Sagittarius (Chaos, Europe)": world, its data center and the data center's region.</summary>
+    private string WorldLabel(uint worldId)
+    {
+        if (data.Sheet<World>().GetRowOrDefault(worldId) is not { } world)
+            return "inconnu";
+        var center = data.Sheet<WorldDCGroupType>().GetRowOrDefault(world.DataCenter.RowId);
+        var region = center?.Region.RowId switch { 1 => "Japon", 2 => "Amérique du Nord", 3 => "Europe", 4 => "Océanie", _ => null };
+        var details = string.Join(", ", new[] { center?.Name.ExtractText(), region }.Where(text => !string.IsNullOrEmpty(text)));
+        return details.Length > 0 ? $"{world.Name.ExtractText()} ({details})" : world.Name.ExtractText();
+    }
+
     private ActivityGuide Activities(GuideRequest request) =>
         new(data, character, activityLog ?? new MemoryActivityLog(), clock?.Invoke() ?? DateTimeOffset.UtcNow, ResetClock.Zone(request.Fuseau));
 
@@ -76,13 +87,17 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
     private GuideReply Profile()
     {
         var jobs = data.Sheet<ClassJob>();
-        var lines = new List<string>
-        {
+        List<string> lines =
+        [
             $"Job actuel : {jobs.GetRowOrDefault(character.CurrentJobId)?.Name.ExtractText()} niveau {character.CurrentJobLevel} · zone : {data.Zone(character.TerritoryId)}.",
-            $"Monde d’origine : {data.Sheet<World>().GetRowOrDefault(character.HomeWorldId)?.Name.ExtractText() ?? "inconnu"}.",
+            $"Monde d’origine : {WorldLabel(character.HomeWorldId)}.",
+            .. character.CurrentWorldId != 0 && character.CurrentWorldId != character.HomeWorldId
+                ? new[] { $"Monde actuel : {WorldLabel(character.CurrentWorldId)} (voyage en cours)." } : [],
+            .. character.ClientLanguage.Length > 0 || character.GameVersion.Length > 0
+                ? new[] { $"Client du jeu : langue {character.ClientLanguage}{(character.GameVersion.Length > 0 ? $" · version {character.GameVersion}" : "")}." } : [],
             $"Extension la plus récente possédée : {(character.MaxExpansion >= 0 ? data.Sheet<ExVersion>().GetRowOrDefault((uint)character.MaxExpansion)?.Name.ExtractText() : "inconnue")}.",
             $"Grande Compagnie : {(character.GrandCompanyId is { } gc ? gc == 0 ? "aucune" : $"{data.Sheet<GrandCompany>().GetRowOrDefault(gc)?.Name.ExtractText()} (grade {character.GrandCompanyRank(gc)})" : "inconnue")}.",
-        };
+        ];
         lines.AddRange(availability.DescribeStart());
         var levels = character.JobLevels.Where(entry => entry.Value > 0)
             .Select(entry => (Name: jobs.GetRowOrDefault(entry.Key)?.Name.ExtractText(), Level: entry.Value))
