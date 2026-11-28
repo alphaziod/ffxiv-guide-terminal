@@ -33,6 +33,7 @@ STATES = {
 DONE = Text("✓", style="#8fe3a9")
 TODO = Text("●", style="#f6c96b")
 CHECKLIST_MODES = {"quotidien", "hebdo", "priorites"}
+ANTI_SPOILER = False   # set by the cockpit (Réglages): hide unfinished main-scenario quest names
 FICHE_MODES = {"quete", "objet", "activite", "suivi", "perso", "diagnostic", "version", "objectif", "suite"}
 
 
@@ -463,7 +464,18 @@ def fiche_links(reply, page_argv) -> list[tuple[str, tuple[str, ...], str]]:
 
 
 def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Presentation:
-    if claude or not replies:
+    if claude and replies:
+        # AI answer: clearly marked as such; the guide commands it quotes become links to verified fiches.
+        try:
+            from .tui import commands_in
+        except ImportError:
+            from tui import commands_in
+        reply = replies[0]
+        summary = Text("Réponse IA (Claude) — non vérifiée par le guide. Les liens ci-dessous ouvrent les données lues par le guide.",
+                       style="bold #c7a6ff") if reply.ok else Text("Claude indisponible", style="bold #f6c96b")
+        links = [(f"Vérifier dans le guide : {' '.join(argv)}", argv, "open") for argv in commands_in("\n".join(reply.lines))] if reply.ok else []
+        return Presentation("fiche", summary, links=links)
+    if not replies:
         return Presentation("text")
     reply = replies[0]
     mode = mode_of(reply, page_argv)

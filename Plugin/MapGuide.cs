@@ -9,10 +9,11 @@ using Lumina.Excel.Sheets;
 namespace GuideFFXIVTerminal;
 
 /// <summary>A point to draw. <see cref="World"/> is the world position (X, Z); <see cref="Icon"/> a game map icon id.</summary>
-internal sealed record MapPin(uint TerritoryId, uint MapId, Vector2 World, string Label, int Radius = 0, uint Icon = MapIcons.Flag);
+internal sealed record MapPin(uint TerritoryId, uint MapId, Vector2 World, string Label, int Radius = 0, uint Icon = MapIcons.Flag, string? Nature = null);
 
 /// <summary>Structured point of the `Data` replies: name, zone and in-game map coordinates (null when unknown).</summary>
-internal sealed record MapPoint(string Nom, string? Zone, double? X, double? Y);
+/// <summary><see cref="Nature"/> is only set for hunt points: "possible" (spawn point) or "observé" (community sighting).</summary>
+internal sealed record MapPoint(string Nom, string? Zone, double? X, double? Y, string? Nature = null);
 
 /// <summary>`Data` of `carte`: what was sent to the game map, and the points of other maps that were not shown.</summary>
 internal sealed record MapData(string? Titre, int Places, MapPoint[] Points, MapPoint[] Ailleurs, bool Efface);
@@ -50,7 +51,7 @@ internal static class StructuredPoints
     {
         var cut = pin.Label.LastIndexOf(" — ", StringComparison.Ordinal);
         var (x, y) = At(data, pin.MapId, pin.World);
-        return new MapPoint(cut > 0 ? pin.Label[..cut] : pin.Label, data.Zone(pin.TerritoryId), x, y);
+        return new MapPoint(cut > 0 ? pin.Label[..cut] : pin.Label, data.Zone(pin.TerritoryId), x, y, pin.Nature);
     }
 
     internal static string? ExtensionOf(GameCatalog data, uint territoryId) =>

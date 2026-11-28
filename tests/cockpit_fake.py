@@ -117,6 +117,11 @@ class FakeGuide:
         if key[0] == "reset":
             return True, ["Prochaines remises à zéro"], [{"nom": "Remise à zéro quotidienne", "utc": soon, "local": soon, "fiabilite": "calculé"},
                                                           {"nom": "Remise à zéro hebdomadaire", "utc": week, "local": week, "fiabilite": "calculé"}]
+        if key[0] == "monnaies":
+            return True, ["Monnaies — 3 avec un solde"], [
+                {"objet": 1, "nom": "Gil", "quantite": 1919092, "plafond": 999999999},
+                {"objet": 28, "nom": "Mémoquartz allagois poétique", "quantite": 2000, "plafond": 2000},
+                {"objet": 25, "nom": "Sceau de compagnie gridanien", "quantite": 5719, "plafond": 50000}]
         if key[0] in {"alertes", "suivi"}:
             return True, ["Rien."], []
         if key[0] == "journal":

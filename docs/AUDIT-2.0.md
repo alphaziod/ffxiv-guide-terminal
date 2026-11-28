@@ -8,11 +8,11 @@ Légende : ✅ complète · 🟡 fonctionnelle mais sous-exploitée · 🔍 pré
 
 | Domaine | Commande(s) | État | Constat |
 | --- | --- | --- | --- |
-| Quêtes | `quete`, `suite`, `zone`, `journal` | 🟡 | Prérequis, alternatives, blocages, départ et objets demandés présents en JSON depuis le 28/11. Manquent : PNJ de destination, éthérite secondaire, quêtes suivantes (`suite` vide), contenus débloqués par la quête, récompenses (absentes du texte). |
+| Quêtes | `quete`, `suite`, `zone`, `journal` | 🟡 | Prérequis, alternatives, blocages, départ et objets demandés présents en JSON depuis le 28/11. PNJ de destination, éthérite secondaire, quêtes suivantes, contenus débloqués et récompenses ajoutés au JSON (29/11). |
 | Vol | `vol`, `carte vents` | ✅ | JSON par région et par zone ; vue par extension dans le cockpit. |
 | Exploration | `exploration` | 🟡 | Panoramas avec heures, émote, météo « estimée » (colonne non documentée). |
 | Activités | `quotidien`, `hebdo`, `priorites`, `reset`, `activite` | 🟡 | Checklist riche. Le snapshot lit aussi le **livre de Khloé (vignettes, secondes chances)**, les **mandats**, les **livraisons spéciales**, le **minuteur des cartes au trésor**, les **servants**, l'**escadron**, le statut **mentor** et le **niveau d'objet moyen** : jamais montrés à l'accueil. |
-| Chasse | `chasse`, `carte chasse` | 🟡 | Cibles, kills, points (B/A/S chargés mais seul B utilisé). Pas de récompenses des billets, ni de monnaies, ni de marchands. |
+| Chasse | `chasse`, `carte chasse` | 🟡 | Cibles, kills, points (B/A/S chargés mais seul B utilisé). Récompenses, monnaie, marchands et nature (possible/observé) des points ajoutés au JSON (29/11). |
 | Contenus | `contenus`, `endgame`, `farm`, `butin`, `objectif` | 🧩 | Listes par type ; pas de **fiche de mission** (taille de groupe, renforts PNJ, quête de déblocage, récompenses regroupées). Données disponibles : `ContentFinderCondition`, `ContentMemberType`, `DawnContent`, butin Allagan Tools. |
 | Objets | `objet`, `inventaire` | 🧩 | Sources et inventaires. Manquent : rareté, catégorie, niveau, **statistiques**, **matérias**, conditions (jobs, niveau), **utilisations** (recettes qui l'emploient), **coûts d'échange** et **améliorations** (SpecialShop). |
 | Équipement | — | ➕ | Équipement porté lu par le plugin (`EquippedItems`) mais aucune vue. |
