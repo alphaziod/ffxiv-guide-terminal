@@ -1066,7 +1066,7 @@ class Cockpit(App):
         pin = self.find("pin", Button)
         pin.display = bool(page.argv and page.argv[0] in COMMANDS)
         pin.label = "★" if page.argv in self.favorites else "☆"
-        self.find("copy-page", Button).display = page.kind == "result" and bool(page.replies) and not page.loading
+        self.find("copy-page", Button).display = page.kind == "dashboard" or (page.kind == "result" and bool(page.replies) and not page.loading)
         raw = self.find("raw", Button)
         raw.display = page.kind == "result" and bool(page.replies) and not page.claude
         raw.label = "Vue" if page.raw else "Texte"
@@ -1791,9 +1791,24 @@ class Cockpit(App):
             argv, kind = self.page_buttons[button.id]
             self.perform(argv, kind)
 
+    @staticmethod
+    def plain(value) -> str:
+        return (value.plain if isinstance(value, Text) else str(value if value is not None else "")).strip()
+
     def page_text(self, page: Page | None = None) -> str:
-        """What « ⧉ Copier » puts in the clipboard: the command(s) then every line the guide returned (ChatGPT prompts as is)."""
+        """What « ⧉ Copier » puts in the clipboard: everything important the page shows, as plain text.
+        Home: every card. Tables: the summary and every row of every table (not only the first lines).
+        Fiches: the composed fiche. ChatGPT prompts: the prompt as is. Each block starts with its command."""
         page = page or self.page
+        if page.kind == "dashboard":
+            blocks = []
+            for key in self.home_order():
+                card = self.main_screen.query_one(f"#card-{key}", Card)
+                title = next((title for card_key, title, _ in DASHBOARD if card_key == key), key)
+                body = self.plain(card.query_one(".card-body").render())
+                if body:
+                    blocks.append(f"## {title}\n{body}")
+            return "FFXIV — tableau de bord (Guide FFXIV Terminal)\n\n" + "\n\n".join(blocks)
         parts = []
         for reply in page.replies:
             prompt = reply.extra.get("prompt") if isinstance(getattr(reply, "extra", None), dict) else None
@@ -1801,17 +1816,35 @@ class Cockpit(App):
                 parts.append(prompt)
                 continue
             command = " ".join(reply.argv) if reply.argv else reply.command or (" ".join(page.argv) if page.argv else "")
-            header = f"$ ffxiv-guide {command}" if command else f"Question : {page.text}"
-            parts.append("\n".join([header, *[str(line) for line in reply.lines]]))
-        return "\n\n".join(parts).strip()
+            parts.append(f"$ ffxiv-guide {command}" if command else f"Question : {page.text}")
+        pres = self.pres if page is self.page and self.pres is not None else self.presentation_for(page)
+        if pres.kind == "table" and pres.tables:
+            summary = self.plain(pres.summary)
+            if summary:
+                parts.append(summary)
+            for table in pres.tables:
+                lines = [f"## {table.title}", " | ".join(table.columns)]
+                lines += [" | ".join(self.plain(cell) for cell in item.cells) for item in table.rows]
+                parts.append("\n".join(lines))
+        elif pres.body is not None:
+            # The composed fiche, then the guide's own text (some facts are only there: where the item is kept…).
+            parts.append(self.plain(pres.body))
+            for reply in page.replies:
+                if reply.lines:
+                    parts.append("— Texte du guide —\n" + "\n".join(str(line) for line in reply.lines))
+        else:
+            for reply in page.replies:
+                if not (isinstance(getattr(reply, "extra", None), dict) and reply.extra.get("prompt")):
+                    parts.append("\n".join(str(line) for line in reply.lines))
+        return "\n\n".join(part for part in parts if part).strip()
 
     def action_copy_page(self):
-        text = self.page_text() if self.page.kind == "result" else ""
+        text = self.page_text() if self.page.kind in ("result", "dashboard") else ""
         if not text:
             self.notify("Rien à copier sur cette page.", timeout=3)
             return
         self.copy_to_clipboard(text)
-        self.notify(f"Copié : commande et {text.count(chr(10)) + 1} ligne(s), prêt à coller.", timeout=4)
+        self.notify(f"Copié : {text.count(chr(10)) + 1} ligne(s) de la page, prêtes à coller.", timeout=4)
 
     def action_favorite(self):
         page = self.page

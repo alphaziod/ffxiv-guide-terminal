@@ -516,6 +516,20 @@ class CopyPageJourney(Journey):
             self.assertIn(app.page.replies[0].lines[0], copied[0])
             await pilot.press("ctrl+y")
             await self.wait(pilot, lambda: len(copied) == 2, "Ctrl+Y copie aussi")
+            # Tables: every row of every table, not only the guide's first lines.
+            app.open_command(("nettoyage",))
+            await self.loaded(pilot, app, ("nettoyage",))
+            await pilot.press("ctrl+y")
+            await self.wait(pilot, lambda: len(copied) == 3, "page tableau copiée")
+            for title in ("## À vendre au PNJ", "## À vérifier toi-même", "## Protégés", "Minerai de cuivre | blanc", "Teinture de test"):
+                self.assertIn(title.split(" | ")[0], copied[2])
+            # Home: every card (wallet, deadlines…).
+            app.open_space("accueil")
+            await self.wait(pilot, lambda: app.page.kind == "dashboard", "accueil")
+            await pilot.press("ctrl+y")
+            await self.wait(pilot, lambda: len(copied) == 4, "accueil copié")
+            self.assertIn("tableau de bord", copied[3])
+            self.assertIn("## ", copied[3])
 
 
 class FarmTrackingTest(unittest.TestCase):
