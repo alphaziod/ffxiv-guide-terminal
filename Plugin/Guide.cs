@@ -454,19 +454,23 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         var quests = data.Sources.QuestRewards[id].Take(10)
             .Where(quest => data.Sheet<Quest>().GetRowOrDefault(quest)?.Name.ExtractText() is { Length: > 0 })
             .Select(quest => new { id = quest, nom = data.Sheet<Quest>().GetRow(quest).Name.ExtractText() }).ToArray();
-        return new
+        var fiche = new Dictionary<string, object?>
         {
-            id,
-            nom = item.Name.ExtractText(),
-            inventaire = character.InventoryCount(id),
-            repartition = breakdown.Length == 0 ? null : string.Join(" ", breakdown),
-            sources,
-            vendeurs = vendors,
-            quetes = quests,
+            ["id"] = id,
+            ["nom"] = item.Name.ExtractText(),
+            ["inventaire"] = character.InventoryCount(id),
+            ["repartition"] = breakdown.Length == 0 ? null : string.Join(" ", breakdown),
+            ["sources"] = sources,
+            ["vendeurs"] = vendors,
+            ["quetes"] = quests,
         };
+        // Relations (rarity, stats, recipes, shop exchanges and upgrades): see Plugin/Modules/Objets.
+        foreach (var field in new ItemRelations(data, character).Facts(item))
+            fiche[field.Key] = field.Value;
+        return fiche;
     }
 
-    private static string SourceType(string text) => text switch
+    internal static string SourceType(string text) => text switch
     {
         _ when text.StartsWith("Échangeable", StringComparison.Ordinal) => "marché",
         _ when text.StartsWith("Vendeur", StringComparison.Ordinal) || text.StartsWith("Vendu en boutique", StringComparison.Ordinal) => "vendeur",

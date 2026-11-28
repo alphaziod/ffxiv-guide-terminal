@@ -17,19 +17,77 @@ internal sealed record Exchange(uint Currency, uint ItemId, int Cost, int Quanti
     internal bool Seasonal { get; init; }
 }
 
+/// <summary>
+/// One line of a shop with every cost and every item received (multi-item trades included), for the
+/// `objet`, `equipement` and `monnaie` relations. <see cref="ShopId"/> is the SpecialShop row, or the
+/// GCShop row (1441792 + company) for Grand Company seals.
+/// </summary>
+internal sealed record ShopTrade(uint ShopId, string Shop, IReadOnlyList<(uint Item, int Quantity)> Costs,
+    IReadOnlyList<(uint Item, int Quantity)> Gets, uint UnlockQuest, bool Seasonal);
+
 /// <summary>Every currency → item exchange of the game (special shops and Grand Company seals).</summary>
 internal sealed class ExchangeIndex
 {
     /// <summary>SpecialShop.UseCurrencyType for which small cost ids are tomestone categories.</summary>
     private const byte TomestoneCurrency = 16;
 
+    /// <summary>GCShop rows are 1441792 + company (1 = Maelstrom, 2 = Twin Adder, 3 = Immortal Flames).</summary>
+    internal const uint GrandCompanyShop = 1_441_792;
+
     internal ILookup<uint, Exchange> ByCurrency { get; }
+
+    /// <summary>All shop lines, whatever the number of costs and items (ByCurrency keeps only the simple ones).</summary>
+    internal IReadOnlyList<ShopTrade> Trades { get; }
+
+    /// <summary>Shop lines per item received.</summary>
+    internal ILookup<uint, ShopTrade> TradesByGet => tradesByGet ??= Trades.SelectMany(trade => trade.Gets.Select(get => (get.Item, trade))).ToLookup(pair => pair.Item, pair => pair.trade);
+
+    /// <summary>Shop lines per item paid.</summary>
+    internal ILookup<uint, ShopTrade> TradesByCost => tradesByCost ??= Trades.SelectMany(trade => trade.Costs.Select(cost => (cost.Item, trade))).ToLookup(pair => pair.Item, pair => pair.trade);
+
+    private ILookup<uint, ShopTrade>? tradesByGet, tradesByCost;
+
+    /// <summary>
+    /// Real items paid for a shop line, or null when one cost cannot be resolved (the line is then left out of
+    /// <see cref="Trades"/> rather than shown with a wrong price). A raw id of 10 or more is an item. Below 10:
+    /// type 16 shops use the current tomestone of that category; in type 2 shops 1 is gil; other small ids are a
+    /// tomestone slot of the era, read from the shop name when it is named after a tomestone (plural), else unknown.
+    /// </summary>
+    private static IReadOnlyList<(uint Item, int Quantity)>? ResolveCosts(SpecialShop shop, IEnumerable<(uint Raw, uint Quantity)> costs,
+        Dictionary<uint, uint> tomestoneByCategory, (uint Id, string Name)[] tomestoneNames)
+    {
+        var resolved = new List<(uint Item, int Quantity)>();
+        foreach (var (raw, quantity) in costs)
+        {
+            uint item;
+            if (raw >= 10)
+                item = raw;
+            else if (shop.UseCurrencyType == TomestoneCurrency)
+                item = tomestoneByCategory.GetValueOrDefault(raw);
+            else if (raw == 1 && shop.UseCurrencyType == 2)
+                item = 1;
+            else
+            {
+                var name = QuestGraph.Normalize(shop.Name.ExtractText());
+                var named = tomestoneNames.Where(entry => name.StartsWith(entry.Name + "s", StringComparison.Ordinal)).ToArray();
+                item = named.Length == 1 && raw <= 4 && shop.UseCurrencyType is 4 or 2 ? named[0].Id : 0;
+            }
+            if (item == 0)
+                return null;
+            resolved.Add((item, (int)quantity));
+        }
+        return resolved;
+    }
 
     internal ExchangeIndex(GameCatalog data)
     {
         var exchanges = new List<Exchange>();
+        var trades = new List<ShopTrade>();
         var tomestoneByCategory = data.Sheet<TomestonesItem>().Where(row => row.Item.RowId > 0 && row.Tomestones.RowId > 0)
             .GroupBy(row => row.Tomestones.RowId).ToDictionary(group => group.Key, group => group.First().Item.RowId);
+        // Tomestone items by normalised name, to read old shops named after their tomestone ("Mémoquartz allagois poétiques").
+        var tomestoneNames = data.Sheet<TomestonesItem>().Where(row => row.Item.RowId > 0).Select(row => row.Item.RowId).Distinct()
+            .Select(id => (Id: id, Name: QuestGraph.Normalize(data.Sheet<Item>().GetRowOrDefault(id)?.Name.ExtractText() ?? ""))).Where(entry => entry.Name.Length > 0).ToArray();
         foreach (var shop in data.Sheet<SpecialShop>())
         {
             var vendor = shop.Name.ExtractText();
@@ -37,6 +95,11 @@ internal sealed class ExchangeIndex
             {
                 var costs = entry.ItemCosts.Where(cost => cost.ItemCost.RowId > 0 && cost.CurrencyCost > 0).ToArray();
                 var gets = entry.ReceiveItems.Where(get => get.Item.RowId > 0 && get.ReceiveCount > 0).ToArray();
+                if (costs.Length > 0 && gets.Length > 0 && ResolveCosts(shop, costs.Select(cost => (cost.ItemCost.RowId, cost.CurrencyCost)), tomestoneByCategory, tomestoneNames) is { } resolved)
+                    trades.Add(new ShopTrade(shop.RowId, vendor, resolved,
+                        [.. gets.Select(get => (Item: get.Item.RowId, Quantity: (int)get.ReceiveCount))],
+                        entry.Quest.RowId >= 65_536 && data.Sheet<Quest>().GetRowOrDefault(entry.Quest.RowId) is { Name.IsEmpty: false } ? entry.Quest.RowId : 0,
+                        shop.RequiredFestivalPhase > 0));
                 // Only simple trades: one currency for one item.
                 if (costs.Length != 1 || gets.Length != 1)
                     continue;
@@ -56,9 +119,14 @@ internal sealed class ExchangeIndex
         foreach (var row in data.Subrows<GCScripShopItem>())
             if (row.Item.RowId > 0 && row.CostGCSeals > 0 && data.Sheet<GCScripShopCategory>().GetRowOrDefault(row.RowId) is { } category
                 && category.GrandCompany.RowId is >= 1 and <= 3)
+            {
                 exchanges.Add(new Exchange(19 + category.GrandCompany.RowId, row.Item.RowId, (int)row.CostGCSeals, 1,
                     $"intendant de compagnie (grade {row.RequiredGrandCompanyRank.RowId} requis)"));
+                trades.Add(new ShopTrade(GrandCompanyShop + category.GrandCompany.RowId, $"intendant de compagnie (grade {row.RequiredGrandCompanyRank.RowId} requis)",
+                    [(19 + category.GrandCompany.RowId, (int)row.CostGCSeals)], [(row.Item.RowId, 1)], 0, false));
+            }
         ByCurrency = exchanges.Distinct().ToLookup(exchange => exchange.Currency);
+        Trades = trades;
     }
 }
 
