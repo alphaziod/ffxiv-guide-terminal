@@ -8,7 +8,14 @@ using Lumina.Excel.Sheets;
 namespace GuideFFXIVTerminal;
 
 /// <summary>An exchange of a currency for an item at a vendor.</summary>
-internal sealed record Exchange(uint Currency, uint ItemId, int Cost, int Quantity, string Vendor);
+internal sealed record Exchange(uint Currency, uint ItemId, int Cost, int Quantity, string Vendor)
+{
+    /// <summary>Quest that opens this trade at the shop (0 = none given by the sheet).</summary>
+    internal uint UnlockQuest { get; init; }
+
+    /// <summary>True for a festival shop (seasonal event): not counted as an accessible vendor.</summary>
+    internal bool Seasonal { get; init; }
+}
 
 /// <summary>Every currency → item exchange of the game (special shops and Grand Company seals).</summary>
 internal sealed class ExchangeIndex
@@ -37,7 +44,12 @@ internal sealed class ExchangeIndex
                 if (shop.UseCurrencyType == TomestoneCurrency && cost < 10)
                     cost = tomestoneByCategory.GetValueOrDefault(cost);
                 if (cost > 0)
-                    exchanges.Add(new Exchange(cost, gets[0].Item.RowId, (int)costs[0].CurrencyCost, (int)gets[0].ReceiveCount, vendor));
+                    exchanges.Add(new Exchange(cost, gets[0].Item.RowId, (int)costs[0].CurrencyCost, (int)gets[0].ReceiveCount, vendor)
+                    {
+                        // Old quest rows (below 65 536) are not tracked by the guide: an unverifiable condition never blocks a shop.
+                        UnlockQuest = entry.Quest.RowId >= 65_536 && data.Sheet<Quest>().GetRowOrDefault(entry.Quest.RowId) is { Name.IsEmpty: false } ? entry.Quest.RowId : 0,
+                        Seasonal = shop.RequiredFestivalPhase > 0,
+                    });
             }
         }
         // Grand Company seals: one row per company and rank tier; the seal item depends on the company.
@@ -55,7 +67,7 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private static ExchangeIndex? exchanges;
     private const double MinimumVelocity = 0.3;
-    private const int CandidatesPerCurrency = 25;
+    private const int CandidatesPerCurrency = 60;
 
     /// <summary>Hypothesis used for the bicolor gem rate (stated to the player).</summary>
     private const int GemsPerHour = 100;
@@ -154,11 +166,24 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         var rank = character.GrandCompanyId is { } company and > 0 ? character.GrandCompanyRank(company) ?? 0 : 0;
         // Currencies held (except gil) and the bicolor gems used for the gil-per-hour estimate.
         var balances = Snapshot.Currencies.Where(entry => entry.Key != 1 && entry.Value > 0).ToDictionary(entry => entry.Key, entry => entry.Value);
+        // Real quantities and reachable vendors: only trades the balance can pay now (the gem rate needs none), no festival
+        // shops, and no shop whose unlocking quest the character has not completed.
+        var blocked = new List<Exchange>();
         var candidates = balances.Keys.Append(26807u).Distinct()
             .SelectMany(currency => index.ByCurrency[currency]
                 .Where(exchange => items.GetRowOrDefault(exchange.ItemId) is { } item && TradeGuide.IsTradable(item))
                 .Where(exchange => !exchange.Vendor.Contains("grade", StringComparison.Ordinal) || SealRank(exchange.Vendor) <= rank)
                 .Where(exchange => currency is < 20 or > 22 || currency == 19 + (character.GrandCompanyId ?? 0))
+                .Where(exchange => !exchange.Seasonal)
+                .Where(exchange => currency == 26807 || exchange.Cost <= balances.GetValueOrDefault(currency))
+                .Where(exchange =>
+                {
+                    if (exchange.UnlockQuest == 0 || character.Completed(exchange.UnlockQuest))
+                        return true;
+                    blocked.Add(exchange);
+                    return false;
+                })
+                .OrderByDescending(exchange => items.GetRowOrDefault(exchange.ItemId)?.PriceLow ?? 0u)
                 .Take(CandidatesPerCurrency))
             .ToArray();
         IReadOnlyDictionary<(uint Item, bool Hq), MarketPrice> prices;
@@ -177,7 +202,7 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
                 : null)
             .OfType<Conversion>().Where(conversion => conversion.Reliable && conversion.Velocity >= MinimumVelocity)
             .GroupBy(conversion => conversion.Currency)
-            .ToDictionary(group => group.Key, group => group.OrderByDescending(conversion => conversion.PerCurrency).Take(3).ToArray());
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(conversion => conversion.PerCurrency).Take(6).ToArray());
 
         var lines = new List<string>
         {
@@ -190,17 +215,42 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         foreach (var (currency, options) in conversions.Where(entry => balances.ContainsKey(entry.Key)).OrderByDescending(entry => entry.Value[0].PerCurrency * balances[entry.Key]))
         {
             var best = options[0];
-            var units = balances[currency] / best.Exchange.Cost;
-            // Do not count more than about a week of sales of the item.
-            var sellable = Math.Min(units * best.Exchange.Quantity, Math.Max(1, (int)(best.Velocity * 7)));
-            var value = sellable * best.NetPerUnit;
+            // Spend the balance over the best options in turn: each one is limited to about a week of sales on the market.
+            var left = balances[currency];
+            var steps = new List<(Conversion Option, int Trades, int Items, double Value)>();
+            foreach (var option in options)
+            {
+                var weekly = Math.Max(1, (int)(option.Velocity * 7));
+                var trades = Math.Min(left / option.Exchange.Cost, (int)Math.Ceiling(weekly / (double)option.Exchange.Quantity));
+                if (trades <= 0)
+                    continue;
+                var sold = Math.Min(trades * option.Exchange.Quantity, weekly);
+                steps.Add((option, trades, sold, sold * option.NetPerUnit));
+                left -= trades * option.Exchange.Cost;
+            }
+            if (steps.Count == 0)
+                continue;
+            var sellable = steps[0].Items;
+            var value = steps.Sum(step => step.Value);
             immediate += value;
             lines.Add($"  {best.CurrencyName} ({Gil.Number(balances[currency])}) → {best.ItemName} ×{best.Exchange.Quantity} pour {Gil.Number(best.Exchange.Cost)} · ≈ {Gil.Format(best.PerCurrency)} par unité de monnaie · {Gil.Rate(best.Velocity)} ventes/jour · relevé {Age(best.Updated)} · {best.Exchange.Vendor}");
             if (options.Length > 1)
-                lines.Add($"      autres : {string.Join(" ; ", options.Skip(1).Select(option => $"{option.ItemName} ≈ {Gil.Format(option.PerCurrency)}/unité"))}");
-            lines.Add($"      ≈ {Gil.Format(value)} pour {sellable} objet(s), limité à environ une semaine de ventes");
+                lines.Add($"      autres : {string.Join(" ; ", options.Skip(1).Take(2).Select(option => $"{option.ItemName} ≈ {Gil.Format(option.PerCurrency)}/unité"))}");
+            lines.Add($"      ≈ {Gil.Format(steps[0].Value)} pour {sellable} objet(s), limité à environ une semaine de ventes");
+            foreach (var step in steps.Skip(1))
+                lines.Add($"      puis {step.Option.ItemName} ×{step.Items} ({Gil.Number(step.Trades * step.Option.Exchange.Cost)} {step.Option.CurrencyName}) ≈ {Gil.Format(step.Value)}");
+            if (left > 0)
+                lines.Add($"      reste {Gil.Number(left)} {best.CurrencyName} sans débouché régulier (marché trop étroit : à garder ou à dépenser en jeu)");
             rows.Add(new { monnaie = best.CurrencyName, solde = balances[currency], objet = best.ItemName, cout = best.Exchange.Cost, quantite = best.Exchange.Quantity,
-                gilsParUnite = Math.Round(best.PerCurrency, 1), ventesParJour = best.Velocity, releve = best.Updated, valeurEstimee = Math.Round(value), nature = "marché" });
+                gilsParUnite = Math.Round(best.PerCurrency, 1), ventesParJour = best.Velocity, releve = best.Updated, valeurEstimee = Math.Round(value), nature = "marché",
+                reste = left, repartition = steps.Select(step => new { objet = step.Option.ItemName, echanges = step.Trades, objets = step.Items, valeur = Math.Round(step.Value) }).ToArray() });
+        }
+        if (blocked.Count > 0)
+        {
+            var quests = data.Sheet<Quest>();
+            var examples = blocked.GroupBy(exchange => exchange.UnlockQuest).Take(3)
+                .Select(group => $"{Name(group.First().ItemId)} (quête « {quests.GetRowOrDefault(group.Key)?.Name.ExtractText() ?? "#" + group.Key} »)");
+            lines.Add($"  {blocked.Count} échange(s) ignoré(s) : boutique non débloquée (quête requise non terminée), par exemple {string.Join(", ", examples)}.");
         }
         if (immediate == 0)
             lines.Add("  aucune conversion rentable et régulière avec les monnaies en poche.");
@@ -255,7 +305,7 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
     private static int SealRank(string vendor) =>
         int.TryParse(new string(vendor.SkipWhile(character => !char.IsDigit(character)).TakeWhile(char.IsDigit).ToArray()), out var rank) ? rank : 0;
 
-    private IEnumerable<(string Key, string Text, double PerHour, string Hypothesis)> Guaranteed()
+    internal IEnumerable<(string Key, string Text, double PerHour, string Hypothesis)> Guaranteed()
     {
         // Leves: fixed gil per leve, for the best level the character has.
         var best = character.JobLevels.Values.DefaultIfEmpty(0).Max();
