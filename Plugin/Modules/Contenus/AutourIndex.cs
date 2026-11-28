@@ -40,7 +40,9 @@ internal sealed class AutourIndex
 
     private static ILookup<uint, Fate> BuildFates(GameCatalog data)
     {
-        var byLocation = data.Sheet<Fate>().Where(row => !row.Name.IsEmpty && row.Location > 0 && !row.AdventEvent && !row.MoonFaireEvent)
+        // Rows whose French text is missing keep the Japanese name in the sheet: they are unused or removed fates, left out.
+        var byLocation = data.Sheet<Fate>().Where(row => !row.Name.IsEmpty && row.Location > 0 && !row.AdventEvent && !row.MoonFaireEvent
+                && !row.Name.ExtractText().Any(letter => letter is >= '\u3040' and <= '\u9FFF'))
             .ToLookup(row => row.Location);
         var pairs = new List<(uint Territory, Fate Row)>();
         foreach (var territory in data.Sheet<TerritoryType>().Where(row => row.TerritoryIntendedUse.RowId == OpenWorld && !row.Bg.IsEmpty))

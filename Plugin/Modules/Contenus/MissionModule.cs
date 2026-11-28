@@ -9,7 +9,16 @@ namespace GuideFFXIVTerminal;
 
 internal sealed record MissionSize(int? Total, int? Tanks, int? Soigneurs, int? Dps);
 
-internal sealed record MissionUnlock(QuestPlace Quete, QuestPlace[]? AutresQuetes);
+internal sealed record QuestRef(uint Id, string Nom);
+
+/// <summary>Unlock quest of a duty and where it starts; <paramref name="AutresQuetes"/> lists alternative quests the data also links.</summary>
+internal sealed record MissionUnlock(QuestRef Quete, string? Pnj, string? Zone, double? X, double? Y, string? Etherite, QuestPlace[]? AutresQuetes)
+{
+    internal static MissionUnlock From(QuestPlace[] quests) => new(new QuestRef(quests[0].Id, quests[0].Nom), quests[0].Pnj, quests[0].Zone,
+        quests[0].X, quests[0].Y, quests[0].Etherite, quests.Length > 1 ? quests[1..] : null);
+
+    internal QuestPlace First => new(Quete.Id, Quete.Nom, Pnj, Zone, X, Y, Etherite);
+}
 
 internal sealed record MissionRestrictions(int? NiveauSynchronise, int? NiveauObjetSynchronise, bool DesyncAutorisee,
     bool ModeExplorateur, string? Jobs);
@@ -24,7 +33,7 @@ internal sealed record MissionRewards(bool Disponible, string? Source, string? R
 
 /// <param name="Renforts">True when a NPC support exists, false when the duty could have one and has none, null when not applicable.</param>
 /// <param name="RenfortsMode">"compagnons" (story companions) or "renforts" (duty support), null without support.</param>
-internal sealed record MissionCard(uint Id, string Nom, string Type, uint TypeId, string? Extension, string? Zone, int Niveau, int NiveauObjet,
+internal sealed record MissionCard(uint Id, string Nom, string Type, uint TypeId, string? Extension, string? Zone, int Niveau, int? NiveauObjet,
     MissionSize Taille, bool? Renforts, string? RenfortsMode, bool? Debloque, bool? Termine, MissionUnlock? Deblocage, string? DeblocageRaison,
     MissionRewards Recompenses, string[] Roulettes, MissionRestrictions Restrictions, Dictionary<string, string> Provenances);
 
@@ -95,7 +104,7 @@ internal sealed class MissionModule : IGuideModule
         provenances["termine"] = completed is null ? "non lu" : "détecté";
 
         var quests = index.UnlockQuests(duty.RowId).Select(id => Locate.OfQuest(data, id)).OfType<QuestPlace>().ToArray();
-        MissionUnlock? unlock = quests.Length == 0 ? null : new MissionUnlock(quests[0], quests.Length > 1 ? quests[1..] : null);
+        MissionUnlock? unlock = quests.Length == 0 ? null : MissionUnlock.From(quests);
         string? unlockReason = null;
         if (unlock is null)
             unlockReason = duty.UnlockType switch
@@ -118,7 +127,7 @@ internal sealed class MissionModule : IGuideModule
 
         return new MissionCard(duty.RowId, duty.Name.ExtractText(), type ?? "type inconnu", duty.ContentType.RowId,
             string.IsNullOrWhiteSpace(extension) ? null : extension, string.IsNullOrWhiteSpace(territory) ? null : territory,
-            duty.ClassJobLevelRequired, duty.ItemLevelRequired, size, renforts, mode, unlocked, completed, unlock, unlockReason,
+            duty.ClassJobLevelRequired, duty.ItemLevelRequired > 0 ? duty.ItemLevelRequired : null, size, renforts, mode, unlocked, completed, unlock, unlockReason,
             rewards, roulettes, restrictions, provenances);
     }
 
@@ -196,7 +205,7 @@ internal sealed class MissionModule : IGuideModule
         });
         if (card.Deblocage is { } unlock)
         {
-            lines.Add($"Déblocage : {unlock.Quete.Text()} (calculé).");
+            lines.Add($"Déblocage : {unlock.First.Text()} (calculé).");
             if (unlock.AutresQuetes is { Length: > 0 } others)
                 lines.AddRange(others.Select(quest => $"  ou {quest.Text()}"));
         }

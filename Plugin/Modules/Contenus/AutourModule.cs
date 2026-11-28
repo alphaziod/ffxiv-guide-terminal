@@ -108,7 +108,7 @@ internal sealed partial class AutourModule : IGuideModule
 
         var marks = new AutourMarks(territories.Sum(id => HuntSpawns.For(id, 'B').Count()), territories.Sum(id => HuntSpawns.For(id, 'A').Count()),
             territories.Sum(id => HuntSpawns.For(id, 'S').Count()));
-        provenances["marques"] = "calculé : points d’apparition possibles (relevés communautaires HuntHelper), pas des positions réelles";
+        provenances["marques"] = "calculé : nombre de points d’apparition où un repaire de ce rang peut apparaître (relevés communautaires HuntHelper) ; un même point peut servir à plusieurs rangs, ce n’est pas un nombre de marques";
         unread.Add("position réelle des marques de chasse");
 
         var shops = territories.SelectMany(index.Shops).OrderBy(shop => shop.Name, StringComparer.Create(CollectionsText.French, false)).ToArray();
@@ -117,7 +117,8 @@ internal sealed partial class AutourModule : IGuideModule
             var (x, y) = StructuredPoints.At(data, shop.Spot);
             return new AutourMerchant(shop.Name, x, y, Locate.NearestAetheryte(data, shop.Spot), shop.Shops);
         }).ToArray();
-        provenances["marchands"] = "calculé : PNJ avec une boutique de gils ou d’échange placés dans la zone";
+        provenances["marchands"] = "calculé : PNJ avec une boutique de gils ou d’échange que les données du jeu placent dans la zone (ligne de niveau) ; les PNJ sans position dans ces données manquent";
+        unread.Add("marchands sans position dans les données du jeu");
 
         var contents = territories.SelectMany(index.Contents).DistinctBy(entry => entry.Duty.RowId)
             .OrderBy(entry => entry.Duty.ClassJobLevelRequired).ThenBy(entry => entry.Duty.Name.ExtractText(), StringComparer.Ordinal)
@@ -184,7 +185,7 @@ internal sealed partial class AutourModule : IGuideModule
         var alea = categories.Alea;
         lines.Add($"ALÉA : {alea.Total} dans la zone, progression non lue [calculé]{(alea.Noms.Length > 0 ? $" — ex. {string.Join(", ", alea.Noms.Take(4))}" : "")}.");
         var marks = categories.Marques;
-        lines.Add($"Marques de chasse : points d’apparition possibles — B {marks.B} · A {marks.A} · S {marks.S} [calculé, relevés communautaires].");
+        lines.Add($"Marques de chasse : points d’apparition possibles — B {marks.B} · A {marks.A} · S {marks.S} [calculé, relevés communautaires ; mêmes points partagés entre rangs].");
 
         lines.Add(categories.MarchandsTotal == 0 ? "Marchands : aucun PNJ avec boutique trouvé dans la zone [calculé]."
             : $"Marchands : {categories.MarchandsTotal} PNJ avec boutique [calculé].");
