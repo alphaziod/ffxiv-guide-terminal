@@ -486,6 +486,103 @@ def hunt_bills(reply) -> Presentation:
                                                  drop=(4, 3))])
 
 
+def mission_fiche(reply) -> Presentation:
+    """A duty: who can go (size, NPC support), how to unlock it, what it gives, with each value's source."""
+    data = reply.data
+    body = Text(str(data.get("nom") or "—"), style="bold #e6e1f2")
+    body.append(f"\n{data.get('type') or ''} · {data.get('extension') or ''} · niveau {data.get('niveau')}"
+                + (f" · niveau d’objet {data['niveauObjet']}" if data.get("niveauObjet") else ""), style="#8d86a3")
+    size = data.get("taille") or {}
+    if size.get("total"):
+        roles = ", ".join(part for part in (f"{size['tanks']} tank" if size.get("tanks") else "", f"{size['soigneurs']} soigneur"
+                                            if size.get("soigneurs") else "", f"{size['dps']} DPS" if size.get("dps") else "") if part)
+        body.append(f"\n\nGroupe : {size['total']} joueur(s)" + (f" ({roles})" if roles else ""), style="bold")
+    support = data.get("renforts")
+    body.append("\nJouable avec " + ({"compagnons": "les compagnons de mission (Écho)", "renforts": "les renforts de mission (PNJ)"}
+                                     .get(data.get("renfortsMode"), "des PNJ") if support else "") if support else
+                "\nPas de renforts PNJ : groupe de joueurs ou outil de mission.")
+    for key, label in (("debloque", "Débloquée"), ("termine", "Terminée")):
+        value = data.get(key)
+        body.append(f"\n{label} : " + ("oui" if value else "non" if value is False else "non lu"),
+                    style="#8fe3a9" if value else "#f6c96b" if value is False else "#8d86a3")
+    unlock = data.get("deblocage")
+    body.append("\n\nDéblocage : ", style="bold")
+    if isinstance(unlock, dict) and unlock.get("quete"):
+        body.append(f"quête « {unlock['quete'].get('nom')} »" + (f" — {unlock.get('pnj')}, {unlock.get('zone')} ({coords(unlock)})" if unlock.get("pnj") else ""))
+    else:
+        body.append(str(data.get("deblocageRaison") or "non disponible"), style="#8d86a3")
+    rewards = data.get("recompenses") or {}
+    body.append("\nRécompenses : ", style="bold")
+    if rewards.get("disponible"):
+        for key, label in (("montures", "Montures"), ("mascottes", "Mini-familiers"), ("orchestrions", "Orchestrions")):
+            names = [str(item.get("nom") if isinstance(item, dict) else item) for item in rewards.get(key) or []]
+            if names:
+                body.append(f"\n  • {label} : {', '.join(names[:6])}")
+        gear = rewards.get("equipement") or {}
+        if gear.get("nombre"):
+            body.append(f"\n  • Équipement : {gear['nombre']} objet(s), niveau d’objet {gear.get('niveauObjetMin')}–{gear.get('niveauObjetMax')}")
+        body.append(f"\n  (source : {rewards.get('source')})", style="#8d86a3")
+    else:
+        body.append(str(rewards.get("raison") or "non disponible"), style="#8d86a3")
+    if data.get("roulettes"):
+        body.append("\nRoulettes : " + ", ".join(map(str, data["roulettes"])))
+    links = []
+    if isinstance(unlock, dict) and isinstance(unlock.get("quete"), dict) and unlock["quete"].get("id"):
+        links.append((f"Quête de déblocage : {unlock['quete'].get('nom')}", ("quete", str(unlock["quete"]["id"])), "open"))
+        links.append(("Marquer le PNJ de la quête", ("carte", "quete", str(unlock["quete"]["id"])), "map"))
+    links.append(("Butin par boss", ("butin", str(data.get("nom"))), "open"))
+    return Presentation("fiche", Text(), links=links, body=body)
+
+
+def around(reply) -> Presentation:
+    """Everything left in one zone, category by category (each with its own total, never one mixed percentage)."""
+    data = reply.data
+    zone = str(data.get("zone") or "")
+    cats = data.get("categories") or {}
+    rows = []
+
+    def add(name, done, total, extra, details, actions):
+        progress = bar(done, total, 10) if isinstance(done, int) and isinstance(total, int) and total else Text("non lu" if done is None else "—", style="#8d86a3")
+        rows.append(row([name, f"{done if done is not None else '?'}/{total}" if total else "—", progress, extra], name, details, actions,
+                        [sortable(name), sortable(total), (0, (done or 0) / total if total else 0), sortable(extra)]))
+
+    quests = cats.get("quetes") or {}
+    add("Quêtes", quests.get("terminees"), quests.get("total"), f"{quests.get('accessibles', 0)} accessibles · {quests.get('bleuesRestantes', 0)} bleues restantes",
+        [f"Ensemble compté : {quests.get('ensemble')}", f"Bloquées : {quests.get('bloquees')} · en cours : {quests.get('enCours')}"],
+        [("Quêtes de la zone", ("zone", zone), "open"), ("Quêtes bleues de la zone", ("zone", zone, "--bleues"), "open")])
+    winds = cats.get("vents")
+    if isinstance(winds, dict):
+        add("Vents éthérés", winds.get("obtenus"), winds.get("total"), "vol débloqué" if winds.get("volDebloque") else "vol à débloquer",
+            [f"Ensemble compté : {winds.get('ensemble')}"], [("Vents et quêtes de vol", ("vol", zone), "open"), ("Marquer les vents manquants", ("carte", "vents", zone), "map")])
+    vistas = cats.get("panoramas") or {}
+    add("Panoramas", vistas.get("vus"), vistas.get("total"), "", ["Carnet d’exploration"], [("Panoramas de la zone", ("exploration", zone), "open"),
+                                                                                           ("Marquer les panoramas manquants", ("exploration", zone, "--carte"), "map")])
+    fates = cats.get("alea") or {}
+    rows.append(row(["ALÉA", str(fates.get("total") or 0), Text("progression non lue", style="#8d86a3"), ""], "ALÉA",
+                    [f"ALÉA de la zone : {', '.join(map(str, (fates.get('noms') or [])[:12]))}", "Le jeu ne donne pas la progression des ALÉA partagés."], []))
+    marks = cats.get("marques") or {}
+    rows.append(row(["Marques de chasse", f"B {marks.get('b', 0)} · A {marks.get('a', 0)} · S {marks.get('s', 0)}", Text("points possibles", style="#8d86a3"), ""],
+                    "Marques de chasse", ["Points d’apparition possibles (un point peut servir à plusieurs rangs) : jamais une position en direct."],
+                    [("Mes contrats de chasse", ("chasse", "--liste"), "open")]))
+    tables = [Table("categories", f"{zone} · par catégorie", ["Catégorie", "Fait", "Progression", "Détail"], rows, drop=(3,))]
+    contents = [item for item in cats.get("contenus") or [] if isinstance(item, dict)]
+    if contents:
+        tables.append(Table("contenus", f"Contenus liés ({len(contents)})", ["", "Mission"], [
+            row([DONE if item.get("debloque") else TODO if item.get("debloque") is False else Text("?", style="#8d86a3"), str(item.get("nom"))],
+                str(item.get("nom")), [f"Débloquée : {item.get('debloque')}"], [("Fiche de mission", ("mission", str(item.get("id"))), "open")])
+            for item in contents]))
+    vendors = [item for item in cats.get("marchands") or [] if isinstance(item, dict)]
+    if vendors:
+        tables.append(Table("marchands", f"Marchands ({len(vendors)})", ["PNJ", "Boutiques", "Coordonnées"], [
+            row([str(item.get("pnj")), ", ".join(map(str, item.get("boutiques") or []))[:60], coords(item)], str(item.get("pnj")),
+                [f"{item.get('pnj')} — {zone} ({coords(item)})" + (f" · éthérite {item['etherite']}" if item.get("etherite") else "")],
+                [("Copier les coordonnées", ("copy", f"{item.get('pnj')} — {zone} ({coords(item)})"), "copy")]) for item in vendors]))
+    summary = Text(f"{zone} · {data.get('region') or ''} · {data.get('extension') or ''}", style="bold")
+    if data.get("nonSuivi"):
+        summary.append("\nNon suivi : " + ", ".join(map(str, data["nonSuivi"])), style="#8d86a3")
+    return Presentation("table", summary, tables)
+
+
 def generic(replies) -> Presentation:
     """Any other answer: the sections found by cockpit_data (JSON first, text otherwise)."""
     tables = []
@@ -510,6 +607,10 @@ def generic(replies) -> Presentation:
                 actions = []
                 if item.open:
                     actions.append((f"Ouvrir : {COMMANDS[item.open[0]].label}", tuple(item.open), "open"))
+                if "Mission" in section.columns and "mission" in COMMANDS:
+                    name = item.cells[section.columns.index("Mission")]
+                    if isinstance(name, str) and name not in ("", "—"):
+                        actions.append(("Fiche de mission", ("mission", name), "open"))
                 if item.marker:
                     actions.append(("Marquer sur la carte du jeu", tuple(item.marker), "map"))
                 details = list(item.details) or [f"{label} : {display(value)}" for label, value in zip(section.columns, item.cells)]
@@ -605,6 +706,10 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return zone_quests(reply)
         if mode == "journal" and isinstance(data, list) and data:
             return journal(reply)
+        if mode == "mission" and isinstance(data, dict) and data.get("id"):
+            return mission_fiche(reply)
+        if mode == "autour" and isinstance(data, dict) and "categories" in data:
+            return around(reply)
         if mode == "quete" and isinstance(data, dict) and data.get("id"):
             return quest_fiche(reply, page_argv)
         if mode == "chasse" and isinstance(data, dict) and "billets" in data and "--liste" in tuple(page_argv):

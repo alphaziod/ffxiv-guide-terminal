@@ -1,0 +1,102 @@
+{
+  "ok": true,
+  "lines": [
+    "Autour de moi \u2014 Kozama\u0027uka \u00B7 Yok Tural (Dawntrail). Cat\u00E9gories s\u00E9par\u00E9es, chacune avec sa source.",
+    "Qu\u00EAtes : 0/49 termin\u00E9es (0 %) \u00B7 0 accessibles \u00B7 9 bleues restantes \u00B7 0 en cours \u00B7 49 bloqu\u00E9es \u00B7 0 \u00E0 confirmer [d\u00E9tect\u00E9 (termin\u00E9es, en cours) \u00B7 calcul\u00E9 (accessibles, bloqu\u00E9es)].",
+    "Vents \u00E9th\u00E9r\u00E9s : 0/15 obtenus (0 %) \u00B7 vol \u00E0 d\u00E9bloquer [d\u00E9tect\u00E9].",
+    "Panoramas : 6 dans la zone, \u00E9tat non lu [non lu].",
+    "AL\u00C9A : 18 dans la zone, progression non lue [calcul\u00E9] \u2014 ex. An\u00E9antissement d\u0027amanites, Clouer le bec de Huik\u0027ku\u0027uxo, Des gloutons venus des lacs, Des marches sans calme.",
+    "Marques de chasse : points d\u2019apparition possibles \u2014 B 10 \u00B7 A 8 \u00B7 S 8 [calcul\u00E9, relev\u00E9s communautaires ; m\u00EAmes points partag\u00E9s entre rangs].",
+    "Marchands : 1 PNJ avec boutique [calcul\u00E9].",
+    "  - Pavli (X 37.2 \u00B7 Y 16.2) \u00B7 \u00E9th\u00E9rite Embarcad\u00E8re de Poga \u2014 \u00C9change de pluplumes pelupelu, Objets",
+    "Contenus : aucune mission rattach\u00E9e \u00E0 cette zone dans les donn\u00E9es [calcul\u00E9].",
+    "Non suivi : panoramas vus (\u00E9tat du carnet d\u2019exploration non lu) ; progression des AL\u00C9A (le jeu ne l\u2019expose pas) ; position r\u00E9elle des marques de chasse ; marchands sans position dans les donn\u00E9es du jeu ; entr\u00E9es de donjons, \u00E9preuves et raids sans qu\u00EAte de d\u00E9blocage r\u00E9pertori\u00E9e."
+  ],
+  "data": {
+    "zone": "Kozama\u0027uka",
+    "territoire": 1188,
+    "extension": "Dawntrail",
+    "region": "Yok Tural",
+    "categories": {
+      "quetes": {
+        "total": 49,
+        "terminees": 0,
+        "accessibles": 0,
+        "bleuesRestantes": 9,
+        "enCours": 0,
+        "bloquees": 49,
+        "aConfirmer": 0,
+        "ensemble": "qu\u00EAtes uniques qui commencent dans la zone, hors quotidiennes, r\u00E9p\u00E9tables, saisonni\u00E8res et variantes verrouill\u00E9es par un choix ; les termin\u00E9es comptent dans le total"
+      },
+      "vents": {
+        "total": 15,
+        "obtenus": 0,
+        "volDebloque": false,
+        "ensemble": "vents du terrain \u002B qu\u00EAtes de vol de la progression de cette zone (comme \u0060vol\u0060)"
+      },
+      "panoramas": {
+        "total": 6,
+        "vus": null
+      },
+      "alea": {
+        "total": 18,
+        "noms": [
+          "An\u00E9antissement d\u0027amanites",
+          "Clouer le bec de Huik\u0027ku\u0027uxo",
+          "Des gloutons venus des lacs",
+          "Des marches sans calme",
+          "D\u00E9peuplement de polistes",
+          "Expulsion de craqulovs",
+          "Imposteurs de l\u0027imposition",
+          "La valse des vautours",
+          "Le succube Sayona",
+          "Pama-yawa, le ma\u00EEtre de la jungle",
+          "S.O.S. roseaux",
+          "Sans piti\u00E9 pour le sanglier",
+          "Taupes tapageuses",
+          "Taxe sur le truandage",
+          "Un coup de main pour les mains-du-pot",
+          "Un maip tr\u00E8s vorace",
+          "Volatiles voleurs d\u0027offrandes",
+          "\u00C7a en vaut bien le peigne"
+        ],
+        "progression": null
+      },
+      "marques": {
+        "b": 10,
+        "a": 8,
+        "s": 8
+      },
+      "marchands": [
+        {
+          "pnj": "Pavli",
+          "x": 37.2,
+          "y": 16.2,
+          "etherite": "Embarcad\u00E8re de Poga",
+          "boutiques": [
+            "\u00C9change de pluplumes pelupelu",
+            "Objets"
+          ]
+        }
+      ],
+      "marchandsTotal": 1,
+      "contenus": []
+    },
+    "provenances": {
+      "quetes": "d\u00E9tect\u00E9 (termin\u00E9es, en cours) \u00B7 calcul\u00E9 (accessibles, bloqu\u00E9es)",
+      "vents": "d\u00E9tect\u00E9",
+      "panoramas": "non lu : \u00E9tat du carnet d\u2019exploration non obtenu",
+      "alea": "calcul\u00E9 : AL\u00C9A des zones ouvertes rattach\u00E9s par leur plan de zone ; progression non lue",
+      "marques": "calcul\u00E9 : nombre de points d\u2019apparition o\u00F9 un repaire de ce rang peut appara\u00EEtre (relev\u00E9s communautaires HuntHelper) ; un m\u00EAme point peut servir \u00E0 plusieurs rangs, ce n\u2019est pas un nombre de marques",
+      "marchands": "calcul\u00E9 : PNJ avec une boutique de gils ou d\u2019\u00E9change que les donn\u00E9es du jeu placent dans la zone (ligne de niveau) ; les PNJ sans position dans ces donn\u00E9es manquent",
+      "contenus": "calcul\u00E9 : seuls les liens qu\u00EAte de d\u00E9blocage \u2192 mission pr\u00E9sents dans les donn\u00E9es sont retrouv\u00E9s ; l\u2019entr\u00E9e physique d\u2019un donjon n\u2019est pas rattach\u00E9e \u00E0 une zone"
+    },
+    "nonSuivi": [
+      "panoramas vus (\u00E9tat du carnet d\u2019exploration non lu)",
+      "progression des AL\u00C9A (le jeu ne l\u2019expose pas)",
+      "position r\u00E9elle des marques de chasse",
+      "marchands sans position dans les donn\u00E9es du jeu",
+      "entr\u00E9es de donjons, \u00E9preuves et raids sans qu\u00EAte de d\u00E9blocage r\u00E9pertori\u00E9e"
+    ]
+  }
+}

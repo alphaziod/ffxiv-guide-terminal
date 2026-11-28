@@ -90,6 +90,10 @@ class FakeGuide:
             return self.unpack("vol-kozamauka")
         if key == ("carte", "vents", "Kozama'uka"):
             return self.unpack("carte-vents")
+        if key in (("autour", "ici"), ("autour", "Kozama'uka")):
+            return self.unpack("autour-kozamauka")
+        if key in (("mission", "Sastasha"), ("mission", "4")):
+            return self.unpack("mission-sastasha")
         if key == ("carte", "efface"):
             return True, ["Marqueur retiré de la carte."], {"titre": None, "efface": True, "places": 0, "points": [], "ailleurs": []}
         if key == ("zone", "Forêt centrale"):

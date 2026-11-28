@@ -104,6 +104,10 @@ COMMANDS = {command.name: command for command in (
     core("endgame", "Combat", "Missions et armes", "Fin de jeu", "Contenus de fin de jeu débloqués et terminés"),
     core("contenus", "Combat", "Missions et armes", "Contenus à débloquer", "Missions avec les conditions et lieux connus", "TYPE"),
     module("reliques", "Combat", "Missions et armes", "Reliques", "Progression des armes et étapes restantes", "JOB OU SÉRIE"),
+    module("mission", "Combat", "Missions et armes", "Fiche de mission",
+           "Taille du groupe, renforts, déblocage, récompenses, roulettes et restrictions d’une mission", "NOM OU ID", required=True),
+    module("autour", "Quêtes", "Zones et vol", "Autour de moi",
+           "Ce qu’il reste dans une zone : quêtes, vents, panoramas, ALÉA, marques, marchands, contenus", "ZONE OU ici"),
     core("gils", "Économie", "Soldes et conversions", "Gils", "Solde et pistes garanties, marché ou hasard"),
     core("monnaies", "Économie", "Soldes et conversions", "Monnaies", "Monnaies et plafonds", "toutes"),
     core("economie", "Économie", "Soldes et conversions", "Conversions", "Conversions, gains nets et objectif financier",
@@ -213,6 +217,7 @@ VIEWS = (
     *variants("zone", (("ici", "Zone actuelle"), ("toutes", "Bilan par zone et extension"),
                        ("toutes --bleues", "Quêtes bleues globales"), ("ici --rouges", "Quêtes bloquées ici"))),
     *variants("vol", (("ici", "Vents de la zone actuelle"),)),
+    *variants("autour", (("ici", "Autour de moi (zone actuelle)"),)),
     *variants("carte", (("quete", "Marquer une quête"), ("objet", "Marquer un objet"), ("vents", "Marquer les vents")), form=True),
     *variants("carte", (("chasse", "Marquer les cibles de chasse"), ("efface", "Effacer les marqueurs"))),
     *variants("contenus", (("donjons", "Donjons"), ("defis", "Défis"), ("raids", "Raids"))),
@@ -290,7 +295,8 @@ class Space:
 SPACES = (
     Space("accueil", "⌂", "Accueil", ()),
     Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "actualites", "evenements", "farm")),
-    Space("quetes", "✦", "Quêtes", ("journal", "zone ici", "zone toutes --bleues", "zone ici --rouges", "vol", "exploration", "contenus")),
+    Space("quetes", "✦", "Quêtes", ("autour ici", "journal", "zone ici", "zone toutes --bleues", "zone ici --rouges", "vol", "exploration",
+                                    "contenus")),
     Space("combat", "⚔", "Combat", ("chasse", "endgame", "contenus donjons", "contenus defis", "contenus raids",
                                     "contenus donjons sans fond", "reliques")),
     Space("economie", "¤", "Économie", ("vente", "transfo", "gils", "monnaies", "economie", "arbitrage", "farmgils", "ventes")),
@@ -312,7 +318,7 @@ TAB_LABELS = {
     "collection coiffures": "Coiffures", "collection emotes": "Emotes", "collection orchestrions": "Orchestrions",
     "economie": "Conversions", "farmgils": "Farm de gils", "ventes": "Mes annonces", "vente": "À vendre",
     "perso": "Profil", "cache statut": "Cache", "suivi": "Objectifs", "historique": "Relevés",
-    "evenements": "Fêtes en jeu", "farm": "Farm", "reset": "Échéances", "actualites": "Actualités",
+    "autour ici": "Autour de moi", "evenements": "Fêtes en jeu", "farm": "Farm", "reset": "Échéances", "actualites": "Actualités",
 }
 
 

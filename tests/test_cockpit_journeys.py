@@ -55,7 +55,7 @@ class FlightJourney(Journey):
         app = Cockpit()
         async with app.run_test(size=self.size) as pilot:
             app.open_space("quetes")
-            await self.loaded(pilot, app, ("journal",))
+            await self.loaded(pilot, app, ("autour", "ici"))       # the space opens on « Autour de moi »
             await pilot.click(next(tab for tab in app.query(".tab") if tab.name == "vol"))
             await self.loaded(pilot, app, ("vol",))
             self.assertEqual(app.space_for(app.page), "quetes")
@@ -497,6 +497,40 @@ class QuestFicheJourney(Journey):
             labels = [label for label, _, _ in app.rows[0].actions]
             self.assertTrue(any(label.startswith("Marchand : Gadfrid") for label in labels), labels)
             self.assertNotIn(("carte", "efface"), self.guide.sent)
+
+
+class AroundJourney(Journey):
+    async def test_around_me_categories_actions_and_mission_fiche(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            body = app.query_one("#card-autour").query_one(".card-body")
+            await self.wait(pilot, lambda: "Kozama'uka" in str(body.render()), "la carte Autour de moi se remplit")
+            self.assertIn("9 quête(s) bleue(s) restante(s)", str(body.render()))
+            await pilot.click("#card-autour")
+            await self.loaded(pilot, app, ("autour", "ici"))
+            self.assertEqual(app.space_for(app.page), "quetes")
+            titles = [row.title for row in app.rows]
+            self.assertEqual(titles[:3], ["Quêtes", "Vents éthérés", "Panoramas"])
+            quests = app.rows[0]
+            self.assertEqual(quests.cells[1], "0/49")
+            self.assertIn("Ensemble compté", quests.details[0])
+            marks = next(row for row in app.rows if row.title == "Marques de chasse")
+            self.assertIn("jamais une position en direct", marks.details[0])
+            winds = titles.index("Vents éthérés")
+            table = app.query_one("#rows")
+            table.focus()
+            table.move_cursor(row=winds)
+            await pilot.press("enter")
+            await self.choose(pilot, app, "drawer-actions", "Vents et quêtes de vol")
+            await self.loaded(pilot, app, ("vol", "Kozama'uka"))
+            await pilot.press("alt+left")
+            self.assertEqual(app.page.argv, ("autour", "ici"))
+            app.open_command(("mission", "Sastasha"))
+            await self.loaded(pilot, app, ("mission", "Sastasha"))
+            fiche = app.pres.body.plain
+            self.assertIn("Groupe : 4 joueur(s) (1 tank, 1 soigneur, 2 DPS)", fiche)
+            self.assertIn("renforts de mission", fiche)
+            self.assertIn("non répertoriée", fiche, "pas de quête de déblocage inventée")
 
 
 if __name__ == "__main__":

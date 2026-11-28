@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "lines": [
+    "Sastasha [#4] \u2014 donjons \u00B7 niv. 15 \u00B7 4 joueurs (1 tank, 1 soigneur, 2 DPS) (calcul\u00E9).",
+    "Lieu : A Realm Reborn \u00B7 Sastasha (calcul\u00E9).",
+    "D\u00E9bloqu\u00E9e : non lu (non lu) \u00B7 termin\u00E9e : non lu (non lu).",
+    "Renforts PNJ : oui, avec les renforts de mission (calcul\u00E9).",
+    "D\u00E9blocage : non lu \u2014 qu\u00EAte de d\u00E9blocage non r\u00E9pertori\u00E9e dans les donn\u00E9es du jeu pour cette mission (aucun lien qu\u00EAte \u2192 mission dans les feuilles).",
+    "Roulettes : Mission al\u00E9atoire : gain de niveaux \u00B7 Mission al\u00E9atoire : mentor (calcul\u00E9).",
+    "Restrictions : niveau synchronis\u00E9 \u00E0 18 \u00B7 d\u00E9synchronisation autoris\u00E9e en Sans restriction \u00B7 mode explorateur autoris\u00E9 \u00B7 jobs : combattant ou mage (calcul\u00E9).",
+    "R\u00E9compenses : non disponible : les tables de butin d\u2019Allagan Tools ne sont pas install\u00E9es."
+  ],
+  "data": {
+    "id": 4,
+    "nom": "Sastasha",
+    "type": "Donjons",
+    "typeId": 2,
+    "extension": "A Realm Reborn",
+    "zone": "Sastasha",
+    "niveau": 15,
+    "niveauObjet": null,
+    "taille": {
+      "total": 4,
+      "tanks": 1,
+      "soigneurs": 1,
+      "dps": 2
+    },
+    "renforts": true,
+    "renfortsMode": "renforts",
+    "debloque": null,
+    "termine": null,
+    "deblocage": null,
+    "deblocageRaison": "qu\u00EAte de d\u00E9blocage non r\u00E9pertori\u00E9e dans les donn\u00E9es du jeu pour cette mission (aucun lien qu\u00EAte \u2192 mission dans les feuilles)",
+    "recompenses": {
+      "disponible": false,
+      "source": null,
+      "raison": "non disponible : les tables de butin d\u2019Allagan Tools ne sont pas install\u00E9es",
+      "montures": null,
+      "mascottes": null,
+      "orchestrions": null,
+      "equipement": null,
+      "autres": null
+    },
+    "roulettes": [
+      "Mission al\u00E9atoire : gain de niveaux",
+      "Mission al\u00E9atoire : mentor"
+    ],
+    "restrictions": {
+      "niveauSynchronise": 18,
+      "niveauObjetSynchronise": null,
+      "desyncAutorisee": true,
+      "modeExplorateur": true,
+      "jobs": "combattant ou mage"
+    },
+    "provenances": {
+      "taille": "calcul\u00E9",
+      "renforts": "calcul\u00E9",
+      "debloque": "non lu",
+      "termine": "non lu",
+      "deblocage": "non lu",
+      "recompenses": "non lu",
+      "restrictions": "calcul\u00E9",
+      "roulettes": "calcul\u00E9"
+    }
+  }
+}

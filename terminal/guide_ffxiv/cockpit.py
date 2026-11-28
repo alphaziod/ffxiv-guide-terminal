@@ -224,10 +224,11 @@ DASHBOARD = (
     ("agenda", "Agenda officiel", ("actualites",)),
     ("reprendre", "Reprendre", ()),
     ("portefeuille", "Portefeuille", ("monnaies",)),
+    ("autour", "Autour de moi", ("autour", "ici")),
 )
 DASHBOARD_KEYS = [key for key, _, _ in DASHBOARD]
-DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "portefeuille", "alertes", "objectifs", "journal",
-                 "zone", "agenda"]
+DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "autour", "portefeuille", "alertes", "objectifs",
+                 "journal", "agenda"]
 LOCAL_CARDS = {"evenements-ffxiv", "agenda", "reprendre"}  # not read from the plugin
 # Pages worth resuming: fiches and progress views (not the dashboard, help or settings).
 RESUMABLE = {"quete", "objet", "suite", "zone", "vol", "collection", "activite", "exploration", "peche", "mage-bleu", "triple-triade",
@@ -1565,6 +1566,22 @@ class Cockpit(App):
                 body.append(f"  {item.get('nom')}\n")
             if not items:
                 body.append("Portefeuille non lu.", style="#8d86a3")
+        elif key == "autour" and isinstance(data, dict) and "categories" in data:
+            cats = data["categories"]
+            body.append(f"{data.get('zone')}", style="bold")
+            body.append(f" · {data.get('extension') or ''}\n", style="#8d86a3")
+            for label, done, total in (("Quêtes", (cats.get("quetes") or {}).get("terminees"), (cats.get("quetes") or {}).get("total")),
+                                       ("Vents", (cats.get("vents") or {}).get("obtenus"), (cats.get("vents") or {}).get("total")),
+                                       ("Panoramas", (cats.get("panoramas") or {}).get("vus"), (cats.get("panoramas") or {}).get("total"))):
+                if total:
+                    if done is None:
+                        body.append(f"{'non lu':<16}", style="#8d86a3")
+                    else:
+                        body.append_text(bar(done, total, 8))
+                    body.append(f"  {label}\n")
+            blue = (cats.get("quetes") or {}).get("bleuesRestantes")
+            if blue:
+                body.append(f"{blue} quête(s) bleue(s) restante(s)", style="#6fb6ff")
         elif key == "zone" and isinstance(data, dict) and "vents" in data:
             winds = [wind for wind in data.get("vents") or [] if isinstance(wind, dict)]
             got = sum(bool(wind.get("obtenu")) for wind in winds)
