@@ -223,9 +223,11 @@ DASHBOARD = (
     ("evenements-ffxiv", "Événements FFXIV", ("actualites",)),
     ("agenda", "Agenda officiel", ("actualites",)),
     ("reprendre", "Reprendre", ()),
+    ("portefeuille", "Portefeuille", ("monnaies",)),
 )
 DASHBOARD_KEYS = [key for key, _, _ in DASHBOARD]
-DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "alertes", "objectifs", "journal", "zone", "agenda"]
+DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "portefeuille", "alertes", "objectifs", "journal",
+                 "zone", "agenda"]
 LOCAL_CARDS = {"evenements-ffxiv", "agenda", "reprendre"}  # not read from the plugin
 # Pages worth resuming: fiches and progress views (not the dashboard, help or settings).
 RESUMABLE = {"quete", "objet", "suite", "zone", "vol", "collection", "activite", "exploration", "peche", "mage-bleu", "triple-triade",
@@ -1546,6 +1548,19 @@ class Cockpit(App):
                     body.append(f"  {label}\n")
                 else:
                     body.append(("✓ " if item.get("reached") else "• ") + label + "\n")
+        elif key == "portefeuille" and isinstance(data, list):
+            items = [item for item in data if isinstance(item, dict) and isinstance(item.get("quantite"), int)]
+            gil = next((item for item in items if item.get("objet") == 1), None)
+            if gil:
+                body.append(f"{display(gil['quantite'])} gils\n", style="bold #f6c96b")
+            # Closest to their cap first: these are the ones to spend.
+            capped = sorted((item for item in items if item.get("objet") != 1 and item.get("plafond") and item["quantite"] > 0),
+                            key=lambda item: -item["quantite"] / item["plafond"])
+            for item in capped[:4]:
+                body.append_text(bar(item["quantite"], item["plafond"], 8))
+                body.append(f"  {item.get('nom')}\n")
+            if not items:
+                body.append("Portefeuille non lu.", style="#8d86a3")
         elif key == "zone" and isinstance(data, dict) and "vents" in data:
             winds = [wind for wind in data.get("vents") or [] if isinstance(wind, dict)]
             got = sum(bool(wind.get("obtenu")) for wind in winds)
