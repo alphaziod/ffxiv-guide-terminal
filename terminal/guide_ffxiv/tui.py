@@ -28,10 +28,21 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 
+try:
+    from . import paths
+except ImportError:  # run as a plain script
+    import paths
+
 HERE = Path(__file__).resolve().parent
-GUIDE = HERE / "ffxiv-guide"
-BRIDGE = Path(os.environ.get("FFXIV_GUIDE_DIR") or Path.home() / ".xlcore/pluginConfigs/GuideFFXIVTerminal/terminal").expanduser()
-CLAUDE_DIR = Path.home() / ".local/share/ff14-guide"
+CLAUDE_DIR = paths.data_dir() / "assistant"
+
+
+def guide_command() -> list[str]:
+    """How to start the ffxiv-guide command from here (installed package, frozen .exe or source tree)."""
+    if getattr(sys, "frozen", False):
+        sibling = Path(sys.executable).with_name("ffxiv-guide.exe" if paths.is_windows() else "ffxiv-guide")
+        return [str(sibling)]
+    return [sys.executable, str(HERE / "cli.py")]
 
 # Guide commands typed as-is ("quete 65757", "vente --min 5000").
 COMMANDS = {
@@ -142,8 +153,9 @@ async def ask_guide(args: list[str]) -> Reply:
     """Runs ffxiv-guide --json and returns its lines (or a readable error)."""
     start = time.monotonic()
     process = await asyncio.create_subprocess_exec(
-        sys.executable if GUIDE.suffix == ".py" else str(GUIDE), *(["--json"] + args),
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        *guide_command(), "--json", *args,
+        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
     out, err = await process.communicate()
     seconds = time.monotonic() - start
     try:
@@ -177,7 +189,7 @@ async def ask_claude(question: str) -> Reply:
 
 
 def plugin_online() -> bool:
-    return (BRIDGE / "ready").is_file()
+    return (paths.find_bridge() / "ready").is_file()
 
 
 def render(lines: list[str]) -> Text:
@@ -450,7 +462,12 @@ def run_app() -> None:
     GuideApp().run()
 
 
-if __name__ == "__main__":
+def main() -> None:
+    paths.setup_console()
     if len(sys.argv) > 1:
         sys.exit(one_shot(sys.argv[1:]))
     run_app()
+
+
+if __name__ == "__main__":
+    main()

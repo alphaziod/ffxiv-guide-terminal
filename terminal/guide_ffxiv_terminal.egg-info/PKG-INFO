@@ -1,0 +1,7 @@
+Metadata-Version: 2.4
+Name: guide-ffxiv-terminal
+Version: 1.0.0.dev0
+Summary: Terminal companion for the Guide FFXIV Terminal Dalamud plugin (ffxiv-guide, ff14).
+Requires-Python: >=3.10
+Requires-Dist: rich>=13
+Requires-Dist: textual>=0.80

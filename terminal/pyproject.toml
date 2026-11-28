@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guide-ffxiv-terminal"
+version = "1.0.0.dev0"
+description = "Terminal companion for the Guide FFXIV Terminal Dalamud plugin (ffxiv-guide, ff14)."
+requires-python = ">=3.10"
+dependencies = ["rich>=13", "textual>=0.80"]
+
+[project.scripts]
+ffxiv-guide = "guide_ffxiv.cli:main"
+ff14 = "guide_ffxiv.tui:main"
+
+[tool.setuptools]
+packages = ["guide_ffxiv"]

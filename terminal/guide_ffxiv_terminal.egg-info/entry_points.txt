@@ -1,0 +1,3 @@
+[console_scripts]
+ff14 = guide_ffxiv.tui:main
+ffxiv-guide = guide_ffxiv.cli:main
