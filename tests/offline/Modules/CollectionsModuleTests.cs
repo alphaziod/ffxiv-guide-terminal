@@ -1,0 +1,101 @@
+// Tests of `collection` with simulated unlock snapshots, against the real French game sheets.
+
+using GuideFFXIVTerminal;
+
+internal static class CollectionsModuleTests
+{
+    private static readonly Dictionary<string, string> NoOptions = [];
+
+    internal static void Run(GameCatalog catalog)
+    {
+        var kinds = CollectionCatalog.For(catalog).Kinds;
+        var mounts = kinds.Single(kind => kind.Key == "montures");
+        var minions = kinds.Single(kind => kind.Key == "mini-familiers");
+        Expect.That(kinds.Count == 10, "dix collections : " + kinds.Count);
+        Expect.That(kinds.All(kind => kind.Entries.Count > 0 && kind.Entries.All(entry => entry.Name.Length > 0)), "aucun élément sans nom dans les totaux");
+        Expect.That(mounts.Entries.Count > 200 && mounts.Excluded >= 0, "montures obtenables : " + mounts.Entries.Count);
+        // Item -> element links, checked on real items.
+        var chocobo = mounts.Entries.Single(entry => entry.Id == 1);
+        Expect.That(chocobo.Items.Any(item => CollectionCatalog.For(catalog).ItemName(item) == "Sifflet chocobo"), "Sifflet chocobo débloque la monture 1");
+        Expect.That(kinds.Single(kind => kind.Key == "coiffures").Entries.Any(entry => entry.Name == "Boucles" && entry.Items.Length > 0), "coiffure Boucles liée à son objet");
+        Expect.That(kinds.Single(kind => kind.Key == "cartes").Entries.Any(entry => entry.Name == "dodo" && entry.Items.Length > 0), "carte dodo liée à son objet");
+
+        // Simulated snapshot: first 100 mounts, all minions but 2, nothing else read.
+        var ownedMounts = mounts.Entries.Take(100).Select(entry => entry.Id).ToHashSet();
+        var ownedMinions = minions.Entries.Skip(2).Select(entry => entry.Id).ToHashSet();
+        var snapshot = new CollectionSnapshot(new Dictionary<string, IReadOnlySet<uint>> { ["montures"] = ownedMounts, ["mini-familiers"] = ownedMinions });
+        var character = new TestCharacter { ModuleData = snapshot };
+
+        var summary = Expect.Run(catalog, character, "collection");
+        var done = ownedMounts.Count + ownedMinions.Count;
+        var total = mounts.Entries.Count + minions.Entries.Count;
+        Expect.That(summary.Ok && summary.Lines[0].Contains($"{done}/{total}") && summary.Lines[0].Contains(CollectionsText.Percent(done, total)) && summary.Lines[0].Contains("détecté"),
+            "total et % de la synthèse : " + Expect.Text(summary));
+        Expect.That(summary.Lines.Any(line => line.Contains("Émotes : non lu")), "une collection non lue est dite non lue");
+        Expect.That(summary.Lines.Any(line => line.Contains("obtenables") && line.Contains("exclus")), "la synthèse dit ce qui est exclu des totaux");
+        Expect.That(summary.Data is not null, "JSON de la synthèse");
+
+        var typed = Expect.Run(catalog, character, "collection", "montures");
+        Expect.That(typed.Lines[0].StartsWith($"Montures — 100/{mounts.Entries.Count}") && typed.Lines.Any(line => line.StartsWith("Manquants :")), "détail d’une collection : " + Expect.Text(typed));
+        Expect.That(Expect.Run(catalog, character, "collection", "mini familiers").Lines[0].StartsWith("Mini-familiers — " + ownedMinions.Count), "type avec variante sans accent ni tiret");
+
+        var missing = Expect.Run(catalog, character, "collection", "montures", Opt("manquants"));
+        var firstOwned = mounts.Entries[0].Name;
+        Expect.That(missing.Lines.Count <= 32 && !missing.Lines.Any(line => line.Contains($"- {firstOwned} ")), "--manquants n’affiche pas les montures possédées : " + Expect.Text(missing));
+        Expect.That(missing.Lines.Any(line => line.Contains("autres")), "liste plafonnée avec la suite");
+        var missingData = Json(missing, "manquants");
+        Expect.That(missingData.Count == mounts.Entries.Count - 100, "le JSON liste tous les manquants");
+        Expect.That(missingData.All(row => row.Difficulty is "garanti à l’achat" or "récompense garantie" or "dépend de la chance" or "inconnue"), "difficultés connues");
+
+        var safe = Expect.Run(catalog, character, "collection", "montures", Opt("manquants", "sans-chance"));
+        var safeData = Json(safe, "manquants");
+        Expect.That(safeData.Count > 0 && safeData.Count < missingData.Count && safeData.All(row => row.Difficulty is "garanti à l’achat" or "récompense garantie")
+            && !safe.Lines.Any(line => line.Contains("dépend de la chance (")), "--sans-chance : aucun butin aléatoire : " + Expect.Text(safe));
+        var easy = Json(Expect.Run(catalog, character, "collection", "montures", Opt("facile")), "manquants");
+        Expect.That(easy.Count > 0 && easy.All(row => row.Easy), "--facile : achat direct ou quête accessible seulement");
+
+        // Search by name across every collection.
+        var search = Expect.Run(catalog, character, "collection", "sifflet chocobo");
+        var searchByName = Expect.Run(catalog, character, "collection", mounts.Entries[150].Name);
+        Expect.That(searchByName.Ok && searchByName.Lines.Any(line => line.Contains(mounts.Entries[150].Name)), "recherche par nom d’élément : " + Expect.Text(searchByName));
+        Expect.That(search.Ok && search.Lines[0].Contains("correspond"), "la recherche trouve aussi par nom d’objet de déblocage : " + Expect.Text(search));
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        Expect.Run(catalog, character, "collection", "mini-familiers", Opt("manquants"));
+        Expect.That(timer.ElapsedMilliseconds < 1500, $"rapide après le premier appel : {timer.ElapsedMilliseconds} ms");
+        Expect.That(!Expect.Run(catalog, character, "collection", "zzzqqq").Ok, "recherche sans résultat = erreur claire");
+
+        // Not read at all.
+        var unread = Expect.Run(catalog, new TestCharacter(), "collection");
+        Expect.That(unread.Lines[0].Contains("non lu"), "sans lecture : non lu : " + Expect.Text(unread));
+        var unreadType = Expect.Run(catalog, new TestCharacter(), "collection", "montures", Opt("manquants"));
+        Expect.That(unreadType.Lines[0].Contains("non lu") && unreadType.Lines.Any(line => line.Contains("Impossible de dire ce qui manque")), "type non lu : " + Expect.Text(unreadType));
+
+        // Full collection.
+        var complete = new TestCharacter { ModuleData = new CollectionSnapshot(new Dictionary<string, IReadOnlySet<uint>> { ["montures"] = mounts.Entries.Select(entry => entry.Id).ToHashSet() }) };
+        var full = Expect.Run(catalog, complete, "collection", "montures", Opt("manquants"));
+        Expect.That(full.Lines.Any(line => line.Contains("collection complète")) && full.Lines[0].Contains("(100 %)"), "collection complète : " + Expect.Text(full));
+
+        if (Environment.GetEnvironmentVariable("SHOW_COLLECTIONS") is not null)
+            foreach (var reply in new[] { summary, typed, missing, safe, search })
+                Console.WriteLine(Expect.Text(reply).Replace(" | ", Environment.NewLine));
+        if (Environment.GetEnvironmentVariable("SHOW_COLLECTIONS") is not null)
+        {
+            var none = new TestCharacter { ModuleData = new CollectionSnapshot(kinds.ToDictionary(kind => kind.Key, kind => (IReadOnlySet<uint>)new HashSet<uint>())) };
+            foreach (var type in new[] { "emotes", "coiffures", "cartes", "orchestrions", "lunettes", "bardes", "souvenirs", "accessoires" })
+                Console.WriteLine(Expect.Text(Expect.Run(catalog, none, "collection", type, Opt("manquants", "facile"))).Replace(" | ", Environment.NewLine));
+        }
+        Console.WriteLine("Collections : vérifications OK.");
+    }
+
+    internal static Dictionary<string, string> Opt(params string[] flags) => flags.ToDictionary(flag => flag, _ => "true");
+
+    private sealed record Missing(string Difficulty, bool Easy);
+
+    /// <summary>Reads Data.manquants through its JSON form, as `--json` prints it.</summary>
+    private static List<Missing> Json(GuideReply reply, string property)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(reply.Data));
+        return [.. document.RootElement.GetProperty(property).EnumerateArray()
+            .Select(row => new Missing(row.GetProperty("difficulte").GetString()!, row.GetProperty("facile").GetBoolean()))];
+    }
+}
