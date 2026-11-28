@@ -78,6 +78,12 @@ internal static class CollectionsModuleTests
         if (Environment.GetEnvironmentVariable("SHOW_COLLECTIONS") is not null)
             foreach (var reply in new[] { summary, typed, missing, safe, search })
                 Console.WriteLine(Expect.Text(reply).Replace(" | ", Environment.NewLine));
+        if (Environment.GetEnvironmentVariable("SHOW_COLLECTIONS") is not null)
+        {
+            var none = new TestCharacter { ModuleData = new CollectionSnapshot(kinds.ToDictionary(kind => kind.Key, kind => (IReadOnlySet<uint>)new HashSet<uint>())) };
+            foreach (var type in new[] { "emotes", "coiffures", "cartes", "orchestrions", "lunettes", "bardes", "souvenirs", "accessoires" })
+                Console.WriteLine(Expect.Text(Expect.Run(catalog, none, "collection", type, Opt("manquants", "facile"))).Replace(" | ", Environment.NewLine));
+        }
         Console.WriteLine("Collections : vérifications OK.");
     }
 

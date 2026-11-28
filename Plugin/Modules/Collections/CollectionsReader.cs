@@ -60,3 +60,35 @@ internal static class CollectionsReader
         return row => sheet.GetRowOrDefault(row) is { } found && unlocked(found);
     }
 }
+
+internal sealed partial class AchievementsModule
+{
+    public object? ReadGame(GameReadContext context, GuideRequest request)
+    {
+        var unlocks = context.Unlocks;
+        var sheet = context.Data.Sheet<Lumina.Excel.Sheets.Achievement>();
+        HashSet<uint>? complete = null;
+        try
+        {
+            if (unlocks.IsAchievementListLoaded)
+                complete = AchievementCatalog.For(context.Data).All.Where(info => sheet.GetRowOrDefault(info.Id) is { } row && unlocks.IsAchievementComplete(row)).Select(info => info.Id).ToHashSet();
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // Not readable: stays "non lu".
+        }
+        HashSet<uint>? titles = null;
+        var titlesLoaded = false;
+        try
+        {
+            titlesLoaded = unlocks.IsTitleListLoaded;
+            if (titlesLoaded)
+                titles = context.Data.Sheet<Lumina.Excel.Sheets.Title>().Where(row => row.RowId > 0 && unlocks.IsTitleUnlocked(row)).Select(row => row.RowId).ToHashSet();
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            titlesLoaded = false;
+        }
+        return new AchievementSnapshot(complete is not null, complete, titlesLoaded, titles, CollectionsReader.ReadCollections(context, null));
+    }
+}
