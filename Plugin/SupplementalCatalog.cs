@@ -25,6 +25,8 @@ internal sealed class SupplementalCatalog
     private readonly ILookup<uint, uint> fateDrops;
     private readonly ILookup<uint, uint> ventures;
     private readonly ILookup<uint, QuestItem> questItems;
+    private readonly Dictionary<uint, (uint TerritoryId, System.Numerics.Vector2 Position)> npcPlaces;
+    private readonly ILookup<uint, uint> shopNpcs;
 
     private SupplementalCatalog(Dictionary<string, string> tables)
     {
@@ -51,6 +53,12 @@ internal sealed class SupplementalCatalog
             .Select(row => (Mob: row.Id("BNpcNameId"), Territory: row.Id("TerritoryTypeId"), Position: row.Position()))
             .Where(row => row.Mob > 0 && row.Territory > 0 && row.Position is not null)
             .Distinct().ToLookup(row => row.Mob, row => (row.Territory, row.Position!.Value));
+        // NPC positions (map coordinates) and shops held by each NPC, used to place shops that the game sheets do not link.
+        npcPlaces = Rows(tables, "ENpcPlace")
+            .Select(row => (Npc: row.Id("ENpcResidentId"), Territory: row.Id("TerritoryTypeId"), Position: row.Position()))
+            .Where(row => row.Npc > 0 && row.Territory > 0 && row.Position is not null)
+            .GroupBy(row => row.Npc).ToDictionary(group => group.Key, group => (group.First().Territory, group.First().Position!.Value));
+        shopNpcs = Links("ENpcShop", "ShopId", "ENpcResidentId");
         fateDrops = Links("FateItem", "ItemId", "FateId");
         ventures = Links("RetainerVentureItem", "ItemId", "RetainerTaskRandomId");
         questItems = Rows(tables, "QuestRequiredItem").Select(row => (Quest: row.Id("QuestId"),
@@ -99,7 +107,7 @@ internal sealed class SupplementalCatalog
             return new(tables);
 
         string[] names = ["DungeonBoss", "DungeonBossChest", "DungeonBossDrop", "DungeonChest", "DungeonChestItem",
-            "DungeonDrop", "MobDrop", "MobSpawn", "FateItem", "QuestRequiredItem", "RetainerVentureItem"];
+            "DungeonDrop", "MobDrop", "MobSpawn", "FateItem", "QuestRequiredItem", "RetainerVentureItem", "ENpcPlace", "ENpcShop"];
         try
         {
             // Read only embedded data. No assembly from another plugin runs in this process.
@@ -137,6 +145,12 @@ internal sealed class SupplementalCatalog
     internal IEnumerable<uint> SpawnZones(uint monsterNameId) => mobZones[monsterNameId];
     /// <remarks>Positions are in-game map coordinates.</remarks>
     internal IEnumerable<(uint TerritoryId, System.Numerics.Vector2 Position)> SpawnPositions(uint monsterNameId) => mobPositions[monsterNameId];
+    /// <summary>Zone and map coordinates of an NPC (ENpcResident row) from the community table, or null.</summary>
+    internal (uint TerritoryId, System.Numerics.Vector2 Position)? NpcPlace(uint npcId) => npcPlaces.TryGetValue(npcId, out var place) ? place : null;
+
+    /// <summary>NPCs (ENpcResident rows) holding a shop, from the community table.</summary>
+    internal IEnumerable<uint> NpcsOfShop(uint shopId) => shopNpcs[shopId];
+
     internal bool HasDutyLoot => bosses.Count > 0 || dutyDrops.Count > 0;
     internal IEnumerable<(uint Duty, uint Fight, uint MonsterId)> Encounters =>
         bosses.Select(row => (row.Key.Duty, row.Key.Fight, row.Value));
