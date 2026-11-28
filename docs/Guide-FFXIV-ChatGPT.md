@@ -145,3 +145,7 @@ Lis le statut en tête de la réponse de `quete` avant de proposer un trajet. **
 - `ffxiv-guide version` : versions du terminal, du plugin chargé et installé, et du jeu.
 - `ffxiv-guide carte efface` : retire seulement les marqueurs posés par le guide.
 - Le joueur peut aussi utiliser l’application `ff14` (même commandes, avec un tableau de bord et une recherche universelle).
+- `ffxiv-guide autour ici` : tout ce qui reste dans la zone actuelle (quêtes, vents, panoramas, ALÉA, marques possibles, marchands, contenus), une catégorie à la fois.
+- `ffxiv-guide mission NOM` : taille du groupe, renforts PNJ, déblocage (quand le jeu le décrit), récompenses connues.
+- `ffxiv-guide chasse --liste` : contrats de chasse avec récompenses, monnaie et marchands, sans ouvrir la carte.
+- `ffxiv-guide actualites` : annonces officielles du Lodestone (événements en cours et à venir avec dates officielles, maintenances, état du monde). Ne présente jamais une date absente de l’annonce.

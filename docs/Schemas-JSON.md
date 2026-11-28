@@ -125,3 +125,32 @@ Liste de `{ id, nom, etape, objectifs: [texte], zone }`.
 
 `{ zone, territoire, quetes: [{ id, nom, etat, couleur, niveau, x, y }] }` (`couleur` : « bleue » ou « non bleue »).
 `zone toutes` n’a pas de `data`.
+
+## `mission NOM|ID` (fiche unique)
+
+`{ id, nom, type, typeId, extension, zone, niveau, niveauObjet, taille: { total, tanks, soigneurs, dps }, renforts, renfortsMode
+(« compagnons » | « renforts »), debloque, termine, deblocage: { quete: { id, nom }, pnj, zone, x, y, etherite, autresQuetes } | null,
+deblocageRaison, recompenses: { disponible, source, raison, montures, mascottes, orchestrions, equipement: { nombre, niveauObjetMin,
+niveauObjetMax, objets }, autres }, roulettes, restrictions: { niveauSynchronise, niveauObjetSynchronise, desyncAutorisee, modeExplorateur, jobs } }`.
+Plusieurs correspondances : `ok = false` et `{ correspondances: [{ id, nom, type, niveau }], total }`. La quête de déblocage n'existe dans
+les données du jeu que pour une minorité de missions : sinon `deblocage = null` et `deblocageRaison` l'explique.
+
+## `autour [ZONE|ici]`
+
+`{ zone, territoire, extension, region, categories: { quetes: { total, terminees, accessibles, bleuesRestantes, enCours, bloquees,
+aConfirmer, ensemble }, vents: { total, obtenus, volDebloque, ensemble } | null, panoramas: { total, vus }, alea: { total, noms,
+progression: null }, marques: { b, a, s }, marchands: [{ pnj, x, y, etherite, boutiques }], marchandsTotal, contenus: [{ id, nom,
+debloque, lien, quete }] }, provenances, nonSuivi }`. Chaque catégorie a son propre total ; aucun pourcentage ne les mélange.
+`marques` compte des points d'apparition possibles (un point peut servir à plusieurs rangs), jamais des positions en direct.
+
+## `chasse --liste`
+
+Les billets sans ouvrir la carte : `{ billets: [{ nom, recompenses, monnaie, marchands, cibles: [{ nom, zone, tues, requis, alea,
+recompenses: { experience, gils, quantiteMonnaie }, monnaie: { id, nom }, marchands: [{ pnj, zone, x, y, etherite }],
+points: [{ nom, zone, x, y, nature }] }] }], carte: null }`. `nature` : « possible » (point d'apparition) ou « observé » (relevé communautaire).
+
+## `actualites` (calculé par le terminal, sans le plugin)
+
+`{ source, langue, actualise, erreurs, monde: { name, center, status, category, creation } | null, enCours, aVenir, maintenances,
+annonces, toutes }` ; chaque annonce : `{ id, type, titre, etat, debut, fin, formeDate, quand, debutDans, finDans, dates, lien, publie,
+resume, source }`. `dates` est la phrase officielle d'où viennent les dates ; sans elle, `debut` et `fin` valent `null` (rien n'est estimé).

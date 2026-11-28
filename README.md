@@ -24,6 +24,8 @@ sur la carte du jeu). Les réponses sont en français.
 | Collections | `collection [montures\|mini-familiers\|emotes\|coiffures\|orchestrions\|cartes\|accessoires\|lunettes\|bardes\|souvenirs]` avec `--manquants`, `--sans-chance`, `--facile` ; `hauts-faits`, `exploration`, `peche`, `mage-bleu`, `triple-triade` |
 | Personnage | `perso`, `allies`, `compagnie`, `chocobo`, `compagnons`, `mirage`, `reliques`, `inventaire` |
 | Contenus spéciaux | `eureka`, `bozja`, `croissant`, `ile`, `cosmique`, `evenements`, `logement` |
+| Zones et missions | `autour [ZONE\|ici]` (ce qu'il reste dans une zone, par catégorie), `mission NOM` (taille, renforts, déblocage, récompenses) |
+| Vie du jeu | `actualites` (Lodestone officiel : événements, maintenances, lettres du producteur, état des mondes ; sans le jeu) |
 | Économie (Universalis) | `vente`, `transfo`, `prix`, `liquidite`, `arbitrage`, `investissement`, `vendeur`, `ventes`, `farm gils`, `economie`, `gils`, `monnaies` |
 | Suivi | `historique`, `progression [aujourd'hui\|semaine\|mois]`, `suivi` (objectifs), `alertes`, `ff14 --veille` (notifications) |
 | Carte du jeu | `chasse`, `carte quete\|objet\|vents\|efface`, `exploration --carte`, `peche --carte` |
