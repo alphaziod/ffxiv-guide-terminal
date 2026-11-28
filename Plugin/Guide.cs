@@ -73,7 +73,18 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             return "inconnu";
         var center = data.Sheet<WorldDCGroupType>().GetRowOrDefault(world.DataCenter.RowId);
         var region = center?.Region.RowId switch { 1 => "Japon", 2 => "Amérique du Nord", 3 => "Europe", 4 => "Océanie", _ => null };
-        var details = string.Join(", ", new[] { center?.Name.ExtractText(), region }.Where(text => !string.IsNullOrEmpty(text)));
+        // The sheets put some data centers together (Chaos and Light share one group): take the exact
+        // split from Universalis when it answers, otherwise show only the region rather than a wrong name.
+        string? dataCenter = null;
+        try
+        {
+            dataCenter = (market as IMarketData)?.DataCenters().FirstOrDefault(known => known.Worlds.Contains(worldId))?.Name;
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            dataCenter = null;
+        }
+        var details = string.Join(", ", new[] { dataCenter, region }.Where(text => !string.IsNullOrEmpty(text)));
         return details.Length > 0 ? $"{world.Name.ExtractText()} ({details})" : world.Name.ExtractText();
     }
 
