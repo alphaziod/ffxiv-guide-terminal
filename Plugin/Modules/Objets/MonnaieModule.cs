@@ -1,5 +1,5 @@
 // `monnaie NOM|ID`: one currency (tomestone, Grand Company seal, scrip…): balance and cap, weekly
-// limit, the shops that take it and what it buys (cheapest first). Read-only; reuses ExchangeIndex.
+// limit, the shops that take it and what it buys (gear by item level, then cheapest). Read-only; reuses ExchangeIndex.
 
 using Lumina.Excel.Sheets;
 
@@ -8,6 +8,7 @@ namespace GuideFFXIVTerminal;
 internal sealed class MonnaieModule : IGuideModule
 {
     private const int MaxExchanges = 25;
+    private const int MaxDataExchanges = 200;
     private const int MaxVendors = 12;
     private const int MaxSources = 12;
     private static readonly uint[] Seals = [20, 21, 22];
@@ -54,16 +55,17 @@ internal sealed class MonnaieModule : IGuideModule
             .OrderBy(entry => entry.Seasonal).ThenByDescending(entry => entry.Lines).ThenBy(entry => entry.Place.Pnj, StringComparer.Ordinal).ToArray();
         var unplaced = vendorTrades.Count(group => places.Of(group.Key).Count == 0);
 
-        // What it buys: simple trades only (one currency for one item), cheapest first.
-        var trades = index.ByCurrency[id].Where(exchange => !exchange.Seasonal)
-            .GroupBy(exchange => (exchange.ItemId, exchange.Cost)).Select(group => group.First())
-            .OrderBy(exchange => exchange.Cost).ThenBy(exchange => relations.Name(exchange.ItemId), StringComparer.Ordinal).ToArray();
-        var buys = trades.Take(MaxExchanges).Select(exchange =>
+        // What it buys: lines that take only this currency and give one item, gear by item level first, then cheapest (shops of events excluded).
+        var trades = index.Trades.Where(trade => !trade.Seasonal && trade.Costs.Count == 1 && trade.Costs[0].Item == id && trade.Gets.Count == 1)
+            .Select(trade => (Item: trade.Gets[0].Item, Quantity: trade.Gets[0].Quantity, Price: trade.Costs[0].Quantity))
+            .Distinct().OrderByDescending(trade => data.Sheet<Item>().GetRowOrDefault(trade.Item) is { } row && relations.IsEquipment(row) ? relations.ItemLevel(row) ?? 0 : 0)
+            .ThenBy(trade => trade.Price).ThenBy(trade => relations.Name(trade.Item), StringComparer.Ordinal).ToArray();
+        var buys = trades.Take(MaxDataExchanges).Select(exchange =>
         {
-            var bought = data.Sheet<Item>().GetRowOrDefault(exchange.ItemId);
-            return new MoneyExchange(new ItemRef(exchange.ItemId, relations.Name(exchange.ItemId),
-                bought is { } row && relations.IsEquipment(row) ? relations.ItemLevel(row) : null), exchange.Cost, exchange.Quantity,
-                owned is null ? null : owned >= exchange.Cost);
+            var bought = data.Sheet<Item>().GetRowOrDefault(exchange.Item);
+            return new MoneyExchange(new ItemRef(exchange.Item, relations.Name(exchange.Item),
+                bought is { } row && relations.IsEquipment(row) ? relations.ItemLevel(row) : null), exchange.Price, exchange.Quantity,
+                owned is null ? null : owned >= exchange.Price);
         }).ToArray();
 
         var sources = data.ItemSources(item).Take(MaxSources).Select(text => new { type = Guide.SourceType(text), texte = text }).ToArray();
@@ -91,12 +93,12 @@ internal sealed class MonnaieModule : IGuideModule
             lines.Add($"{unplaced} boutique(s) acceptent cette monnaie sans PNJ localisable dans les données.");
         if (buys.Length > 0)
         {
-            lines.Add($"Échanges contre cette monnaie ({trades.Length}, du moins cher au plus cher, boutiques d’événement exclues) :");
-            foreach (var buy in buys)
+            lines.Add($"Échanges contre cette monnaie ({trades.Length}, équipements du plus haut niveau d’objet au plus bas, puis du moins cher ; boutiques d’événement exclues) :");
+            foreach (var buy in buys.Take(MaxExchanges))
                 lines.Add($"  - {buy.objet.nom} [#{buy.objet.id}]{(buy.objet.niveauObjet is { } level ? $" niv. {level}" : "")}{(buy.quantite > 1 ? $" ×{buy.quantite}" : "")} : {Gil.Number(buy.prix)}"
                     + (buy.assez is { } enough ? (enough ? " — tu as assez" : $" — manque {Gil.Number(buy.prix - owned!.Value)}") : " — solde non lu"));
-            if (trades.Length > buys.Length)
-                lines.Add(SystemeText.More(trades.Length - buys.Length, $"`ffxiv-guide economie` pour les conversions rentables"));
+            if (trades.Length > MaxExchanges)
+                lines.Add(SystemeText.More(trades.Length - MaxExchanges, $"`ffxiv-guide economie` pour les conversions rentables"));
         }
         else
             lines.Add("Aucun échange simple contre cette monnaie dans les données.");

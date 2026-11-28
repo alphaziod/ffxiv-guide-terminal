@@ -167,7 +167,9 @@ internal sealed class ItemRelations(GameCatalog data, ICharacter character)
     /// <summary>Trades in which the item is part of the price: what it can be upgraded or exchanged into.</summary>
     internal (UpgradeEntry[] Rows, int Total) Upgrades(uint id)
     {
-        var lines = Distinct(Index.TradesByCost[id].Where(trade => !trade.Gets.All(get => get.Item == id))).ToArray();
+        // An upgrade gives a piece of gear and takes a piece of gear (plus tokens, gil…), not just currency for gear.
+        var lines = Distinct(Index.TradesByCost[id].Where(trade => !trade.Gets.All(get => get.Item == id)
+            && trade.Gets.Any(get => LevelOf(get.Item) is not null) && trade.Costs.Any(cost => LevelOf(cost.Item) is not null))).ToArray();
         var rows = lines.OrderBy(trade => trade.Seasonal).ThenByDescending(trade => trade.Gets.Max(get => LevelOf(get.Item) ?? 0)).ThenBy(trade => trade.ShopId)
             .SelectMany(trade => Located(trade).Select(place =>
             {
@@ -187,7 +189,7 @@ internal sealed class ItemRelations(GameCatalog data, ICharacter character)
     private IEnumerable<ShopPlace?> Located(ShopTrade trade)
     {
         var found = ShopPlaces.For(data).Of(trade.ShopId);
-        return found.Count == 0 ? [null] : found;
+        return found.Count == 0 ? new ShopPlace?[] { null } : found.Cast<ShopPlace?>();
     }
 
     /// <summary>The same line repeated in several shops of one NPC counts once.</summary>
