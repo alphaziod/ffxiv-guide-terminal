@@ -11,4 +11,7 @@ internal static class HighlightPlan
 
     /// <summary>Last state seen per game window (for `nettoyage diagnostic`): written by the game thread.</summary>
     internal static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> Seen = new();
+
+    /// <summary>When the last `nettoyage` finished (UTC ticks), for the in-game scan button.</summary>
+    internal static long ScannedAt;
 }

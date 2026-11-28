@@ -17,6 +17,7 @@
     <Reference Include="FFXIVClientStructs" HintPath="$(DalamudPath)/FFXIVClientStructs.dll" Private="false" />
     <Reference Include="InteropGenerator.Runtime" HintPath="$(DalamudPath)/InteropGenerator.Runtime.dll" Private="false" />
     <Reference Include="Lumina" HintPath="$(DalamudPath)/Lumina.dll" Private="false" />
+    <Reference Include="Dalamud.Bindings.ImGui" HintPath="$(DalamudPath)/Dalamud.Bindings.ImGui.dll" Private="false" />
     <Reference Include="Lumina.Excel" HintPath="$(DalamudPath)/Lumina.Excel.dll" Private="false" />
     <None Update="GuideFFXIVTerminal.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Data/HuntSpawnPoints.json" LogicalName="GuideFFXIVTerminal.HuntSpawnPoints.json" />

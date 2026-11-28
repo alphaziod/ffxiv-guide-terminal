@@ -88,7 +88,7 @@ internal sealed partial class NettoyageModule : IGuideModule
         // Gear: keep the highest item level per class and slot (two rings), everything else leaves (the player checks).
         var best = Rule(settings, "meilleur-ilvl")
             ? BestGear.Compute(data, groups.Select(group => (group.Key.ItemId, group.Key.Hq))
-                .Concat(worn.Select(id => (id, false))).Concat((snapshot?.GearsetItems ?? new HashSet<uint>()).Select(id => (id, false))))
+                .Concat(worn.Select(id => (id, false))).Concat((snapshot?.GearsetItems ?? new HashSet<uint>()).Select(id => (id, false))), character.JobLevels)
             : null;
 
         var tradable = groups.Select(group => group.Key.ItemId).Where(id => items.GetRowOrDefault(id) is { } row && TradeGuide.IsTradable(row)).Distinct().ToArray();
@@ -189,7 +189,7 @@ internal sealed partial class NettoyageModule : IGuideModule
                     if (quantity > 1)
                         proposals.Add(Leave("vendre", $"doublon de ta meilleure pièce ({forJobs}) : un exemplaire gardé", quantity - 1, quantity - 1));
                     else
-                        proposals.Add(Make("proteges", $"meilleure pièce pour {forJobs} (iLvl {row.LevelItem.RowId})"));
+                        proposals.Add(Make("proteges", $"gardée pour {forJobs} (iLvl {row.LevelItem.RowId}, niv. {row.LevelEquip} requis)"));
                     continue;
                 }
                 var stored = dresser?.Contains(row.RowId) == true ? " · déjà dans la coiffeuse mirage" : armoire?.Contains(row.RowId) == true ? " · déjà dans l’armoire" : "";
@@ -254,6 +254,7 @@ internal sealed partial class NettoyageModule : IGuideModule
                 .Concat(sealsGroup.Select(proposal => (proposal, Highlight.Seals)))
                 .GroupBy(entry => (entry.proposal.Id, entry.proposal.Hq)).ToDictionary(group => group.Key, group => group.First().Item2)
             : null;
+        Interlocked.Exchange(ref HighlightPlan.ScannedAt, DateTime.UtcNow.Ticks);
 
         var lines = new List<string>
         {

@@ -124,11 +124,30 @@ internal static class NettoyageModuleTests
         uint[] In(string group) => best.GetProperty(group).EnumerateArray().Select(entry => entry.GetProperty("id").GetUInt32()).ToArray();
         Expect.That(In("vendre").Concat(In("sceaux")).Contains(weak.RowId), $"pièce plus faible ({weak.Name.ExtractText()}, iLvl {weak.LevelItem.RowId}) : proposée");
         Expect.That(best.GetProperty("proteges").EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == strong.RowId
-            && entry.GetProperty("motif").GetString()!.StartsWith("meilleure pièce")) || In("vendre").Concat(In("sceaux")).Contains(strong.RowId),
+            && entry.GetProperty("motif").GetString()!.StartsWith("gardée pour")) || In("vendre").Concat(In("sceaux")).Contains(strong.RowId),
             "meilleure pièce gardée (ou seule sa copie en trop part)");
         Expect.That(best.GetProperty("vendre").EnumerateArray().Concat(best.GetProperty("sceaux").EnumerateArray())
             .Any(entry => entry.GetProperty("id").GetUInt32() == strong.RowId && entry.GetProperty("motif").GetString()!.Contains("doublon de ta meilleure pièce")
                           && entry.GetProperty("quantite").GetInt32() == 1), "copie en trop de la meilleure pièce : proposée, un exemplaire gardé");
+
+        // Levelling: the best piece the class can wear now is kept, and a piece bought ahead is kept too.
+        var gearRows = items.Where(row => !row.Name.IsEmpty && row.EquipSlotCategory.RowId is >= 3 and <= 8 && row.PriceLow > 0 && !row.IsIndisposable
+                                          && row.ClassJobCategory.RowId > 0 && row.LevelItem.RowId > 0).ToArray();
+        var whm = gearRows.GroupBy(row => (row.EquipSlotCategory.RowId, row.ClassJobCategory.RowId)).First(group => group.Any(row => row.LevelEquip is > 40 and <= 50)
+            && group.Any(row => row.LevelEquip is > 1 and <= 30) && group.Any(row => row.LevelEquip is >= 60 and <= 90)).ToArray();
+        var categoryRow = catalog.Sheet<ClassJobCategory>().GetRow(whm[0].ClassJobCategory.RowId);
+        var job = catalog.Sheet<ClassJob>().First(row => row.RowId > 0 && QuestAvailability.CategoryColumns.TryGetValue(catalog.ClassJobAbbreviation(row.RowId) ?? "", out var column)
+                                                         && column.GetValue(categoryRow) is true);
+        var now = whm.Where(row => row.LevelEquip is > 40 and <= 50).MaxBy(row => row.LevelItem.RowId);
+        var older = whm.Where(row => row.LevelEquip is > 1 and <= 30).MaxBy(row => row.LevelItem.RowId);
+        var later = whm.Where(row => row.LevelEquip is >= 60 and <= 90).MaxBy(row => row.LevelItem.RowId);
+        var leveller = new TestCharacter { Key = "nett000000000006", Levels = new Dictionary<uint, int> { [job.RowId] = 50 },
+            ModuleData = new NettoyageSnapshot(new HashSet<uint>()),
+            Holdings = [new InventoryStack(now.RowId, 1, false, "arsenal"), new InventoryStack(older.RowId, 1, false, "arsenal"), new InventoryStack(later.RowId, 1, false, "arsenal")] };
+        var lev = JsonSerializer.SerializeToElement(Expect.Run(catalog, leveller, "nettoyage", market: new FixedMarket([])).Data);
+        string Where(uint id) => new[] { "vendre", "sceaux", "verifier", "marche", "proteges" }.First(group => lev.GetProperty(group).EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == id));
+        Expect.That(Where(now.RowId) == "proteges" && Where(later.RowId) == "proteges" && Where(older.RowId) is "vendre" or "sceaux",
+            $"montée de niveau : pièce équipable gardée ({Where(now.RowId)}), pièce achetée en avance gardée ({Where(later.RowId)}), ancienne pièce proposée ({Where(older.RowId)})");
 
         // Gear sets not read: every piece of gear stays protected.
         var blind = new TestCharacter { Key = "nett000000000002", Levels = new Dictionary<uint, int> { [24] = 100 }, ModuleData = new NettoyageSnapshot(null),

@@ -1,5 +1,9 @@
 // Best gear per class and slot, by item level: what `nettoyage` keeps. Two rings per class; a two-handed weapon
 // competes with one-handed main hands. Worn gear and gear-set items take part (they may be the best already).
+//
+// Per class, with its current level: the best piece the class can wear NOW is kept, and every piece bought ahead
+// (required level above the current one, better than what it can wear) is kept too. A class never played keeps
+// only its single best piece.
 
 using Lumina.Excel.Sheets;
 
@@ -16,7 +20,7 @@ internal sealed class BestGear
     /// <summary>Why an item is not kept: "MBL garde Bague X (iLvl 780)".</summary>
     internal string Better((uint Id, bool Hq) key) => better.GetValueOrDefault(key, "une meilleure pièce existe pour chacune de ses classes");
 
-    internal static BestGear Compute(GameCatalog data, IEnumerable<(uint Id, bool Hq)> owned)
+    internal static BestGear Compute(GameCatalog data, IEnumerable<(uint Id, bool Hq)> owned, IReadOnlyDictionary<uint, int>? levels = null)
     {
         var items = data.Sheet<Item>();
         var categories = data.Sheet<ClassJobCategory>();
@@ -53,16 +57,33 @@ internal sealed class BestGear
         foreach (var ((job, slot), list) in ranking)
         {
             var ordered = list.OrderByDescending(entry => entry.Row.LevelItem.RowId).ThenByDescending(entry => entry.Key.Hq).ToList();
-            var keep = ordered.Take(slot == Ring ? 2 : 1).ToList();
             var label = jobs.First(entry => entry.RowId == job).Abbreviation.ExtractText();
-            foreach (var entry in keep)
+            var level = levels?.GetValueOrDefault(job) ?? 0;
+            var count = slot == Ring ? 2 : 1;
+            List<((uint Id, bool Hq) Key, Item Row)> keep;
+            var ahead = new List<((uint Id, bool Hq) Key, Item Row)>();
+            if (level <= 0)
+                keep = ordered.Take(count).ToList();
+            else
             {
-                if (!keptFor.TryGetValue(entry.Key, out var labels))
-                    keptFor[entry.Key] = labels = [];
-                labels.Add(label);
+                keep = ordered.Where(entry => entry.Row.LevelEquip <= level).Take(count).ToList();
+                var bestNow = keep.Count == 0 ? 0 : keep.Min(entry => entry.Row.LevelItem.RowId);
+                ahead = ordered.Where(entry => entry.Row.LevelEquip > level && entry.Row.LevelItem.RowId > bestNow).ToList();
             }
-            foreach (var entry in ordered.Skip(keep.Count))
-                result.better.TryAdd(entry.Key, $"{label} garde {keep[0].Row.Name.ExtractText()} (iLvl {keep[0].Row.LevelItem.RowId})");
+            foreach (var entry in keep)
+                Add(entry.Key, label);
+            foreach (var entry in ahead)
+                Add(entry.Key, $"{label} plus tard (niv. {entry.Row.LevelEquip} requis, tu es niv. {level})");
+            var reference = keep.Count > 0 ? keep[0] : ahead.Count > 0 ? ahead[^1] : default;
+            foreach (var entry in ordered.Except(keep).Except(ahead))
+                result.better.TryAdd(entry.Key, reference.Row.RowId == 0 ? $"{label} n’en a pas l’usage"
+                    : $"{label} garde {reference.Row.Name.ExtractText()} (iLvl {reference.Row.LevelItem.RowId})");
+        }
+        void Add((uint, bool) key, string label)
+        {
+            if (!keptFor.TryGetValue(key, out var labels))
+                keptFor[key] = labels = [];
+            labels.Add(label);
         }
         foreach (var (key, labels) in keptFor)
             result.Kept[key] = string.Join(", ", labels.Distinct().Take(6)) + (labels.Distinct().Count() > 6 ? "…" : "");
