@@ -63,6 +63,7 @@ class Presentation:
     links: list[tuple[str, tuple[str, ...], str]] = field(default_factory=list)
     default: str = ""                           # table shown first
     body: Text | None = None                    # composed fiche (else the guide's text lines are shown)
+    buttons: list[tuple[str, tuple[str, ...], str]] = field(default_factory=list)   # page switches (ON/OFF), shown above the table
 
 
 # --------------------------------------------------------------------------- helpers
@@ -716,7 +717,11 @@ def cleanup(reply) -> Presentation:
         summary.append("\n" + str(data["coiffeuse"]), style="#8d86a3")
     summary.append("\n" + ("En jeu : rouge = à virer (PNJ ou sceaux), jaune = à vérifier. " if data.get("surbrillance") else "Surbrillance en jeu coupée. ")
                    + "La liste se met à jour toute seule après tes ventes. Vente : à faire toi-même (le plugin ne vend jamais).", style="#8d86a3")
-    return Presentation("table", summary, tables, default="vendre")
+    colours = bool(data.get("surbrillance"))
+    farm = data.get("profil") == "montures"
+    buttons = [(f"Couleurs en jeu : {'ON' if colours else 'OFF'}", ("nettoyage", "surbrillance", "non" if colours else "oui"), "note"),
+               (f"Profil farm de montures : {'ON' if farm else 'OFF'}", ("nettoyage", "profil", "normal" if farm else "montures"), "note")]
+    return Presentation("table", summary, tables, default="vendre", buttons=buttons)
 
 
 def mission_fiche(reply) -> Presentation:

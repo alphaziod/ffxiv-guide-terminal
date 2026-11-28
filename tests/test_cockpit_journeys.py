@@ -678,6 +678,13 @@ class CleanupJourney(Journey):
             await self.wait(pilot, lambda: ("nettoyage", "garder", "5106") in self.guide.sent, "la règle « garder » est envoyée")
             await self.wait(pilot, lambda: self.guide.sent.count(("nettoyage",)) >= 2, "la simulation est relancée")
             self.assertGreater(len(self.guide.sent), sent)
+            # Page switch, one click (seen in use: settings must be reachable from the software, ON/OFF).
+            button = app.query_one("#pbtn-0")
+            self.assertTrue(button.display)
+            self.assertEqual(str(button.label), "Couleurs en jeu : OFF")
+            await pilot.click("#pbtn-0")
+            await self.wait(pilot, lambda: ("nettoyage", "surbrillance", "oui") in self.guide.sent, "le bouton ON/OFF envoie le réglage")
+            self.assertEqual(str(app.query_one("#pbtn-1").label), "Profil farm de montures : OFF")
 
 
 if __name__ == "__main__":

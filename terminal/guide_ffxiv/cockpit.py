@@ -289,6 +289,8 @@ class Cockpit(App):
     #tablepane { height: 1fr; }
     #summary { height: auto; max-height: 2; padding: 0 1; color: $text; text-style: bold; }
     #tools { height: 1; }
+    #page-buttons { height: auto; display: none; }
+    .page-button { min-width: 24; height: 3; margin: 0 1 0 0; }
     #section { width: 30; height: 1; border: none; }
     #section > SelectCurrent { border: none; height: 1; padding: 0 1; background: $panel2; }
     #filter { width: 1fr; height: 1; border: none; padding: 0 1; background: $panel2; color: $text; }
@@ -438,6 +440,9 @@ class Cockpit(App):
                             yield OptionList(id="favorites")
                     with Vertical(id="tablepane"):
                         yield Static("", id="summary")
+                        with Horizontal(id="page-buttons"):
+                            for index in range(3):
+                                yield Button("", id=f"pbtn-{index}", classes="page-button")
                         with Horizontal(id="tools"):
                             yield Select([], id="section", prompt="Section", allow_blank=True)
                             yield Input(placeholder="Filtrer · Ctrl+F", id="filter")
@@ -1138,9 +1143,26 @@ class Cockpit(App):
         seconds = max(0, int(time.time() - stamp))
         return f"{seconds} s" if seconds < 60 else f"{seconds // 60} min" if seconds < 3600 else f"{seconds // 3600} h"
 
+    def paint_buttons(self):
+        """Page switches (e.g. Nettoyage : couleurs en jeu ON/OFF): persistent buttons, relabelled per page."""
+        buttons = list(getattr(self.pres, "buttons", []) or [])
+        self.find("page-buttons", Horizontal).display = bool(buttons)
+        self.page_buttons = {}
+        for index in range(3):
+            button = self.find(f"pbtn-{index}", Button)
+            if index < len(buttons):
+                label, argv, kind = buttons[index]
+                button.label = self.tx(label)
+                button.variant = "success" if label.endswith("ON") else "default"
+                button.display = True
+                self.page_buttons[f"pbtn-{index}"] = (argv, kind)
+            else:
+                button.display = False
+
     def paint_table(self):
         page = self.page
         pres = self.pres
+        self.paint_buttons()
         tables = {table.key: table for table in pres.tables}
         if page.section not in tables:
             page.section = pres.default if pres.default in tables else (pres.tables[0].key if pres.tables else "")
@@ -1755,6 +1777,9 @@ class Cockpit(App):
             self.render_page()
         elif button.id == "save-settings":
             self.save_settings()
+        elif button.id and button.id.startswith("pbtn-") and button.id in getattr(self, "page_buttons", {}):
+            argv, kind = self.page_buttons[button.id]
+            self.perform(argv, kind)
 
     def action_favorite(self):
         page = self.page

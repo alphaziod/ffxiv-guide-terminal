@@ -92,7 +92,7 @@ class FakeGuide:
             return self.unpack("carte-vents")
         if key == ("nettoyage",):
             return self.unpack("nettoyage")
-        if key[:2] in (("nettoyage", "garder"), ("nettoyage", "vendre"), ("nettoyage", "retirer")):
+        if key[:2] in (("nettoyage", "garder"), ("nettoyage", "vendre"), ("nettoyage", "retirer"), ("nettoyage", "surbrillance"), ("nettoyage", "profil")):
             return True, ["Minerai de cuivre : toujours gardé.", "Relance `nettoyage` pour la simulation."], None
         if key == ("evenements",):
             return self.unpack("evenements")
