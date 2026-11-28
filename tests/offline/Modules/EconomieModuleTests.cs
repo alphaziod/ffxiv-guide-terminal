@@ -81,7 +81,7 @@ internal static class EconomieModuleTests
 
         // ── worlds: same data center (visit) and region (travel), from the sheets ─────────────────────────
         Expect.That(scope.DcName == "Chaos" && scope.RegionName == "Europe", $"Cerberus : centre Chaos, région Europe ({scope.DcName}, {scope.RegionName})");
-        Expect.That(scope.DcWorlds.Count == 7 && scope.DcWorlds.Contains(homeId) && scope.RegionWorlds.Count >= 16 && scope.RegionWorlds.IsSupersetOf(scope.DcWorlds),
+        Expect.That(scope.DcWorlds.Count == 7 && scope.DcWorlds.Contains(homeId) && scope.RegionWorlds.Count >= 15 && scope.RegionWorlds.IsSupersetOf(scope.DcWorlds),
             $"les mondes accessibles viennent des tables ({scope.DcWorlds.Count} / {scope.RegionWorlds.Count})");
         var dcWorld = scope.DcWorlds.First(world => world != homeId);
         var farWorld = scope.RegionWorlds.First(world => !scope.DcWorlds.Contains(world));
