@@ -69,6 +69,7 @@ internal static class CollectionsModuleTests
         var soloData = Json(solo, "manquants");
         Expect.That(soloData.Count > 0 && soloData.Count < missingData.Count && solo.Lines.Any(line => line.Contains("Filtre solo")),
             $"--solo : un sous-ensemble des manquants ({soloData.Count}/{missingData.Count}), filtre expliqué");
+        Expect.That(!solo.Lines.Any(line => line.Contains(": échange ") || line.Contains("haut fait")), "--solo : aucune source d’échange ou de haut fait affichée : " + Expect.Text(solo));
         var obtained = Expect.Run(catalog, character, "collection", "montures", Opt("obtenus"));
         Expect.That(Json(obtained, "manquants").Count == 100 && obtained.Lines.Any(line => line.StartsWith("Obtenus : 100")),
             "--obtenus : les 100 montures possédées : " + string.Join(" | ", obtained.Lines.Take(3)));

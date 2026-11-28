@@ -128,7 +128,9 @@ internal sealed partial class CollectionModule : IGuideModule
         }
 
         var filtered = rows.Where(row => (!noLuck || row.Best is Ease.Buy or Ease.Reward) && (!easy || row.Origins.Any(origin => origin.Easy))
-                                         && (!solo || row.Origins.Any(origin => origin.Solo == true))).ToList();
+                                         && (!solo || row.Origins.Any(origin => origin.Solo == true)))
+            // Under --solo, only the solo ways are shown (seen in game: a currency exchange listed first looked like a solo source).
+            .Select(row => solo ? row with { Origins = [.. row.Origins.Where(origin => origin.Solo == true)] } : row).ToList();
         var filters = new[]
         {
             noLuck ? "sans chance (achat et récompenses garanties)" : null,
