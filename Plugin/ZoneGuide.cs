@@ -154,6 +154,7 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
         if (colour == "rouge")
             lines.Add("Le bilan inclut tous les états de la sélection. Le détail rouge affiche les blocages connus avec le type d’icône d’origine.");
         var firstSection = lines.Count;
+        var sections = new List<(uint Territory, string Name, List<object> Quests)>();
         var breakdown = new List<(string Name, Progress Count)>();
         var everything = new List<Entry>();
         foreach (var territory in territories.OrderBy(id => data.Zone(id), StringComparer.Ordinal))
@@ -174,6 +175,8 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
 
             var entries = all.Where(entry => ShouldList(entry, colour)).ToArray();
             lines.Add($"{name} — {entries.Length} quête(s) dans le détail");
+            var listed = new List<object>();
+            sections.Add((territory, name, listed));
             AppendProgress(lines, progress);
             foreach (var group in entries.GroupBy(entry => entry.Nearest).OrderBy(group => group.Key?.Name, StringComparer.Ordinal))
             {
@@ -188,6 +191,8 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
                     var state = entry.Sequence.HasValue ? "en cours" : entry.Access!.Status;
                     var category = entry.Located.Blue ? "bleue" : "non bleue";
                     lines.Add($"  - [{category} · {state}] {quest.Name.ExtractText()} [#{quest.RowId}] · niv. {quest.ClassJobLevel[0]}");
+                    var (x, y) = StructuredPoints.At(data, entry.Located.Start);
+                    listed.Add(new { id = quest.RowId, nom = quest.Name.ExtractText(), etat = state, couleur = category, niveau = (int)quest.ClassJobLevel[0], x, y });
                     if (data.StartingPoint(quest) is { } start)
                         lines.Add($"    Départ : {start}.");
                     if (entry.Alternative is { } alternate)
@@ -233,7 +238,13 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
             }
         }
 
-        return lines.Count == firstSection ? GuideReply.Error("Cette éthérite ne dessert pas la zone demandée.") : new GuideReply(true, lines);
+        if (lines.Count == firstSection)
+            return GuideReply.Error("Cette éthérite ne dessert pas la zone demandée.");
+        // One zone: structured quest list. The global balance (`zone toutes`) and multi-zone answers stay text only.
+        return new GuideReply(true, lines)
+        {
+            Data = sections.Count == 1 && !global ? new { zone = sections[0].Name, territoire = sections[0].Territory, quetes = sections[0].Quests } : null,
+        };
     }
 
     private sealed record Entry(LocatedQuest Located, bool Completed, byte? Sequence, QuestAccess? Access, TeleportPoint? Nearest, TeleportPoint? Alternative);

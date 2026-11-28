@@ -40,6 +40,15 @@ internal sealed class FlightIndex
     internal FlightRegion[] Regions { get; }
 }
 
+/// <summary>`Data` of `vol` without zone: one row per flight progression.</summary>
+internal sealed record FlightRegionData(string Zone, uint Territoire, string? Extension, bool VolDebloque,
+    int VentsObtenus, int VentsTotal, int QuetesFaites, int QuetesTotal);
+internal sealed record FlightSummaryData(FlightRegionData[] Regions);
+
+/// <summary>`Data` of `vol ZONE`: every aether current of the progression with its state.</summary>
+internal sealed record FlightCurrentData(string Nom, bool Obtenu, double? X, double? Y, uint? Quete);
+internal sealed record FlightDetailData(string Zone, uint Territoire, string? Extension, bool VolDebloque, FlightCurrentData[] Vents);
+
 internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestAvailability? shared = null)
 {
     private readonly QuestAvailability availability = shared ?? new(data, character);
@@ -84,7 +93,18 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
         }
         if (remaining.Length > 0)
             lines.Add("Pour voir les coordonnées et les quêtes précises, lance « vol » avec le nom d’une zone.");
-        return new GuideReply(true, lines);
+        var rows = regions.OrderBy(region => region.Set.RowId == RealmRebornFlightSet ? 0 : region.Set.RowId).Select(region =>
+        {
+            var missing = Remaining(region);
+            var fields = region.Currents.Count(row => row.QuestId == 0);
+            var quests = region.Currents.Length - fields;
+            var territory = region.Set.Territory.RowId;
+            return new FlightRegionData(
+                region.Set.RowId == RealmRebornFlightSet ? "A Realm Reborn (zones de départ)" : data.Zone(territory) ?? $"Zone #{territory}",
+                territory, StructuredPoints.ExtensionOf(data, territory), character.FlyingZones.Contains(region.Set.RowId),
+                fields - missing.Count(row => row.QuestId == 0), fields, quests - missing.Count(row => row.QuestId != 0), quests);
+        }).ToArray();
+        return new GuideReply(true, lines) { Data = new FlightSummaryData(rows) };
     }
 
     private GuideReply Details(FlightRegion region, uint territory)
@@ -96,8 +116,10 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
         var state = unlocked ? "vol débloqué" : missing.Length > 0 ? "vol à débloquer" : "état du vol à confirmer";
         lines.Add($"{name} — {state}");
         lines.Add($"Quêtes bleues restantes dans la zone : {RemainingBlue(territory)}.");
+        var structured = new FlightDetailData(name, territory, StructuredPoints.ExtensionOf(data, territory), unlocked,
+            region.Currents.OrderBy(current => current.QuestId != 0).Select(current => CurrentData(current, unlocked)).ToArray());
         if (unlocked)
-            return new GuideReply(true, lines);
+            return new GuideReply(true, lines) { Data = structured };
 
         lines.Add($"Restants : {Counts(region, missing)}.");
         if (region.Set.RowId == RealmRebornFlightSet)
@@ -122,7 +144,20 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
             AddQuest(lines, current.QuestId);
         if (missing.Any(row => row.QuestId == 0 && row.Location is not null))
             lines.Add($"Sur la carte du jeu : carte vents {(territory == character.TerritoryId ? "ici" : $"\"{name}\"")}");
-        return new GuideReply(true, lines);
+        return new GuideReply(true, lines) { Data = structured };
+    }
+
+    private FlightCurrentData CurrentData(FlightCurrent current, bool unlocked)
+    {
+        var obtained = unlocked || character.AttunedCurrents.Contains(current.Row.RowId);
+        if (current.QuestId == 0)
+        {
+            var (x, y) = StructuredPoints.At(data, current.Location);
+            return new FlightCurrentData($"Vent du terrain n°{current.FieldNumber}", obtained, x, y, null);
+        }
+        var start = data.Sheet<Quest>().GetRowOrDefault(current.QuestId)?.IssuerLocation.ValueNullable;
+        var (qx, qy) = StructuredPoints.At(data, start);
+        return new FlightCurrentData(data.Graph.Name(current.QuestId), obtained, qx, qy, current.QuestId);
     }
 
     private FlightCurrent[] Remaining(FlightRegion region) =>

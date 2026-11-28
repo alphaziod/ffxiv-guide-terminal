@@ -1,12 +1,63 @@
 // `carte` command: turns a quest, item, aether currents or hunt targets into map markers.
 
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Numerics;
+using Dalamud.Utility;
 using Lumina.Excel.Sheets;
 
 namespace GuideFFXIVTerminal;
 
 /// <summary>A point to draw. <see cref="World"/> is the world position (X, Z); <see cref="Icon"/> a game map icon id.</summary>
 internal sealed record MapPin(uint TerritoryId, uint MapId, Vector2 World, string Label, int Radius = 0, uint Icon = MapIcons.Flag);
+
+/// <summary>Structured point of the `Data` replies: name, zone and in-game map coordinates (null when unknown).</summary>
+internal sealed record MapPoint(string Nom, string? Zone, double? X, double? Y);
+
+/// <summary>`Data` of `carte`: what was sent to the game map, and the points of other maps that were not shown.</summary>
+internal sealed record MapData(string? Titre, int Places, MapPoint[] Points, MapPoint[] Ailleurs, bool Efface);
+
+/// <summary>Conversions from game positions to the numbers of the structured `Data` replies.</summary>
+internal static class StructuredPoints
+{
+    /// <summary>Map coordinates (the X/Y shown on the map, one decimal) of a world position on a map.</summary>
+    [SuppressMessage("Interoperability", "CA1416", Justification = "MapUtil.WorldToMap performs managed coordinate arithmetic.")]
+    internal static (double? X, double? Y) At(GameCatalog data, uint mapId, Vector2 world)
+    {
+        if (data.Sheet<Map>().GetRowOrDefault(mapId) is not { SizeFactor: > 0 } map)
+            return (null, null);
+        var point = MapUtil.WorldToMap(world, map);
+        return (Round(point.X), Round(point.Y));
+    }
+
+    /// <summary>Map coordinates of a Level row (same map choice as <see cref="GameCatalog.Position"/>).</summary>
+    internal static (double? X, double? Y) At(GameCatalog data, Level? level)
+    {
+        if (level is not { } spot || spot.Territory.RowId == 0)
+            return (null, null);
+        var territory = data.Sheet<TerritoryType>().GetRowOrDefault(spot.Territory.RowId);
+        return At(data, spot.Map.RowId > 0 ? spot.Map.RowId : territory?.Map.RowId ?? 0, new Vector2(spot.X, spot.Z));
+    }
+
+    internal static MapPoint Point(GameCatalog data, string name, Level? level)
+    {
+        var (x, y) = At(data, level);
+        return new MapPoint(name, level is { Territory.RowId: > 0 } ? data.Zone(level.Value.Territory.RowId) : null, x, y);
+    }
+
+    /// <summary>A pin as a point: its label is "name — place (X · Y)", the name is what precedes the place.</summary>
+    internal static MapPoint Point(GameCatalog data, MapPin pin)
+    {
+        var cut = pin.Label.LastIndexOf(" — ", StringComparison.Ordinal);
+        var (x, y) = At(data, pin.MapId, pin.World);
+        return new MapPoint(cut > 0 ? pin.Label[..cut] : pin.Label, data.Zone(pin.TerritoryId), x, y);
+    }
+
+    internal static string? ExtensionOf(GameCatalog data, uint territoryId) =>
+        data.Sheet<ExVersion>().GetRowOrDefault(data.Sheet<TerritoryType>().GetRowOrDefault(territoryId)?.ExVersion.RowId ?? 0)?.Name.ExtractText();
+
+    private static double Round(float value) => double.Parse(value.ToString("F1", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+}
 
 internal interface IMapDisplay
 {
@@ -31,7 +82,8 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             return GuideReply.Error("La carte du jeu n’est pas accessible dans cette session.");
         var kind = QuestGraph.Normalize(target);
         if (kind is "efface" or "effacer" or "retire" or "aucun")
-            return map.Clear() is { } failure ? GuideReply.Error(failure) : GuideReply.Output("Marqueur retiré de la carte.");
+            return map.Clear() is { } failure ? GuideReply.Error(failure)
+                : new GuideReply(true, ["Marqueur retiré de la carte."]) { Data = new MapData(null, 0, [], [], true) };
 
         var (title, pins, error) = kind switch
         {
@@ -63,7 +115,11 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
         }
         if (pins.Length - elsewhere.Length > MaxPins)
             lines.Add($"La carte du jeu limite l’affichage à {MaxPins} points.");
-        return new GuideReply(true, lines);
+        return new GuideReply(true, lines)
+        {
+            Data = new MapData(title, chosen.Length, chosen.Select(pin => StructuredPoints.Point(data, pin)).ToArray(),
+                elsewhere.Select(pin => StructuredPoints.Point(data, pin)).ToArray(), false),
+        };
     }
 
     private (string, MapPin[], string?) Quest(string query)

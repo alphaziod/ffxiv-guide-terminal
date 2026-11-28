@@ -34,7 +34,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "journal" => Journal(),
             "zone" => new ZoneGuide(data, character, availability).Run(request),
             "vol" => new FlightGuide(data, character, availability).Run(request.Query),
-            "quete" => WithQuest(request.Query, QuestDetails),
+            "quete" => WithQuest(request.Query, QuestSheet),
             "suite" => QuestSeries(request.Query),
             "objet" => FindItem(request.Query),
             "butin" => new LootGuide(data, character).Run(request),
@@ -63,7 +63,10 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         lines.Add(shown.Ok
             ? "Carte du jeu ouverte sur les cibles restantes (`carte efface` pour retirer les marqueurs)."
             : $"Carte du jeu non ouverte : {shown.Lines.FirstOrDefault() ?? "raison inconnue"}");
-        return new GuideReply(true, lines);
+        return new GuideReply(true, lines)
+        {
+            Data = (reply.Data as HuntData ?? new HuntData([], null)) with { Carte = shown.Ok ? shown.Data as MapData : null },
+        };
     }
 
     /// <summary>"Cerberus (Chaos, Europe)": world, its data center and the data center's region.</summary>
@@ -134,9 +137,23 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
 
     private GuideReply Journal()
     {
-        var rows = Graph.Quests.Values.Where(row => character.Sequence(row.Id).HasValue).OrderBy(row => row.Name)
-            .SelectMany(row => QuestDetails(row.Id).Lines.Append("")).ToArray();
-        return rows.Length == 0 ? GuideReply.Output("Aucune quête ordinaire en cours dans le journal.") : new GuideReply(true, rows);
+        var active = Graph.Quests.Values.Where(row => character.Sequence(row.Id).HasValue).OrderBy(row => row.Name).ToArray();
+        var rows = active.SelectMany(row => QuestDetails(row.Id).Lines.Append("")).ToArray();
+        var entries = active.Select(row => JournalEntry(row.Id)).ToArray();
+        return rows.Length == 0 ? new GuideReply(true, ["Aucune quête ordinaire en cours dans le journal."]) { Data = entries }
+            : new GuideReply(true, rows) { Data = entries };
+    }
+
+    /// <summary>Structured journal row: current step, its objectives and the zone of the step when the sheet gives one.</summary>
+    private object JournalEntry(uint id)
+    {
+        var row = data.Sheet<Quest>().GetRow(id);
+        var step = character.Sequence(id) ?? 0;
+        var zone = row.TodoParams.Where(entry => entry.ToDoCompleteSeq == step).SelectMany(entry => entry.ToDoLocation)
+            .Where(location => location.RowId > 0).Select(location => location.ValueNullable).OfType<Level>()
+            .Where(level => level.Territory.RowId > 0).Select(level => data.Zone(level.Territory.RowId))
+            .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
+        return new { id, nom = Graph.Name(id), etape = (int)step, objectifs = data.ActiveObjectives(row, step).ToArray(), zone };
     }
 
     private GuideReply QuestSeries(string query)
@@ -275,6 +292,80 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         return new GuideReply(true, lines);
     }
 
+    /// <summary>`quete`: the detail lines of <see cref="QuestDetails"/> plus the same information in structured form.</summary>
+    private GuideReply QuestSheet(uint id) => QuestDetails(id) with { Data = QuestData(id) };
+
+    private object QuestData(uint id)
+    {
+        var row = data.Sheet<Quest>().GetRow(id);
+        var step = character.Sequence(id);
+        var done = character.Completed(id);
+        var access = step.HasValue || done ? null : availability.Check(row);
+        var status = step.HasValue ? $"en cours (séquence {step})" : done ? "terminée" : access!.Status;
+        var objectives = step is byte sequence ? data.ActiveObjectives(row, sequence).ToArray() : [];
+        var items = new List<object>();
+        if (!done)
+        {
+            foreach (var (item, name) in data.Supplemental.RequiredItems(id)
+                .Select(entry => (Entry: entry, Name: data.Sheet<Item>().GetRowOrDefault(entry.Id)?.Name.ExtractText()))
+                .Where(entry => !string.IsNullOrWhiteSpace(entry.Name)))
+                items.Add(new { id = item.Id, nom = name + (item.Hq ? " HQ" : ""), quantite = (int?)item.Quantity, possede = character.InventoryCount(item.Id, item.Hq) });
+            if (!step.HasValue)
+                foreach (var wanted in data.QuestScriptItems(row))
+                    if (data.Sheet<Item>().GetRowOrDefault(wanted)?.Name.ExtractText() is { Length: > 0 } name && !string.IsNullOrWhiteSpace(name))
+                        items.Add(new { id = wanted, nom = name, quantite = (int?)null, possede = OwnedCount(wanted) });
+        }
+        object? start = null;
+        var requirements = new List<object>();
+        var alternatives = new List<object[]>();
+        if (!step.HasValue && !done)
+        {
+            if (data.StartingPoint(row) is not null)
+            {
+                var level = row.IssuerLocation.ValueNullable;
+                var (x, y) = StructuredPoints.At(data, level);
+                var teleports = level is { Territory.RowId: > 0 } ? data.Zones.TeleportsFor(level.Value.Territory.RowId).ToArray() : [];
+                start = new
+                {
+                    pnj = data.Sheet<ENpcResident>().GetRowOrDefault(row.IssuerStart.RowId)?.Singular.ExtractText() is { Length: > 0 } npc ? npc : null,
+                    zone = level is { Territory.RowId: > 0 } ? data.Zone(level.Value.Territory.RowId) : null,
+                    x,
+                    y,
+                    etherite = ZoneIndex.Nearest(level, teleports)?.Name,
+                };
+            }
+            var route = Graph.Requirements(id, availability.Satisfied);
+            foreach (var previous in route.Required)
+                requirements.Add(new { id = previous, nom = Graph.Name(previous), etat = PrerequisiteState(previous) });
+            foreach (var options in route.Alternatives)
+            {
+                var possible = options.Where(option => !availability.IsUnreachable(option)).ToArray();
+                if (possible.Length > 0)
+                    alternatives.Add(possible.Select(option => (object)new { id = option, nom = Graph.Name(option), etat = PrerequisiteState(option) }).ToArray());
+            }
+        }
+        return new
+        {
+            id,
+            nom = Graph.Name(id),
+            etat = status,
+            niveau = row.ClassJobLevel[0] > 0 ? (int?)row.ClassJobLevel[0] : null,
+            extension = data.Sheet<ExVersion>().GetRowOrDefault(row.Expansion.RowId)?.Name.ExtractText(),
+            depart = start,
+            prerequis = requirements,
+            alternatives,
+            objets = items,
+            objectifs = objectives,
+            blocages = access?.Blockers ?? [],
+            aVerifier = access?.Unknowns ?? [],
+            recompenses = Array.Empty<object>(),
+            suite = Array.Empty<object>(),
+        };
+    }
+
+    private string PrerequisiteState(uint id) =>
+        character.Completed(id) ? "terminée" : character.Sequence(id).HasValue ? "en cours" : availability.Check(data.Sheet<Quest>().GetRow(id)).Status;
+
     /// <summary>
     /// Items the quest script asks the player to bring (RITEM parameters), e.g. the base weapon of a
     /// relic quest, with how many the character owns anywhere (bags, armoury, saddlebag, equipped).
@@ -321,10 +412,61 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         return items.Length switch
         {
             0 => GuideReply.Error($"Aucun objet trouvé pour « {query} »."),
-            1 => new GuideReply(true, ItemDetails(items[0]).ToList()),
+            1 => new GuideReply(true, ItemDetails(items[0]).ToList()) { Data = ItemData(items[0]) },
             _ => GuideReply.Error(["Plusieurs objets correspondent. Choisis un ID :", .. items.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")])
         };
     }
+
+    private object ItemData(Item item)
+    {
+        var id = item.RowId;
+        var breakdown = InventaireModule.Breakdown(data, character, storage, clock?.Invoke() ?? DateTimeOffset.UtcNow, id).ToArray();
+        var sources = data.ItemSources(item).Select(text => new { type = SourceType(text), texte = text }).ToList();
+        foreach (var recipe in data.Crafts.ByResult[id].Take(5))
+        {
+            var type = data.Sheet<CraftType>().GetRowOrDefault(recipe.CraftType.RowId)?.Name.ExtractText();
+            var level = recipe.RecipeLevelTable.ValueNullable?.ClassJobLevel;
+            sources.Add(new { type = "artisanat", texte = $"Recette : {type} niv. {level} · produit {recipe.AmountResult}." });
+        }
+        double? price = data.Sources.SoldByVendor(id) && item.PriceMid > 0 ? item.PriceMid : null;
+        var vendors = data.Vendors(id).Select(pin => StructuredPoints.Point(data, pin)).DistinctBy(point => (point.Nom, point.Zone, point.X, point.Y)).Take(10)
+            .Select(point => new
+            {
+                pnj = point.Nom.StartsWith("Vendeur ", StringComparison.Ordinal) ? point.Nom["Vendeur ".Length..] : point.Nom,
+                zone = point.Zone,
+                x = point.X,
+                y = point.Y,
+                prix = price,
+            }).ToArray();
+        var quests = data.Sources.QuestRewards[id].Take(10)
+            .Where(quest => data.Sheet<Quest>().GetRowOrDefault(quest)?.Name.ExtractText() is { Length: > 0 })
+            .Select(quest => new { id = quest, nom = data.Sheet<Quest>().GetRow(quest).Name.ExtractText() }).ToArray();
+        return new
+        {
+            id,
+            nom = item.Name.ExtractText(),
+            inventaire = character.InventoryCount(id),
+            repartition = breakdown.Length == 0 ? null : string.Join(" ", breakdown),
+            sources,
+            vendeurs = vendors,
+            quetes = quests,
+        };
+    }
+
+    private static string SourceType(string text) => text switch
+    {
+        _ when text.StartsWith("Échangeable", StringComparison.Ordinal) => "marché",
+        _ when text.StartsWith("Vendeur", StringComparison.Ordinal) || text.StartsWith("Vendu en boutique", StringComparison.Ordinal) => "vendeur",
+        _ when text.StartsWith("Récolte", StringComparison.Ordinal) => "récolte",
+        _ when text.StartsWith("Pêche", StringComparison.Ordinal) || text.Contains("points de pêche", StringComparison.Ordinal) => "pêche",
+        _ when text.StartsWith("Récompense de quête", StringComparison.Ordinal) => "quête",
+        _ when text.StartsWith("Butin", StringComparison.Ordinal) || text.StartsWith("ALÉA", StringComparison.Ordinal)
+            || text.Contains("sources d’instance", StringComparison.Ordinal) || text.Contains("sources de monstres", StringComparison.Ordinal)
+            || text.Contains(" autres ALÉA ", StringComparison.Ordinal) => "butin",
+        _ when text.StartsWith("Échange", StringComparison.Ordinal) => "échange",
+        _ when text.StartsWith("Recette", StringComparison.Ordinal) => "artisanat",
+        _ => "autre",
+    };
 
     private IEnumerable<string> ItemDetails(Item item)
     {

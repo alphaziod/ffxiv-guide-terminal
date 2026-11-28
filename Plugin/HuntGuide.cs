@@ -8,6 +8,11 @@ namespace GuideFFXIVTerminal;
 internal sealed record HuntTarget(string Bill, string Name, int Kills, int Needed, uint TerritoryId, uint MapId,
     string? Fate, MapPin[] Pins, string[] SpawnZones);
 
+/// <summary>`Data` of `chasse`: bills with their targets; <see cref="Carte"/> is set when the game map was opened.</summary>
+internal sealed record HuntTargetData(string Nom, string? Zone, int Tues, int Requis, string? Alea, MapPoint[] Points);
+internal sealed record HuntBillData(string Nom, HuntTargetData[] Cibles);
+internal sealed record HuntData(HuntBillData[] Billets, MapData? Carte);
+
 internal sealed class HuntGuide(GameCatalog data, ICharacter character)
 {
     /// <summary>MobHuntOrderType.Type of elite mark bills.</summary>
@@ -17,7 +22,10 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
     {
         var targets = Targets().ToArray();
         if (character.HuntBills.Count == 0)
-            return GuideReply.Output("Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal).");
+            return new GuideReply(true, ["Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal)."])
+            {
+                Data = new HuntData([], null),
+            };
         var lines = new List<string> { $"Chasse en cours · {character.HuntBills.Count} billet(s)" };
         foreach (var bill in targets.GroupBy(target => target.Bill))
         {
@@ -44,7 +52,10 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
             }
         }
         lines.Add("Pour afficher les cibles restantes sur la carte : carte chasse.");
-        return new GuideReply(true, lines);
+        var bills = targets.GroupBy(target => target.Bill).Select(bill => new HuntBillData(bill.Key, bill.Select(target =>
+            new HuntTargetData(target.Name, data.Zone(target.TerritoryId), target.Kills, target.Needed, target.Fate,
+                target.Pins.Select(pin => StructuredPoints.Point(data, pin)).ToArray())).ToArray())).ToArray();
+        return new GuideReply(true, lines) { Data = new HuntData(bills, null) };
     }
 
     internal IEnumerable<HuntTarget> Targets()
