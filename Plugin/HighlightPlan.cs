@@ -1,0 +1,11 @@
+// What `nettoyage` asks the in-game highlight to colour (see InventoryHighlighter, game side only).
+
+namespace GuideFFXIVTerminal;
+
+internal enum Highlight : byte { None, Sell, Check, Seals }
+
+internal static class HighlightPlan
+{
+    /// <summary>(item, HQ) → colour; replaced as a whole (never edited in place), null = nothing coloured.</summary>
+    internal static volatile IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? Current;
+}

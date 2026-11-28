@@ -91,7 +91,45 @@ internal sealed class QuestAvailability
         CheckExpansion(quest, blockers);
         CheckGrandCompany(quest, blockers, unknowns);
         CheckOtherConditions(quest, unknowns);
+        CheckMounts(quest, blockers, unknowns);
         return new QuestAccess(blockers.ToArray(), unknowns.ToArray(), null, jobSwitch);
+    }
+
+    // ── Mounts the server checks (not described in the game sheets) ───────────
+
+    /// <summary>
+    /// Quests the NPC only offers once some mounts are learned. The sheets do not describe it (server check), so the
+    /// list is written here: Kirin's quest asks for the six mounts of the A Realm Reborn extreme trials.
+    /// Seen in game: the quest was shown "accessible" while two of the mounts were missing.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<uint, string[]> MountGatedQuests = new Dictionary<uint, string[]>
+    {
+        [65968] = ["Aithon", "Xanthos", "Gullfaxi", "Enbarr", "Markab", "Boréas"],   // Qui se ressemble s'assemble → Kirin
+    };
+
+    private void CheckMounts(Quest quest, List<string> blockers, List<string> unknowns)
+    {
+        if (!MountGatedQuests.TryGetValue(quest.RowId, out var names))
+            return;
+        var mounts = CollectionCatalog.For(data).Kinds.First(kind => kind.Key == "montures").Entries;
+        var items = data.Sheet<Item>();
+        var missing = new List<string>();
+        var unread = new List<string>();
+        foreach (var name in names)
+        {
+            var entry = mounts.FirstOrDefault(mount => string.Equals(mount.Name, name, StringComparison.OrdinalIgnoreCase));
+            var whistle = entry?.Items.Select(id => items.GetRowOrDefault(id)).FirstOrDefault(row => row is not null);
+            switch (whistle is { } row ? character.ItemUnlocked(row) : null)
+            {
+                case true: break;
+                case false: missing.Add(name); break;
+                default: unread.Add(name); break;
+            }
+        }
+        if (missing.Count > 0)
+            blockers.Add($"montures à posséder : {string.Join(", ", missing)} (condition du serveur, absente des données du jeu ; lue sur tes montures).");
+        if (unread.Count > 0)
+            unknowns.Add($"montures à posséder, état non lu : {string.Join(", ", unread)}.");
     }
 
     // ── Prerequisites and choices ─────────────────────────────────────────────

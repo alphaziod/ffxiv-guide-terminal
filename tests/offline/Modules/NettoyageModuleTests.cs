@@ -65,10 +65,18 @@ internal static class NettoyageModuleTests
         Expect.That(Reason("proteges", gear[1].RowId).Contains("porté"), "équipement porté protégé");
         Expect.That(Reason("proteges", gear[2].RowId).Contains("set d’équipement"), "équipement d’un set protégé");
         Expect.That(Reason("proteges", unknown.RowId).Contains("valeur au marché inconnue"), "valeur inconnue protégée");
-        Expect.That(Ids("verifier").Contains(gear[0].RowId) && Reason("verifier", gear[0].RowId).Contains("doublon")
-            && data.GetProperty("verifier").EnumerateArray().Single(entry => entry.GetProperty("id").GetUInt32() == gear[0].RowId).GetProperty("quantite").GetInt32() == 1,
-            "doublon d’équipement : un exemplaire gardé, l’autre à vérifier (jamais vendu directement)");
-        Expect.That(Ids("verifier").Contains(oldGear.RowId) && Reason("verifier", oldGear.RowId).Contains("glamour"), "équipement ancien : à vérifier (glamour)");
+        string GroupOf(uint id) => new[] { "vendre", "verifier", "sceaux", "marche", "proteges" }.First(group => Ids(group).Contains(id));
+        var dupGroup = GroupOf(gear[0].RowId);
+        Expect.That(dupGroup is "verifier" or "sceaux" && Reason(dupGroup, gear[0].RowId).Contains("doublon")
+            && data.GetProperty(dupGroup).EnumerateArray().Single(entry => entry.GetProperty("id").GetUInt32() == gear[0].RowId).GetProperty("quantite").GetInt32() == 1,
+            $"doublon d’équipement : un exemplaire gardé, l’autre à vérifier ou en sceaux (jamais vendu directement) : {dupGroup}");
+        var oldGroup = GroupOf(oldGear.RowId);
+        Expect.That(oldGroup is "verifier" or "sceaux" && Reason(oldGroup, oldGear.RowId).Contains("glamour"), "équipement ancien : à vérifier (glamour)");
+        Expect.That(HighlightPlan.Current is { } plan && plan.GetValueOrDefault((cheap.RowId, false)) == Highlight.Sell
+            && plan.GetValueOrDefault((dye.RowId, false)) == Highlight.None, "surbrillance : rouge pour la vente, rien sur une teinture");
+        if (data.GetProperty("sceaux").GetArrayLength() > 0)
+            Expect.That(data.GetProperty("sceaux")[0].GetProperty("sceaux").GetInt32() > 0 && data.GetProperty("sceaux")[0].GetProperty("motif").GetString()!.Contains("livraison experte"),
+                "équipement vert/bleu : livraison experte avec le nombre de sceaux");
 
         // Rules and lists.
         Expect.That(Expect.Run(catalog, character, "nettoyage", "regle faible-valeur non").Ok, "désactiver une règle");
@@ -83,6 +91,23 @@ internal static class NettoyageModuleTests
         Expect.That(kept.GetProperty("vendre").GetArrayLength() == 0 && kept.GetProperty("proteges").EnumerateArray().Any(entry => entry.GetProperty("motif").GetString()!.Contains("garder")),
             "un objet de la liste « garder » n’est jamais proposé");
         Expect.That(!Expect.Run(catalog, character, "nettoyage", "auto").Ok, "mode automatique refusé : le plugin ne vend jamais");
+
+        // Gear already in the glamour dresser: this copy can leave (never if it is worn or in a gear set).
+        var dressed = new TestCharacter { Key = "nett000000000003", Levels = new Dictionary<uint, int> { [24] = 100 },
+            ModuleData = new NettoyageSnapshot(new HashSet<uint>(), new MirageSnapshot([oldGear.RowId], null)),
+            Holdings = [new InventoryStack(oldGear.RowId, 1, false, "arsenal")] };
+        Expect.That(Expect.Run(catalog, dressed, "nettoyage", "regle sceaux non").Ok, "règle sceaux coupée");
+        var dressedData = JsonSerializer.SerializeToElement(Expect.Run(catalog, dressed, "nettoyage", market: market).Data);
+        Expect.That(dressedData.GetProperty("vendre").GetArrayLength() == 1 && dressedData.GetProperty("vendre")[0].GetProperty("motif").GetString()!.Contains("coiffeuse"),
+            "copie déjà dans la coiffeuse mirage : proposée à la vente");
+        // A doubtful listing (no recent sale) is never "kept for the market" blindly.
+        var doubtful = new FixedMarket(new() { [(valuable.RowId, false)] = new MarketPrice(valuable.RowId, false, 500_000, null, null, 0, null, null, 0, DateTimeOffset.UtcNow) });
+        var lone = new TestCharacter { Key = "nett000000000004", ModuleData = new NettoyageSnapshot(new HashSet<uint>()), Holdings = [new InventoryStack(valuable.RowId, 1, false, "sacs")] };
+        var loneData = JsonSerializer.SerializeToElement(Expect.Run(catalog, lone, "nettoyage", market: doubtful).Data);
+        Expect.That(loneData.GetProperty("marche").GetArrayLength() == 0, "prix douteux : jamais compté comme valeur sûre");
+        // Profile « farm de montures » and highlight switch.
+        Expect.That(Expect.Run(catalog, character, "nettoyage", "profil montures").Ok && Expect.Run(catalog, character, "nettoyage", "surbrillance non").Ok, "profil et surbrillance");
+        Expect.That(Expect.Run(catalog, character, "nettoyage", market: market).Ok && HighlightPlan.Current is null, "surbrillance coupée : plus rien n’est coloré");
 
         // Gear sets not read: every piece of gear stays protected.
         var blind = new TestCharacter { Key = "nett000000000002", Levels = new Dictionary<uint, int> { [24] = 100 }, ModuleData = new NettoyageSnapshot(null),

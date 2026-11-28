@@ -957,6 +957,9 @@ class Cockpit(App):
             self.show_markers_info()
         if page is self.page and self.alive:
             self.render_page()
+        if page.argv == ("nettoyage",) and page is self.page and self.alive:
+            # After each manual sale the list must follow: re-read while the page stays open.
+            self.set_timer(15, lambda: self.page is page and not page.loading and self.load(page))
         if page.argv[:1] == ("cache",) and page.replies and isinstance(page.replies[0].data, dict):
             job = page.replies[0].data.get("job") or {}
             if job.get("enCours") and page is self.page:

@@ -490,6 +490,15 @@ class ChatGPTPromptJourney(Journey):
                 self.assertTrue(app.page.claude and "Ma question : zzqx ?" in app.page.replies[0].extra.get("prompt", ""), (app.page.claude, app.page.replies[0].lines))
 
 
+class PastedCommandTest(unittest.TestCase):
+    def test_shell_command_typed_in_the_cockpit_runs_the_command(self):
+        # Seen in use: "ffxiv-guide --json carte quete 65968" became a ChatGPT prompt instead of the command.
+        for text in ("ffxiv-guide --json carte quete 65968", "ff14 carte quete 65968", "--json carte quete 65968"):
+            plan = tui.plan_for(text)
+            self.assertEqual(plan.attempts, [["carte", "quete", "65968"]], text)
+            self.assertIsNone(plan.question, text)
+
+
 class QuestFicheJourney(Journey):
     async def test_quest_fiche_destination_rewards_unlocks_and_anti_spoiler(self):
         app = Cockpit()
@@ -659,7 +668,7 @@ class CleanupJourney(Journey):
             self.assertIn("2 place(s) libérée(s)", summary)
             self.assertIn("le plugin ne vend jamais", summary)
             first = app.rows[0]
-            self.assertIn("faible valeur", first.cells[4])
+            self.assertIn("faible valeur", first.cells[5])
             table = app.query_one("#rows")
             table.focus()
             table.move_cursor(row=0)

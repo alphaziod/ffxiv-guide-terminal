@@ -163,9 +163,14 @@ def split_words(text: str) -> list[str]:
                 quote = char
         prepared.append(char)
     try:
-        return shlex.split("".join(prepared))
+        words = shlex.split("".join(prepared))
     except ValueError:
-        return text.split()
+        words = text.split()
+    # A command pasted as typed in a shell ("ffxiv-guide --json carte quete 65968") is the same command:
+    # the program name and --json are dropped (seen in use: it was turned into a ChatGPT prompt).
+    while words and (words[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1].removesuffix(".exe") in ("ffxiv-guide", "ff14") or words[0] == "--json"):
+        words = words[1:]
+    return [word for word in words if word != "--json"]
 
 
 PRIVATE_USE = re.compile("[\ue000-\uf8ff]")

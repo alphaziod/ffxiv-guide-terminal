@@ -143,9 +143,15 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
         if (character.Completed(quest.RowId))
             return ("", [], $"{name} est déjà terminée.");
         return quest.IssuerLocation.ValueNullable is { } start && start.Territory.RowId > 0
-            ? ($"{name} · départ", [data.Pin(start, $"Départ de {name}") with { Icon = MapIcons.Quest(data, quest) }], null)
+            ? ($"{name} · départ", [WithAetheryte(data.Pin(start, $"Départ de {name}"), start) with { Icon = MapIcons.Quest(data, quest) }], null)
             : ("", [], $"Lieu de départ de {name} inconnu dans les données du client.");
     }
+
+    /// <summary>Adds the nearest aetheryte to a pin's text ("… · éthérite Glas des revenants"): where to teleport.</summary>
+    private MapPin WithAetheryte(MapPin pin, Level level) =>
+        ZoneIndex.Nearest(level, data.Zones.TeleportsFor(level.Territory.RowId).ToArray()) is { } aetheryte
+            ? pin with { Label = $"{pin.Label} · éthérite {aetheryte.Name}" }
+            : pin;
 
     private Quest? ResolveQuest(string query, out string? error)
     {

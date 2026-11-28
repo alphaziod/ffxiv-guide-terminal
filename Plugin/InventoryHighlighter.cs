@@ -1,0 +1,190 @@
+// In-game highlight of the `nettoyage` plan: slots of the inventory, armoury chest and saddlebag are tinted
+// (red = to sell, yellow = check, blue = Grand Company seals). Read-only UI: nothing is sent to the servers.
+//
+// The windows do not say which bag page or armoury tab they show, so each window's displayed icons are matched
+// against the candidate containers; when no container clearly matches, nothing is tinted (never a wrong colour).
+
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Game.Inventory;
+using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using Lumina.Excel.Sheets;
+
+namespace GuideFFXIVTerminal;
+
+internal sealed unsafe class InventoryHighlighter : IDisposable
+{
+    private static readonly GameInventoryType[] Bags =
+        [GameInventoryType.Inventory1, GameInventoryType.Inventory2, GameInventoryType.Inventory3, GameInventoryType.Inventory4];
+    private static readonly GameInventoryType[] Armoury =
+    [
+        GameInventoryType.ArmoryMainHand, GameInventoryType.ArmoryOffHand, GameInventoryType.ArmoryHead, GameInventoryType.ArmoryBody,
+        GameInventoryType.ArmoryHands, GameInventoryType.ArmoryLegs, GameInventoryType.ArmoryFeets, GameInventoryType.ArmoryEar,
+        GameInventoryType.ArmoryNeck, GameInventoryType.ArmoryWrist, GameInventoryType.ArmoryRings, GameInventoryType.ArmorySoulCrystal,
+    ];
+    private static readonly GameInventoryType[] Saddlebags =
+        [GameInventoryType.SaddleBag1, GameInventoryType.SaddleBag2, GameInventoryType.PremiumSaddleBag1, GameInventoryType.PremiumSaddleBag2];
+
+    private static readonly string[] GridNames =
+        ["InventoryGrid0E", "InventoryGrid1E", "InventoryGrid2E", "InventoryGrid3E", "InventoryGrid0", "InventoryGrid1", "InventoryGrid2", "InventoryGrid3", "InventoryGrid"];
+    private static readonly string[] OtherNames = ["ArmouryBoard", "InventoryBuddy", "InventoryBuddy2"];
+
+    private static IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? Plan => HighlightPlan.Current;
+
+    private readonly IAddonLifecycle lifecycle;
+    private readonly IGameInventory inventory;
+    private readonly IGameGui gui;
+    private readonly Lumina.Excel.ExcelSheet<Item> items;
+    private readonly Dictionary<uint, uint> icons = [];
+    private readonly HashSet<string> tinted = [];
+
+    internal InventoryHighlighter(IAddonLifecycle lifecycle, IGameInventory inventory, IGameGui gui, GameCatalog data)
+    {
+        this.lifecycle = lifecycle;
+        this.inventory = inventory;
+        this.gui = gui;
+        items = data.Sheet<Item>();
+        lifecycle.RegisterListener(AddonEvent.PostDraw, [.. GridNames, .. OtherNames], OnDraw);
+    }
+
+    private void OnDraw(AddonEvent type, AddonArgs args)
+    {
+        var plan = Plan;
+        var name = args.AddonName;
+        if (plan is null || plan.Count == 0)
+        {
+            if (tinted.Remove(name))
+                Paint(name, (AtkUnitBase*)args.Addon.Address, null);
+            return;
+        }
+        tinted.Add(name);
+        Paint(name, (AtkUnitBase*)args.Addon.Address, plan);
+    }
+
+    private void Paint(string name, AtkUnitBase* addon, IReadOnlyDictionary<(uint, bool), Highlight>? plan)
+    {
+        if (addon is null || !addon->IsVisible)
+            return;
+        Span<nint> slots = stackalloc nint[50];
+        var count = Slots(name, addon, slots);
+        if (count == 0)
+            return;
+        var container = plan is null ? (GameInventoryType?)null : Match(name, slots[..count]);
+        for (var index = 0; index < count; index++)
+        {
+            var slot = (AtkComponentDragDrop*)slots[index];
+            if (slot is null || slot->OwnerNode is null)
+                continue;
+            var colour = Highlight.None;
+            if (container is { } kind && plan is not null)
+            {
+                var content = inventory.GetInventoryItems(kind);
+                if (index < content.Length && content[index].BaseItemId != 0)
+                    colour = plan.GetValueOrDefault((content[index].BaseItemId, content[index].IsHq));
+            }
+            Tint(&slot->OwnerNode->AtkResNode, colour);
+        }
+    }
+
+    private static int Slots(string name, AtkUnitBase* addon, Span<nint> slots)
+    {
+        var count = 0;
+        if (name.StartsWith("InventoryGrid", StringComparison.Ordinal))
+            foreach (var slot in ((AddonInventoryGrid*)addon)->Slots)
+                slots[count++] = (nint)slot.Value;
+        else if (name == "ArmouryBoard")
+            foreach (var slot in ((AddonArmouryBoard*)addon)->Slots)
+                slots[count++] = (nint)slot.Value;
+        else
+        {
+            // Saddlebag: its drag-and-drop components in node order (35 per page).
+            for (var index = 0; index < addon->UldManager.NodeListCount && count < 50; index++)
+            {
+                var node = addon->UldManager.NodeList[index];
+                if (node is null || (ushort)node->Type < 1000)
+                    continue;
+                var component = ((AtkComponentNode*)node)->Component;
+                if (component is not null && component->GetComponentType() == ComponentType.DragDrop)
+                    slots[count++] = (nint)component;
+            }
+            slots[..count].Reverse();   // node lists are stored last-to-first
+        }
+        return count;
+    }
+
+    /// <summary>The container whose slot icons match the window's icons (≥ 80 % of the filled slots), or null.</summary>
+    private GameInventoryType? Match(string name, ReadOnlySpan<nint> slots)
+    {
+        ReadOnlySpan<GameInventoryType> candidates = name switch
+        {
+            "InventoryGrid0E" => Bags[..1], "InventoryGrid1E" => Bags[1..2], "InventoryGrid2E" => Bags[2..3], "InventoryGrid3E" => Bags[3..4],
+            "ArmouryBoard" => Armoury,
+            "InventoryBuddy" or "InventoryBuddy2" => Saddlebags,
+            _ => Bags,
+        };
+        GameInventoryType? best = null;
+        var bestScore = 0.0;
+        var tie = false;
+        foreach (var candidate in candidates)
+        {
+            var content = inventory.GetInventoryItems(candidate);
+            int filled = 0, same = 0;
+            for (var index = 0; index < slots.Length && index < content.Length; index++)
+            {
+                var slot = (AtkComponentDragDrop*)slots[index];
+                var shown = slot is null || slot->AtkComponentIcon is null ? 0u : slot->AtkComponentIcon->IconId % 1_000_000;
+                var expected = content[index].BaseItemId == 0 ? 0u : Icon(content[index].BaseItemId);
+                if (shown == 0 && expected == 0)
+                    continue;
+                filled++;
+                if (shown == expected)
+                    same++;
+            }
+            if (filled == 0)
+                continue;
+            var score = (double)same / filled;
+            if (score > bestScore)
+                (best, bestScore, tie) = (candidate, score, false);
+            else if (Math.Abs(score - bestScore) < 1e-9)
+                tie = true;
+        }
+        return best is not null && bestScore >= 0.8 && !tie ? best : null;
+    }
+
+    private uint Icon(uint item)
+    {
+        if (!icons.TryGetValue(item, out var icon))
+            icons[item] = icon = items.GetRowOrDefault(item)?.Icon ?? 0u;
+        return icon;
+    }
+
+    private static void Tint(AtkResNode* node, Highlight colour)
+    {
+        (short r, short g, short b) = colour switch
+        {
+            Highlight.Sell => ((short)90, (short)-40, (short)-40),
+            Highlight.Check => ((short)70, (short)50, (short)-50),
+            Highlight.Seals => ((short)-30, (short)10, (short)90),
+            _ => ((short)0, (short)0, (short)0),
+        };
+        node->AddRed = r;
+        node->AddGreen = g;
+        node->AddBlue = b;
+    }
+
+    public void Dispose()
+    {
+        lifecycle.UnregisterListener(AddonEvent.PostDraw, [.. GridNames, .. OtherNames], OnDraw);
+        HighlightPlan.Current = null;
+        // Remove the colours from the windows still open (on the game thread: Dispose runs there).
+        foreach (var name in tinted)
+        {
+            var addon = (AtkUnitBase*)gui.GetAddonByName(name).Address;
+            if (addon is not null)
+                Paint(name, addon, null);
+        }
+        tinted.Clear();
+    }
+}

@@ -12,7 +12,7 @@ internal sealed partial class NettoyageModule
         {
             var module = RaptureGearsetModule.Instance();
             if (module is null)
-                return new NettoyageSnapshot(null);
+                return new NettoyageSnapshot(null, new MirageModule().ReadGame(context, request) as MirageSnapshot);
             var items = new HashSet<uint>();
             foreach (ref var entry in module->Entries)
             {
@@ -22,11 +22,12 @@ internal sealed partial class NettoyageModule
                     if (item.ItemId > 0)
                         items.Add(item.ItemId % 1_000_000);   // HQ items are stored as id + 1 000 000
             }
-            return new NettoyageSnapshot(items);
+            // Glamour dresser and armoire: gear already stored there can leave the inventory.
+            return new NettoyageSnapshot(items, new MirageModule().ReadGame(context, request) as MirageSnapshot);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            return new NettoyageSnapshot(null);
+            return new NettoyageSnapshot(null, null);
         }
     }
 }

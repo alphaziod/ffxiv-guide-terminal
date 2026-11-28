@@ -667,40 +667,55 @@ def equipment(reply) -> Presentation:
                                                  drop=(4, 3))])
 
 
+RARITY = {1: "blanc", 2: "vert", 3: "bleu", 4: "violet", 7: "rose"}
+
+
 def cleanup(reply) -> Presentation:
-    """`nettoyage` (simulation): proposals with their reason, slots freed and gils, then what is kept and why."""
+    """`nettoyage` (simulation): proposals with their reason, slots freed and gils, then what is kept and why.
+    Every column sorts (value, rarity, copies); the plan is also coloured in the game's inventory windows."""
     data = reply.data
     totals = data.get("totaux") or {}
     tables = []
-    for key, title, columns in (("vendre", "À vendre au PNJ", ["Objet", "Qté", "Places", "Gils PNJ", "Motif"]),
-                                ("verifier", "À vérifier toi-même", ["Objet", "Qté", "Places", "Gils PNJ", "Motif"]),
-                                ("marche", "Garder pour le tableau des ventes", ["Objet", "Qté", "Places", "Marché", "Motif"]),
-                                ("proteges", "Protégés", ["Objet", "Qté", "Places", "Gils PNJ", "Motif"])):
+    for key, title, value_label in (("vendre", "À vendre au PNJ", "Gils PNJ"), ("sceaux", "Sceaux de grande compagnie", "Sceaux"),
+                                    ("verifier", "À vérifier toi-même", "Gils PNJ"), ("recycler", "Recyclables", "Gils PNJ"),
+                                    ("marche", "Garder pour le tableau des ventes", "Marché"), ("proteges", "Protégés", "Gils PNJ")):
         rows = []
         for item in data.get(key) or []:
             if not isinstance(item, dict):
                 continue
             ident = str(item.get("id"))
             name = str(item.get("nom")) + (" HQ" if item.get("hq") else "")
-            gils = item.get("gilsMarche") if key == "marche" else item.get("gilsPnj")
+            value = item.get("sceaux") if key == "sceaux" else item.get("gilsMarche") if key == "marche" else item.get("gilsPnj")
+            rarity = RARITY.get(item.get("rarete"), "—")
             actions = [("Fiche de l’objet", ("objet", ident), "open"), ("Prix par monde", ("prix", ident), "open")]
             if key != "proteges" or "garder" not in str(item.get("motif")):
                 actions.append(("Toujours garder", ("nettoyage", "garder", ident), "note"))
-            if key in ("verifier", "marche"):
+            if key in ("verifier", "marche", "recycler"):
                 actions.append(("Ajouter à la liste « vendre »", ("nettoyage", "vendre", ident), "note"))
             actions.append(("Retirer des listes", ("nettoyage", "retirer", ident), "note"))
-            rows.append(row([name, item.get("quantite"), item.get("places"), display(gils) if gils is not None else "—", str(item.get("motif"))],
-                            name, [str(item.get("motif")), "Emplacements : " + ", ".join(map(str, item.get("emplacements") or []))], actions,
-                            [sortable(name), sortable(item.get("quantite")), sortable(item.get("places")), sortable(gils or 0), sortable(item.get("motif"))]))
-        tables.append(Table(key, f"{title} ({len(rows)})", columns, rows, drop=(4, 1)))
+            details = [str(item.get("motif")), "Emplacements : " + ", ".join(map(str, item.get("emplacements") or []))]
+            if item.get("recyclage"):
+                details.append(f"Recyclage possible : {item['recyclage']}")
+            rows.append(row([name, rarity, item.get("doublons") or item.get("quantite"), item.get("places"),
+                             display(value) if value is not None else "—", str(item.get("motif"))],
+                            name, details, actions,
+                            [sortable(name), sortable(item.get("rarete") or 0), sortable(item.get("doublons") or 0), sortable(item.get("places")),
+                             sortable(value or 0), sortable(item.get("motif"))]))
+        if rows or key in ("vendre", "verifier"):
+            tables.append(Table(key, f"{title} ({len(rows)})", ["Objet", "Rareté", "Exemplaires", "Places", value_label, "Motif"], rows, drop=(5, 1, 2)))
     summary = Text("Simulation — rien n’est vendu. ", style="bold #f6c96b")
     summary.append(f"{totals.get('placesLiberees', 0)} place(s) libérée(s) · ≈ {display(totals.get('gilsPnj', 0))} gils au PNJ", style="bold")
+    if totals.get("sceaux"):
+        summary.append(f"  ·  ≈ {display(totals['sceaux'])} sceaux ({totals.get('placesSceaux', 0)} place(s))", style="#6fb6ff")
     if totals.get("placesAVerifier"):
-        summary.append(f"  ·  à vérifier : {totals['placesAVerifier']} place(s), ≈ {display(totals.get('gilsAVerifier', 0))} gils", style="#8d86a3")
+        summary.append(f"  ·  à vérifier : {totals['placesAVerifier']} place(s)", style="#8d86a3")
     rules = data.get("regles") or {}
-    summary.append("\nRègles : " + " · ".join(f"{name} {'✓' if on else '✗'}" for name, on in rules.items()) + f" · {data.get('prix')}", style="#8d86a3")
-    summary.append("\nVente : à faire toi-même chez un PNJ (le plugin ne vend jamais : règles Dalamud). Historique des ventes : aucune vente faite par le guide.",
-                   style="#8d86a3")
+    summary.append("\nRègles : " + " · ".join(f"{name} {'✓' if on else '✗'}" for name, on in rules.items())
+                   + f" · profil {data.get('profil', 'normal')} · {data.get('prix')}", style="#8d86a3")
+    if data.get("coiffeuse"):
+        summary.append("\n" + str(data["coiffeuse"]), style="#8d86a3")
+    summary.append("\n" + ("En jeu : rouge = à vendre, jaune = à vérifier, bleu = sceaux. " if data.get("surbrillance") else "Surbrillance en jeu coupée. ")
+                   + "La liste se met à jour toute seule après tes ventes. Vente : à faire toi-même (le plugin ne vend jamais).", style="#8d86a3")
     return Presentation("table", summary, tables, default="vendre")
 
 

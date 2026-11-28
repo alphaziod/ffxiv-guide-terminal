@@ -19,16 +19,18 @@ public sealed class Plugin : IDalamudPlugin
     private readonly CancellationTokenSource stopping = new();
     private readonly Thread listener;
     private readonly Perf perf;
+    private readonly InventoryHighlighter highlighter;
 
     public Plugin(IDalamudPluginInterface pluginInterface, IFramework framework, IClientState client,
         IPlayerState player, IDataManager data, IGameInventory inventory, IUnlockState unlocks,
-        IAetheryteList aetherytes, IPluginLog log)
+        IAetheryteList aetherytes, IPluginLog log, IAddonLifecycle lifecycle, IGameGui gui)
     {
         var configDirectory = pluginInterface.GetPluginConfigDirectory();
         var catalog = new GameCatalog(data.GameData, SupplementalCatalog.FindInstalled(configDirectory),
             error => log.Warning(error, "Les données complémentaires d’Allagan Tools sont indisponibles."));
         var map = new GameMap(framework);
         perf = new Perf(framework);
+        highlighter = new InventoryHighlighter(lifecycle, inventory, gui, catalog);
         var activityLog = new FileActivityLog(Path.Combine(configDirectory, "activites.json"));
         // Sheet data of the activity tracker, prepared once on the first activity command.
         var activityInputs = new Lazy<ActivityInputs>(() => PrepareActivities(catalog));
@@ -183,6 +185,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         stopping.Cancel();
         perf.Dispose();
+        highlighter.Dispose();
         try
         {
             bridge.Dispose();
