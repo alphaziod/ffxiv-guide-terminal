@@ -349,6 +349,11 @@ class NewsJourney(Journey):
             agenda = str(app.query_one("#card-agenda").query_one(".card-body").render())
             self.assertIn("Maintenance de tous les Mondes", agenda)
             self.assertIn("Cerberus", str(app.query_one("#status").render()))
+            wallet_card = app.query_one("#card-portefeuille").query_one(".card-body")
+            await self.wait(pilot, lambda: "gils" in str(wallet_card.render()), "le portefeuille se remplit")
+            wallet = str(wallet_card.render())
+            self.assertIn("1 919 092 gils", wallet)
+            self.assertLess(wallet.index("poétique"), wallet.index("Sceau"), "la monnaie au plafond vient d’abord")
             await pilot.click("#card-evenements-ffxiv")
             await self.loaded(pilot, app, ("actualites",))
             self.assertEqual(app.page.section, "en-cours")
@@ -368,6 +373,88 @@ class NewsJourney(Journey):
             await pilot.press("f8")
             await self.wait(pilot, lambda: ("carte", "efface") in self.guide.sent)
             self.assertIs(app.page, page)
+
+
+class PersonalisationJourney(Journey):
+    async def test_home_modules_resume_markers_indicator_and_ascii(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            # Resume: the last fiche comes back as it was, without a new request.
+            app.open_command(("objet", "5106"))
+            await self.loaded(pilot, app, ("objet", "5106"))
+            item_page = app.page
+            app.open_space("accueil")
+            await pilot.pause(0.2)
+            self.assertIn("Minerai de cuivre", str(app.query_one("#card-reprendre").query_one(".card-body").render()))
+            sent = len(self.guide.sent)
+            await pilot.click("#card-reprendre")
+            self.assertIs(app.page, item_page)
+            self.assertEqual(len(self.guide.sent), sent)
+            # Markers placed by the guide: count confirmed by the plugin, list reachable, cleared with the global button.
+            app.open_command(("carte", "vents", "Kozama'uka"))
+            await self.loaded(pilot, app, ("carte", "vents", "Kozama'uka"))
+            info = app.query_one("#markers-info")
+            self.assertTrue(info.has_class("-on"))
+            self.assertIn("12", str(info.label))
+            markers_page = app.page
+            app.open_space("accueil")
+            await pilot.click("#markers-info")
+            self.assertIs(app.page, markers_page)
+            await pilot.click("#clear-markers")
+            await self.wait(pilot, lambda: not info.has_class("-on"), "après effacement confirmé, l’indicateur disparaît")
+            # Home modules: hide one, move one first, persisted.
+            app.open_space("reglages")
+            await self.wait(pilot, lambda: app.page.kind == "settings")
+            modules = app.query_one("#set-modules")
+            keys = [key for key, _ in app.module_draft]
+            modules.focus()
+            modules.highlighted = keys.index("alertes")
+            await pilot.press("enter")                                  # hide « Alertes »
+            modules.highlighted = keys.index("agenda")
+            for _ in range(keys.index("agenda")):
+                await pilot.press("alt+up")                             # « Agenda » first
+            app.query_one("#set-ascii").value = True
+            app.query_one("#save-settings").focus()
+            await pilot.press("enter")
+            await self.wait(pilot, lambda: paths.settings().get("accueil") is not None, "accueil enregistré")
+            saved = paths.settings()["accueil"]
+            self.assertEqual(saved[0], "agenda")
+            self.assertNotIn("alertes", saved)
+            self.assertFalse(app.query_one("#card-alertes").display)
+            self.assertEqual(app.query_one("#cards").children[0].id, "card-agenda")
+            # ASCII mode: no special glyph left in the checklist.
+            app.open_command(("quotidien",))
+            await self.loaded(pilot, app, ("quotidien",))
+            table = app.query_one("#rows")
+            glyphs = "".join(str(table.get_cell_at((row, 0))) for row in range(table.row_count))
+            self.assertTrue(glyphs and all(char in "*v~ox8?" for char in glyphs), glyphs)
+
+
+class ClaudeJourney(Journey):
+    async def test_ai_answer_is_labelled_and_links_to_verified_fiches_and_quota_is_explained(self):
+        from unittest.mock import patch as mock_patch
+        answers = iter([
+            tui.Reply(True, ["Pour la débloquer, regarde `ffxiv-guide quete 66748` puis `objet 5106`."], 0.5, "avec le guide"),
+            tui.Reply(False, [tui.claude_error("Error: usage limit reached")], 0.1, ""),
+        ])
+
+        async def fake_claude(question, with_guide=True):
+            return next(answers)
+
+        with mock_patch.object(tui, "ask_claude", fake_claude), mock_patch.object(tui, "claude_ready", lambda: True):
+            app = Cockpit()
+            async with app.run_test(size=self.size) as pilot:
+                app.handle_input("pourquoi cette quête est-elle bloquée chez moi ?")
+                await self.wait(pilot, lambda: not app.page.loading and app.page.claude, "Claude répond")
+                self.assertIn("non vérifiée", app.pres.summary.plain)
+                links = self.option_texts(app, "fiche-links")
+                self.assertTrue(any("quete 66748" in text for text in links), links)
+                await self.choose(pilot, app, "fiche-links", "quete 66748")
+                await self.loaded(pilot, app, ("quete", "66748"))
+                app.handle_input("et pour la monture que me manque-t-il exactement ?")
+                await self.wait(pilot, lambda: not app.page.loading and app.page.claude, "deuxième réponse")
+                self.assertIn("Quota de Claude atteint", " ".join(app.page.replies[0].lines))
+                self.assertIn("fonctions locales", " ".join(app.page.replies[0].lines))
 
 
 if __name__ == "__main__":

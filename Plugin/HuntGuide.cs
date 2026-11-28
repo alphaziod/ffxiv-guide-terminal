@@ -6,11 +6,18 @@ using Lumina.Excel.Sheets;
 namespace GuideFFXIVTerminal;
 
 internal sealed record HuntTarget(string Bill, string Name, int Kills, int Needed, uint TerritoryId, uint MapId,
-    string? Fate, MapPin[] Pins, string[] SpawnZones);
+    string? Fate, MapPin[] Pins, string[] SpawnZones, uint RewardId = 0);
 
 /// <summary>`Data` of `chasse`: bills with their targets; <see cref="Carte"/> is set when the game map was opened.</summary>
-internal sealed record HuntTargetData(string Nom, string? Zone, int Tues, int Requis, string? Alea, MapPoint[] Points);
-internal sealed record HuntBillData(string Nom, HuntTargetData[] Cibles);
+/// <summary>
+/// Target of a bill. <c>Recompenses</c> (MobHuntReward) is null when the sheet has no reward; <c>Monnaie</c> and
+/// <c>Marchands</c> describe the hunt currency. Each point has a <c>nature</c>: "possible" or "observé".
+/// </summary>
+internal sealed record HuntTargetData(string Nom, string? Zone, int Tues, int Requis, string? Alea, MapPoint[] Points,
+    HuntRewardData? Recompenses = null, HuntCurrencyData? Monnaie = null, HuntMerchantData[]? Marchands = null);
+/// <summary>Bill: <c>Recompenses</c> is the sum over its targets.</summary>
+internal sealed record HuntBillData(string Nom, HuntTargetData[] Cibles,
+    HuntRewardData? Recompenses = null, HuntCurrencyData? Monnaie = null, HuntMerchantData[]? Marchands = null);
 internal sealed record HuntData(HuntBillData[] Billets, MapData? Carte);
 
 internal sealed class HuntGuide(GameCatalog data, ICharacter character)
@@ -52,9 +59,24 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
             }
         }
         lines.Add("Pour afficher les cibles restantes sur la carte : carte chasse.");
-        var bills = targets.GroupBy(target => target.Bill).Select(bill => new HuntBillData(bill.Key, bill.Select(target =>
-            new HuntTargetData(target.Name, data.Zone(target.TerritoryId), target.Kills, target.Needed, target.Fate,
-                target.Pins.Select(pin => StructuredPoints.Point(data, pin)).ToArray())).ToArray())).ToArray();
+        var rewards = HuntRewards.For(data);
+        var bills = targets.GroupBy(target => target.Bill).Select(bill =>
+        {
+            var cibles = bill.Select(target =>
+            {
+                var reward = rewards.Of(target.RewardId);
+                return new HuntTargetData(target.Name, data.Zone(target.TerritoryId), target.Kills, target.Needed, target.Fate,
+                    target.Pins.Select(pin => StructuredPoints.Point(data, pin)).ToArray(),
+                    reward?.Reward, reward?.Currency, reward?.Currency is { } currency ? rewards.Merchants(currency.Id) : null);
+            }).ToArray();
+            var known = cibles.Where(target => target.Recompenses is not null).ToArray();
+            var currencies = cibles.Select(target => target.Monnaie).OfType<HuntCurrencyData>().Distinct().ToArray();
+            return new HuntBillData(bill.Key, cibles,
+                known.Length == 0 ? null : new HuntRewardData(known.Sum(target => target.Recompenses!.Experience),
+                    known.Sum(target => target.Recompenses!.Gils), known.Sum(target => target.Recompenses!.QuantiteMonnaie)),
+                currencies.Length == 1 ? currencies[0] : null,
+                currencies.Length == 1 ? rewards.Merchants(currencies[0].Id) : null);
+        }).ToArray();
         return new GuideReply(true, lines) { Data = new HuntData(bills, null) };
     }
 
@@ -81,7 +103,7 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
                 {
                     fateName = fate.Name.ExtractText();
                     if (data.Sheet<Level>().GetRowOrDefault(fate.Location) is { } level && level.Territory.RowId > 0)
-                        pins.Add(data.Pin(level, $"ALÉA {fateName}") with { Icon = MapIcons.Fate });
+                        pins.Add(data.Pin(level, $"ALÉA {fateName}") with { Icon = MapIcons.Fate, Nature = "possible" });
                 }
                 var spawns = data.Supplemental.SpawnPositions(target.Name.RowId).ToArray();
                 // Spawn records are single sightings: keep points at least 2 map units apart.
@@ -92,16 +114,16 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
                         continue;
                     kept.Add(spawn.Position);
                     if (data.MapToWorld(spawn.TerritoryId, spawn.Position) is { } world && data.Pin(spawn.TerritoryId, world, name, 40) is { } pin)
-                        pins.Add(pin with { Icon = fateName is not null ? MapIcons.Fate : type?.Type == EliteBill ? MapIcons.EliteHunt : MapIcons.Hunt });
+                        pins.Add(pin with { Icon = fateName is not null ? MapIcons.Fate : type?.Type == EliteBill ? MapIcons.EliteHunt : MapIcons.Hunt, Nature = "observé" });
                 }
                 // Elite bills target B-rank marks, which appear on a fixed set of spawn points per zone.
                 if (type?.Type == EliteBill && pins.Count <= 1)
                     foreach (var point in HuntSpawns.For(territory, 'B').Take(MapGuide.MaxPins))
                         if (data.MapToWorld(territory, point.MapPosition) is { } world &&
                             data.Pin(territory, world, $"{name} · point d’apparition possible", 40) is { } pin)
-                            pins.Add(pin with { Icon = MapIcons.EliteHunt });
+                            pins.Add(pin with { Icon = MapIcons.EliteHunt, Nature = "possible" });
                 var zones = data.Supplemental.SpawnZones(target.Name.RowId).Select(data.Zone).OfType<string>().Distinct().ToArray();
-                yield return new HuntTarget(billName, name, kills, order.NeededKills, territory, map?.RowId ?? 0, fateName, pins.ToArray(), zones);
+                yield return new HuntTarget(billName, name, kills, order.NeededKills, territory, map?.RowId ?? 0, fateName, pins.ToArray(), zones, order.MobHuntReward.RowId);
             }
         }
     }

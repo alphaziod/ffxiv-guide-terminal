@@ -290,8 +290,41 @@ async def ask_claude(question: str, with_guide: bool = True) -> Reply:
             raise
         return Reply(False, ["Claude n’a pas répondu en 5 minutes."], time.monotonic() - start)
     text = out.decode("utf-8", "replace").strip() or err.decode("utf-8", "replace").strip()
-    return Reply(process.returncode == 0 and bool(text), [text or "Réponse vide."], time.monotonic() - start,
-                 "avec le guide" if guide else "")
+    if process.returncode != 0 or not text:
+        return Reply(False, [claude_error(text)], time.monotonic() - start, "avec le guide" if guide else "")
+    return Reply(True, [text], time.monotonic() - start, "avec le guide" if guide else "")
+
+
+def claude_error(text: str) -> str:
+    """A clear French message for Claude failures (the local guide keeps working)."""
+    key = text.casefold()
+    if any(word in key for word in ("usage limit", "rate limit", "quota", "limit reached", "too many requests", "429")):
+        reason = "quota de Claude atteint pour le moment"
+    elif any(word in key for word in ("overloaded", "529", "503", "unavailable")):
+        reason = "Claude est surchargé ou indisponible"
+    elif any(word in key for word in ("login", "logged in", "authenticat", "api key", "401")):
+        reason = "Claude Code n’est pas connecté (lance `claude` une fois pour te connecter)"
+    elif any(word in key for word in ("network", "connection", "timed out", "timeout", "enotfound", "getaddrinfo")):
+        reason = "pas de connexion à Claude"
+    else:
+        reason = "Claude n’a pas pu répondre" + (f" ({text.splitlines()[0][:120]})" if text else "")
+    return (f"{reason[:1].upper()}{reason[1:]}. Toutes les fonctions locales du guide restent disponibles : "
+            "commandes, phrases courtes, recherche (Ctrl+K).")
+
+
+COMMAND_IN_TEXT = re.compile(r"`(?:ffxiv-guide\s+(?:--json\s+)?)?([a-z][a-z-]+(?:\s+[^`\n]{0,60})?)`")
+
+
+def commands_in(text: str) -> list[tuple[str, ...]]:
+    """Guide commands quoted in an answer (between backticks), as argument lists, without duplicates."""
+    found = []
+    for match in COMMAND_IN_TEXT.finditer(text):
+        words = split_words(match.group(1))
+        if words and normalize(words[0]) in COMMANDS and COMMANDS[normalize(words[0])].kind != "local":
+            argv = tuple([normalize(words[0]), *words[1:]])
+            if argv not in found:
+                found.append(argv)
+    return found[:12]
 
 
 def plugin_online() -> bool:

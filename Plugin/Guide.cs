@@ -332,6 +332,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
                     x,
                     y,
                     etherite = ZoneIndex.Nearest(level, teleports)?.Name,
+                    etheriteSecondaire = QuestPlaces.For(data).SecondaryAetheryte(level),
                 };
             }
             var route = Graph.Requirements(id, availability.Satisfied);
@@ -344,6 +345,9 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
                     alternatives.Add(possible.Select(option => (object)new { id = option, nom = Graph.Name(option), etat = PrerequisiteState(option) }).ToArray());
             }
         }
+        var enrichment = QuestEnrichment.For(data);
+        var (type, genre, category) = enrichment.Kind(row);
+        var followers = enrichment.Followers(id);
         return new
         {
             id,
@@ -358,8 +362,17 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             objectifs = objectives,
             blocages = access?.Blockers ?? [],
             aVerifier = access?.Unknowns ?? [],
-            recompenses = Array.Empty<object>(),
-            suite = Array.Empty<object>(),
+            type,
+            genre,
+            categorie = category,
+            destination = enrichment.Destination(row),
+            recompenses = enrichment.Rewards(row),
+            gils = row.GilReward > 0 ? (int?)row.GilReward : null,
+            experienceFacteur = row.ExpFactor > 0 ? (int?)row.ExpFactor : null,
+            suite = followers.Take(QuestEnrichment.MaxFollowers).Select(next => new { id = next, nom = Graph.Name(next), etat = PrerequisiteState(next) }).ToArray(),
+            suiteTotal = followers.Count,
+            debloque = enrichment.Unlocks(row).ToArray(),
+            principaleNonTerminee = type == "principale" && !done,
         };
     }
 

@@ -58,7 +58,13 @@ MAX_HISTORY = 80
 MAX_CACHE = 64
 CHECKLIST_MODES = {"quotidien", "hebdo", "priorites"}
 THEMES = {"violet": "Violet", "jade": "Jade", "rose": "Rose", "azur": "Azur"}
-DEFAULT_SETTINGS = {"theme": "violet", "densite": "compacte", "raccourci_marqueurs": "f8", "actualisation_minutes": 3}
+DEFAULT_SETTINGS = {"theme": "violet", "densite": "compacte", "raccourci_marqueurs": "f8", "actualisation_minutes": 3,
+                    "anti_spoiler": False, "ascii": False, "accueil": None}
+# Terminals without good Unicode: every glyph has a one-character ASCII twin (same width, styles kept).
+ASCII = str.maketrans({"●": "*", "✓": "v", "⧗": "~", "◐": "o", "⊘": "x", "∞": "8", "█": "#", "░": ".", "⌖": "+", "★": "*",
+                       "☆": "*", "❋": "*", "✿": "*", "◉": "@", "⚙": "%", "⬆": "^", "⚠": "!", "¤": "$", "⌂": "H", "✦": "Q",
+                       "⚔": "C", "◆": "K", "☺": "P", "✧": "S", "◷": "T", "›": ">", "‹": "<", "⧉": "=", "✎": "/", "✕": "x",
+                       "⟳": "R", "⌕": "?", "▲": "!", "▌": "|", "↑": "^", "↓": "v", "◇": "o", "·": "-", "…": "~"})
 
 
 # --------------------------------------------------------------------------- small helpers
@@ -171,7 +177,9 @@ class GuideSearch(Provider):
             hits.extend(await asyncio.to_thread(search.NAMES.search, query))
         hits.extend(search.fallback_hits(query))
         for hit in sorted(hits, key=lambda item: -item.score)[:40]:
-            yield Hit(hit.score, Text(hit.label), self._open(hit.argv), text=hit.label, help=hit.detail)
+            label = Text(f"{hit.kind:<15}", style="#8d86a3") if hit.kind else Text()
+            label.append(hit.label)
+            yield Hit(hit.score, label, self._open(hit.argv), text=hit.label, help=hit.detail)
 
 
 # --------------------------------------------------------------------------- dashboard cards
@@ -198,7 +206,9 @@ class Card(Vertical):
         self.query_one(".card-body", Static).update(body)
 
     def on_click(self) -> None:
-        if self.argv:
+        if self.key == "reprendre":
+            self.app.resume()
+        elif self.argv:
             self.app.open_command(self.argv)
 
 
@@ -212,8 +222,16 @@ DASHBOARD = (
     ("zone", "Zone actuelle · vol", ("vol", "ici")),
     ("evenements-ffxiv", "Événements FFXIV", ("actualites",)),
     ("agenda", "Agenda officiel", ("actualites",)),
+    ("reprendre", "Reprendre", ()),
+    ("portefeuille", "Portefeuille", ("monnaies",)),
 )
-LOCAL_CARDS = {"evenements-ffxiv", "agenda"}        # filled from the Lodestone, not from the plugin
+DASHBOARD_KEYS = [key for key, _, _ in DASHBOARD]
+DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "portefeuille", "alertes", "objectifs", "journal",
+                 "zone", "agenda"]
+LOCAL_CARDS = {"evenements-ffxiv", "agenda", "reprendre"}  # not read from the plugin
+# Pages worth resuming: fiches and progress views (not the dashboard, help or settings).
+RESUMABLE = {"quete", "objet", "suite", "zone", "vol", "collection", "activite", "exploration", "peche", "mage-bleu", "triple-triade",
+             "hauts-faits", "mirage", "reliques", "allies", "monnaie", "mission", "autour", "equipement", "prix", "vendeur"}
 
 
 # --------------------------------------------------------------------------- the app
@@ -233,6 +251,10 @@ class Cockpit(App):
     #topbar Button:hover, #topbar Button:focus { background: $accent; color: $bg; }
     #clear-markers { background: #3a2233; color: #ffc2dc; text-style: bold; }
     #clear-markers.-busy { background: #2a2a2a; color: $muted; }
+    #markers-info { display: none; background: #2a2440; color: #c7a6ff; }
+    #markers-info.-on { display: block; }
+    Screen.wide-fiche #fichepane { layout: horizontal; }
+    Screen.wide-fiche #fiche-links { width: 50; height: 1fr; max-height: 100%; border-top: none; border-left: tall $line; }
     #banner { height: auto; max-height: 2; padding: 0 1; background: #3a2030; color: #ffd0d0; display: none; }
     #banner.-on { display: block; }
     #banner.-info { background: #1f2c3a; color: #cfe6ff; }
@@ -293,6 +315,8 @@ class Cockpit(App):
     #settings .label { width: 34; padding: 1 1 0 0; color: $muted; }
     #settings Input, #settings Select { width: 30; }
     #settings-note { color: $muted; height: auto; margin-top: 1; }
+    #modules-title { height: 1; margin-top: 1; }
+    #set-modules { height: auto; max-height: 14; width: 60; background: $panel; }
     #prompt { height: 3; margin: 0 1; border: round $line; background: $bg; }
     #prompt:focus { border: round $accent; }
     Footer { background: $panel2; }
@@ -372,6 +396,7 @@ class Cockpit(App):
         self.timers = []
         self.news_reply = None
         self.news_loading = False
+        self.last_markers: dict | None = None
 
     # ----------------------------------------------------------------- layout
 
@@ -380,7 +405,8 @@ class Cockpit(App):
             yield Static("◆ ff14", id="brand")
             yield Static("Vérification de Dalamud…", id="status")
             yield Button("⌕ Rechercher", id="search", tooltip="Quêtes, objets, montures, commandes · Ctrl+K")
-            yield Button("✕ Marqueurs", id="clear-markers", tooltip="Efface les marqueurs posés par le guide sur la carte du jeu")
+            yield Button("⌖", id="markers-info", tooltip="Points posés par le guide pendant cette session : les revoir, rouvrir leur carte")
+            yield Button("✕ Effacer marqueurs", id="clear-markers", tooltip="Efface les marqueurs posés par le guide sur la carte du jeu")
             yield Button("⟳", id="refresh", tooltip="Actualiser · F5")
         yield Static("", id="banner")
         with Horizontal(id="body"):
@@ -447,10 +473,43 @@ class Cockpit(App):
                             yield Static("Actualisation de l’accueil (minutes)", classes="label")
                             yield Input(str(self.options["actualisation_minutes"]), id="set-refresh", type="integer")
                         with Horizontal(classes="row"):
+                            yield Static("Anti-spoiler (masquer l’épopée non terminée)", classes="label")
+                            yield Switch(value=bool(self.options.get("anti_spoiler")), id="set-spoiler")
+                        with Horizontal(classes="row"):
+                            yield Static("Mode ASCII (terminal sans symboles)", classes="label")
+                            yield Switch(value=bool(self.options.get("ascii")), id="set-ascii")
+                        yield Static(Text("Modules de l’accueil · Entrée : afficher/masquer · Alt+↑/↓ : déplacer", style="bold"), id="modules-title")
+                        yield OptionList(id="set-modules")
+                        with Horizontal(classes="row"):
                             yield Button("Enregistrer", id="save-settings", variant="primary")
                         yield Static("", id="settings-note")
         yield Prompt(completions())
         yield Footer()
+
+    def tx(self, value):
+        """ASCII twin of a text when the terminal cannot show the glyphs (Réglages → mode ASCII)."""
+        if not self.options.get("ascii"):
+            return value
+        if isinstance(value, Text):
+            copy = value.copy()
+            copy.plain = value.plain.translate(ASCII)
+            return copy
+        return str(value).translate(ASCII)
+
+    def arrange_dashboard(self):
+        """Order and visibility of the home modules (Réglages → Accueil)."""
+        order = [key for key in (self.options.get("accueil") or DEFAULT_ORDER) if key in DASHBOARD_KEYS]
+        grid = self.find("cards", Grid)
+        previous = None
+        for key in DASHBOARD_KEYS:
+            self.main_screen.query_one(f"#card-{key}", Card).display = key in order
+        for key in order:
+            card = self.main_screen.query_one(f"#card-{key}", Card)
+            if previous is None:
+                grid.move_child(card, before=0)
+            else:
+                grid.move_child(card, after=previous)
+            previous = card
 
     def find(self, name, cls=Static):
         """Widgets of the main screen, even while a dialog or the search palette is on top."""
@@ -489,7 +548,8 @@ class Cockpit(App):
         search_button = self.find("search", Button)
         search_button.label = "⌕" if width < 90 else "⌕ Rechercher"
         if not self.clearing_markers:
-            self.find("clear-markers", Button).label = "✕" if width < 60 else "✕ Marqueurs"
+            self.find("clear-markers", Button).label = "✕" if width < 60 else "✕ Marqueurs" if width < 100 else "✕ Effacer marqueurs"
+        self.screen.set_class(width >= 130, "wide-fiche")
         self.find("brand").update("◆" if width < 60 else "◆ ff14")
         self.screen.set_class(width < 110, "narrow")
         self.screen.set_class(width < 76, "tiny")
@@ -500,7 +560,7 @@ class Cockpit(App):
             # The rail shows glyphs only when space is tight (options are replaced in place: no remount).
             highlighted = rail.highlighted
             rail.clear_options()
-            rail.add_options([Option(space.glyph if size_class == "narrow" else f"{space.glyph}  {space.label}", id=space.key)
+            rail.add_options([Option(self.tx(space.glyph if size_class == "narrow" else f"{space.glyph}  {space.label}"), id=space.key)
                               for space in SPACES])
             rail.highlighted = highlighted
             self.size_class = size_class
@@ -508,6 +568,16 @@ class Cockpit(App):
             self.paint_table()
 
     def apply_options(self):
+        self.arrange_dashboard()
+        self.size_class = ""                     # rebuild the rail labels (ASCII mode may have changed)
+        if self.is_mounted and self.size.width:
+            self.apply_size(self.size.width, self.size.height)
+        try:
+            from . import views as view_module
+        except ImportError:
+            import views as view_module
+        view_module.ANTI_SPOILER = bool(self.options.get("anti_spoiler"))
+        self.presentation_cache = None
         theme = self.options.get("theme", "violet")
         for key in THEMES:
             self.screen.set_class(theme == key and key != "violet", f"theme-{key}")
@@ -660,9 +730,10 @@ class Cockpit(App):
             del self.back_stack[:-50]
             self.forward_stack.clear()
         self.page = page
-        space = self.space_for(page)
-        if space:
-            self.space_last[space] = page
+        # Only pages that belong to a space are its "last page" (a fiche opened from the home stays out of it).
+        own = "accueil" if page.kind == "dashboard" else (space_of(page.argv).key if page.argv and space_of(page.argv) else "")
+        if own:
+            self.space_last[own] = page
         self.render_page()
 
     def space_for(self, page: Page) -> str:
@@ -717,6 +788,17 @@ class Cockpit(App):
         self.open_space(event.option.id)
         if self.find("rail", OptionList).has_class("-forced"):
             self.action_rail()
+
+    def resume(self):
+        """Back to the last fiche or progress view, exactly as it was left (filter, sort, row, scroll)."""
+        page = self.resumable()
+        if page is None:
+            self.notify("Rien à reprendre pour l’instant : ouvre une quête, un objet ou une collection.")
+            return
+        self.go(page)
+
+    def resumable(self) -> Page | None:
+        return next((page for page in reversed(self.history) if page.argv and page.argv[0] in RESUMABLE and page.replies), None)
 
     def open_space(self, key: str):
         """Coming back to a space reopens the page left there, exactly as it was."""
@@ -829,6 +911,16 @@ class Cockpit(App):
                     page.title = str(data["nom"])
                 page.cached = False
                 page.link = link
+                first = page.replies[0] if page.replies else None
+                if first and first.ok and page.argv[:1] in (("carte",), ("chasse",)) and page.argv[1:2] != ("efface",):
+                    data = first.data if isinstance(first.data, dict) else {}
+                    data = data.get("carte") if isinstance(data.get("carte"), dict) else data
+                    count = data.get("places") if isinstance(data.get("places"), int) else None
+                    if count is None:
+                        found = re.search(r"(\d+)\s+point", first.lines[0] if first.lines else "")
+                        count = int(found.group(1)) if found else None
+                    if count:
+                        self.last_markers = {"count": count, "title": str(data.get("titre") or page.title), "page": page, "stamp": time.time()}
                 for reply in page.replies:
                     if reply.ok and reply.argv and link and COMMANDS.get(reply.argv[0]) and COMMANDS[reply.argv[0]].kind != "local":
                         self.session_cache[tuple(reply.argv)] = (reply, page.stamp)
@@ -843,6 +935,8 @@ class Cockpit(App):
             finally:
                 page.loading = False
         self.remember(page)
+        if self.alive:
+            self.show_markers_info()
         if page is self.page and self.alive:
             self.render_page()
         if page.argv[:1] == ("cache",) and page.replies and isinstance(page.replies[0].data, dict):
@@ -889,6 +983,7 @@ class Cockpit(App):
                 return
             reply = await tui.ask_guide(["carte", "efface"])
             if reply.ok:
+                self.last_markers = None
                 self.notify("Marqueurs du guide effacés (confirmé par le plugin). Tes autres marqueurs ne sont pas touchés.",
                             title="Carte du jeu", timeout=4)
             else:
@@ -901,8 +996,20 @@ class Cockpit(App):
 
     def reset_marker_button(self):
         button = self.find("clear-markers", Button)
-        button.label = "✕" if self.screen.has_class("tiny") else "✕ Marqueurs"
+        width = self.size.width
+        button.label = "✕" if width < 60 else "✕ Marqueurs" if width < 100 else "✕ Effacer marqueurs"
         button.remove_class("-busy")
+        self.show_markers_info()
+
+    def show_markers_info(self):
+        """Only what the guide itself placed and the plugin confirmed during this session."""
+        info = self.find("markers-info", Button)
+        marked = self.last_markers
+        info.set_class(marked is not None, "-on")
+        if marked:
+            info.label = f"⌖ {marked['count']}"
+            info.tooltip = (f"{marked['count']} point(s) posé(s) par le guide ({marked['title']}) — confirmé par le plugin. "
+                            "Clic : revoir la liste, rouvrir la carte.")
 
     # ----------------------------------------------------------------- rendering
 
@@ -943,6 +1050,7 @@ class Cockpit(App):
         elif page.kind == "settings":
             switcher.current = "settings"
             self.find("set-claude", Switch).value = self.use_claude
+            self.paint_modules()
         elif page.loading and not page.replies:
             switcher.current = "loadingpane"
             self.find("loading-text").update(Text(("Claude consulte le guide… " if not page.argv else "Lecture du jeu… ")
@@ -1038,7 +1146,7 @@ class Cockpit(App):
             rows.sort(key=lambda item: item.sort[column] if column < len(item.sort) else (3, ""), reverse=page.reverse)
         self.rows = rows
         summary = pres.summary if pres.summary.plain else Text(page.replies[0].lines[0] if page.replies and page.replies[0].lines else "")
-        self.find("summary").update(summary)
+        self.find("summary").update(self.tx(summary))
         table = self.find("rows", ResultTable)
         table.clear(columns=True)
         available = self.find("desk", Vertical).size.width or self.size.width
@@ -1058,8 +1166,8 @@ class Cockpit(App):
                 label.append(" ↓" if page.reverse else " ↑", style="#ff8fc8")
             table.add_column(label, width=widths[position])
         for item in rows:
-            table.add_row(*[(item.cells[index] if isinstance(item.cells[index], Text)
-                             else Text(str(item.cells[index]), overflow="ellipsis", no_wrap=True)) for index in shown])
+            table.add_row(*[self.tx(item.cells[index] if isinstance(item.cells[index], Text)
+                                    else Text(str(item.cells[index]), overflow="ellipsis", no_wrap=True)) for index in shown])
         if not rows and shown:
             table.add_row(*([Text("Aucune ligne" if not words else "Aucune correspondance pour ce filtre", style="#8d86a3")]
                             + [Text("")] * (len(shown) - 1)))
@@ -1095,12 +1203,12 @@ class Cockpit(App):
         if row is None:
             return
         self.find("drawer-title").update(Text(row.title))
-        self.find("drawer-body").update(tui.render(row.details or ["Aucun détail supplémentaire."]))
+        self.find("drawer-body").update(self.tx(tui.render(row.details or ["Aucun détail supplémentaire."])))
         options = []
         for index, (label, argv, kind) in enumerate(row.actions):
             key = f"a{index}"
             self.drawer_actions[key] = (argv, kind)
-            options.append(Option(Text(("⌖ " if kind == "map" else "⧉ " if kind == "copy" else "✎ " if kind == "note" else "› ") + label), id=key))
+            options.append(Option(self.tx(Text(("⌖ " if kind == "map" else "⧉ " if kind == "copy" else "✎ " if kind == "note" else "› ") + label)), id=key))
         actions.add_options(options)
 
     @on(DataTable.RowSelected, "#rows")
@@ -1243,8 +1351,12 @@ class Cockpit(App):
             text.update(Text("Aucune réponse."))
             return
         if page.claude:
-            text.display, markdown.display = False, True
-            markdown.update("\n".join(page.replies[0].lines) or "Réponse vide.")
+            text.display, markdown.display = True, page.replies[0].ok
+            text.update(self.tx(self.pres.summary if not page.replies[0].ok else self.pres.summary))
+            if page.replies[0].ok:
+                markdown.update("\n".join(page.replies[0].lines) or "Réponse vide.")
+            else:
+                text.update(Text(page.replies[0].lines[0], style="#f6c96b"))
         else:
             text.display, markdown.display = True, False
             body = Text()
@@ -1253,13 +1365,13 @@ class Cockpit(App):
                     body.append(("\n" if index else "") + f"▌ {reply.command}\n", style="bold #b48cff")
                 body.append_text(tui.render(reply.lines or ["Aucune donnée renvoyée."]))
                 body.append("\n")
-            text.update(body)
+            text.update(self.tx(body))
         options = []
         for label, argv, kind in self.pres.links:
             key = f"f{len(options)}"
             self.fiche_actions[key] = (argv, kind)
             glyph = "⌖ " if kind == "map" else "✎ " if kind == "note" else "⧉ " if kind == "copy" else "› "
-            options.append(Option(Text(glyph + label), id=key))
+            options.append(Option(self.tx(Text(glyph + label)), id=key))
         links.display = bool(options)
         links.add_options(options)
         self.find("fiche-scroll", VerticalScroll).scroll_to(y=page.scroll, animate=False)
@@ -1359,10 +1471,24 @@ class Cockpit(App):
         age = lodestone.until_text(min(stamp, datetime.now(timezone.utc)), datetime.now(timezone.utc)) if stamp else ""
         meta = f"Lodestone officiel · {age}" if age else "Lodestone officiel"
         body.rstrip()
-        card.set_body(body, meta)
+        card.set_body(self.tx(body), meta)
 
     def paint_card(self, key: str):
         card = self.main_screen.query_one(f"#card-{key}", Card)
+        if key == "reprendre":
+            page = self.resumable()
+            body = Text()
+            if page is None:
+                body.append("Ta dernière quête, ton dernier objet ou ta dernière collection apparaîtront ici.", style="#8d86a3")
+            else:
+                body.append(page.title, style="bold")
+                body.append(f"\n{command_text(page.argv)} · il y a {self.age(page.stamp)}", style="#8d86a3")
+                state = [f"filtre « {page.filter_text} »" if page.filter_text else "", "ligne ouverte" if page.detail is not None else ""]
+                if any(state):
+                    body.append("\nretrouvé avec " + ", ".join(part for part in state if part), style="#8d86a3")
+                body.append("\n› clic pour reprendre", style="#c7a6ff")
+            card.set_body(self.tx(body))
+            return
         if key in LOCAL_CARDS:
             self.paint_news_card(card, key)
             return
@@ -1422,6 +1548,19 @@ class Cockpit(App):
                     body.append(f"  {label}\n")
                 else:
                     body.append(("✓ " if item.get("reached") else "• ") + label + "\n")
+        elif key == "portefeuille" and isinstance(data, list):
+            items = [item for item in data if isinstance(item, dict) and isinstance(item.get("quantite"), int)]
+            gil = next((item for item in items if item.get("objet") == 1), None)
+            if gil:
+                body.append(f"{display(gil['quantite'])} gils\n", style="bold #f6c96b")
+            # Closest to their cap first: these are the ones to spend.
+            capped = sorted((item for item in items if item.get("objet") != 1 and item.get("plafond") and item["quantite"] > 0),
+                            key=lambda item: -item["quantite"] / item["plafond"])
+            for item in capped[:4]:
+                body.append_text(bar(item["quantite"], item["plafond"], 8))
+                body.append(f"  {item.get('nom')}\n")
+            if not items:
+                body.append("Portefeuille non lu.", style="#8d86a3")
         elif key == "zone" and isinstance(data, dict) and "vents" in data:
             winds = [wind for wind in data.get("vents") or [] if isinstance(wind, dict)]
             got = sum(bool(wind.get("obtenu")) for wind in winds)
@@ -1441,7 +1580,7 @@ class Cockpit(App):
             for entry in entries or reply.lines[:4]:
                 body.append(f"• {entry}\n")
         body.rstrip()  # in place
-        card.set_body(body if body.plain else Text("—"), meta)
+        card.set_body(self.tx(body if body.plain else Text("—")), meta)
 
     @on(OptionList.OptionSelected, "#favorites")
     def favorite_selected(self, event):
@@ -1538,6 +1677,8 @@ class Cockpit(App):
             self.open_view_key(button.name)
         elif button.id == "clear-markers":
             self.action_clear_markers()
+        elif button.id == "markers-info" and self.last_markers:
+            self.go(self.last_markers["page"])
         elif button.id == "search":
             self.action_search()
         elif button.id == "refresh":
@@ -1571,6 +1712,40 @@ class Cockpit(App):
         self.find("pin", Button).label = "☆" if removed else "★"
         self.notify("Favori retiré." if removed else "Favori ajouté à l’accueil.")
 
+    def module_order(self) -> list[tuple[str, bool]]:
+        visible = [key for key in (self.options.get("accueil") or DEFAULT_ORDER) if key in DASHBOARD_KEYS]
+        return [(key, True) for key in visible] + [(key, False) for key in DASHBOARD_KEYS if key not in visible]
+
+    def paint_modules(self, order: list[tuple[str, bool]] | None = None, highlight: int | None = None):
+        self.module_draft = order if order is not None else getattr(self, "module_draft", None) or self.module_order()
+        titles = {key: title for key, title, _ in DASHBOARD}
+        widget = self.find("set-modules", OptionList)
+        current = widget.highlighted if highlight is None else highlight
+        widget.clear_options()
+        widget.add_options([Option(self.tx(Text(("[x] " if shown else "[ ] ") + titles[key], style="" if shown else "#8d86a3")), id=key)
+                            for key, shown in self.module_draft])
+        if current is not None:
+            widget.highlighted = min(current, len(self.module_draft) - 1)
+
+    @on(OptionList.OptionSelected, "#set-modules")
+    def module_toggled(self, event):
+        draft = list(self.module_draft)
+        index = event.option_index
+        key, shown = draft[index]
+        draft[index] = (key, not shown)
+        self.paint_modules(draft, index)
+
+    def on_key(self, event):
+        modules = self.find("set-modules", OptionList)
+        if self.focused is modules and event.key in {"alt+up", "alt+down"} and modules.highlighted is not None:
+            draft = list(self.module_draft)
+            index = modules.highlighted
+            target = index - 1 if event.key == "alt+up" else index + 1
+            if 0 <= target < len(draft):
+                draft[index], draft[target] = draft[target], draft[index]
+                self.paint_modules(draft, target)
+            event.stop()
+
     def save_settings(self):
         values = paths.settings()
         try:
@@ -1582,6 +1757,9 @@ class Cockpit(App):
             "densite": self.find("set-density", Select).value,
             "raccourci_marqueurs": self.find("set-key", Input).value.strip().lower() or "f8",
             "actualisation_minutes": minutes,
+            "anti_spoiler": self.find("set-spoiler", Switch).value,
+            "ascii": self.find("set-ascii", Switch).value,
+            "accueil": [key for key, shown in getattr(self, "module_draft", None) or self.module_order() if shown],
         })
         try:
             paths.save_settings(values)
@@ -1591,6 +1769,7 @@ class Cockpit(App):
         self.options = settings()
         self.use_claude = self.find("set-claude", Switch).value
         self.apply_options()
+        self.module_draft = None
         self.find("settings-note").update(Text(f"Enregistré dans {paths.config_dir() / 'config.json'}.", style="#8fe3a9"))
 
 
