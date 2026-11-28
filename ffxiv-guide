@@ -95,6 +95,9 @@ def main():
     if args.mode == "carte" and args.cible in {"quete", "objet"} and not query:
         parser.error(f"indique le nom pour « carte {args.cible} »")
     message = {"version": 1, "mode": args.mode, "query": query, "fuseau": local_zone()}
+    if args.mode == "chasse":
+        # "chasse" always opens the game map on the remaining targets (same as "carte chasse").
+        message.update({"mode": "carte", "cible": "chasse"})
     if args.mode == "carte":
         message["cible"] = args.cible
     if args.mode == "activite" and args.note:
