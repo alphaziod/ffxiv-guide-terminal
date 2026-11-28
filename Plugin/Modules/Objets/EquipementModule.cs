@@ -28,7 +28,7 @@ internal sealed partial class EquipementModule : IGuideModule
         if (context.SnapshotAs<EquipementSnapshot>() is not { } snapshot)
             return GuideReply.Error("Équipement non lu : attends que le personnage soit chargé.");
         var data = context.Data;
-        var relations = new ItemRelations(data, context.Character);
+        var relations = new ItemRelations(data, context.Character, snapshot.Pieces.Select(piece => piece.ItemId).ToArray());
         var items = data.Sheet<Item>();
         var worn = snapshot.Pieces.GroupBy(piece => piece.Slot).ToDictionary(group => group.Key, group => group.First());
 

@@ -12,7 +12,7 @@ namespace GuideFFXIVTerminal;
 
 internal sealed class Perf(IFramework framework)
 {
-    private sealed record Sample(DateTime At, string Mode, double GameThreadMs, double TotalMs);
+    private sealed record Sample(DateTime At, string Mode, double GameThreadMs, double TotalMs, double LongestMs);
 
     private static readonly TimeSpan MaxWindow = TimeSpan.FromMinutes(2);
     private readonly object gate = new();
@@ -21,6 +21,10 @@ internal sealed class Perf(IFramework framework)
     private DateTime? started;
     private bool subscribed;
     private static long heldTicks;
+    private static long longestTicks;
+
+    /// <summary>Longest single game-thread hold since the last call, then reset (one per request).</summary>
+    internal static TimeSpan TakeLongest() => TimeSpan.FromTicks(Interlocked.Exchange(ref longestTicks, 0));
 
     /// <summary>Total time the guide has held the game thread since the plugin started (every RunOnFrameworkThread body).</summary>
     internal static TimeSpan Held => TimeSpan.FromTicks(Interlocked.Read(ref heldTicks));
@@ -35,15 +39,21 @@ internal sealed class Perf(IFramework framework)
         }
         finally
         {
-            Interlocked.Add(ref heldTicks, watch.Elapsed.Ticks);
+            var ticks = watch.Elapsed.Ticks;
+            Interlocked.Add(ref heldTicks, ticks);
+            long known;
+            while (ticks > (known = Interlocked.Read(ref longestTicks)) && Interlocked.CompareExchange(ref longestTicks, ticks, known) != known)
+            {
+            }
         }
     }
 
     internal void Record(string mode, double gameThreadMs, double totalMs)
     {
+        var longest = TakeLongest().TotalMilliseconds;
         lock (gate)
         {
-            requests.Add(new Sample(DateTime.UtcNow, mode, gameThreadMs, totalMs));
+            requests.Add(new Sample(DateTime.UtcNow, mode, gameThreadMs, totalMs, longest));
             if (requests.Count > 200)
                 requests.RemoveRange(0, requests.Count - 200);
         }
@@ -110,11 +120,11 @@ internal sealed class Perf(IFramework framework)
             var recent = requests.Where(sample => sample.At >= since).ToArray();
             if (recent.Length > 0)
             {
-                var worst = recent.MaxBy(sample => sample.GameThreadMs)!;
-                lines.Add($"Commandes du guide pendant la mesure : {recent.Length} · fil du jeu occupé au plus {worst.GameThreadMs:0.0} ms ({worst.Mode}), " +
-                          $"{recent.Sum(sample => sample.GameThreadMs):0.0} ms au total · détecté.");
-                foreach (var group in recent.GroupBy(sample => sample.Mode).OrderByDescending(group => group.Max(sample => sample.GameThreadMs)).Take(12))
-                    lines.Add($"  {group.Key} ×{group.Count()} — fil du jeu {group.Max(sample => sample.GameThreadMs):0.0} ms max, calcul {group.Max(sample => sample.TotalMs):0} ms max (hors du fil du jeu)");
+                var worst = recent.MaxBy(sample => sample.LongestMs)!;
+                lines.Add($"Commandes du guide pendant la mesure : {recent.Length} · plus longue pause du jeu d’un seul coup {worst.LongestMs:0.0} ms ({worst.Mode}), " +
+                          $"{recent.Sum(sample => sample.GameThreadMs):0.0} ms de fil du jeu au total · détecté.");
+                foreach (var group in recent.GroupBy(sample => sample.Mode).OrderByDescending(group => group.Max(sample => sample.LongestMs)).Take(12))
+                    lines.Add($"  {group.Key} ×{group.Count()} — pause max {group.Max(sample => sample.LongestMs):0.0} ms (fil du jeu {group.Max(sample => sample.GameThreadMs):0.0} ms au total), calcul {group.Max(sample => sample.TotalMs):0} ms max (hors du fil du jeu)");
             }
             using var process = Process.GetCurrentProcess();
             var heap = GC.GetTotalMemory(false);
@@ -127,7 +137,7 @@ internal sealed class Perf(IFramework framework)
                 {
                     images = fps,
                     fenetreSecondes = Math.Round(window.TotalSeconds, 1),
-                    commandes = recent.Select(sample => new { mode = sample.Mode, filDuJeuMs = Math.Round(sample.GameThreadMs, 2), totalMs = Math.Round(sample.TotalMs, 1) }).ToArray(),
+                    commandes = recent.Select(sample => new { mode = sample.Mode, filDuJeuMs = Math.Round(sample.GameThreadMs, 2), pauseMaxMs = Math.Round(sample.LongestMs, 2), totalMs = Math.Round(sample.TotalMs, 1) }).ToArray(),
                     memoire = new { processusMo = process.WorkingSet64 / 1048576, tasNetMo = heap / 1048576 },
                 },
             };

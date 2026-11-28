@@ -18,7 +18,8 @@ internal sealed record UpgradeEntry(ItemRef resultat, CostPart[] cout, MissingPa
     string boutique, string? pnj, string? zone, double? x, double? y, string? etherite, bool saisonnier);
 #pragma warning restore IDE1006
 
-internal sealed class ItemRelations(GameCatalog data, ICharacter character)
+/// <param name="worn">Items worn right now (read from the equipment), counted as owned: an exchange takes them once unequipped.</param>
+internal sealed class ItemRelations(GameCatalog data, ICharacter character, IReadOnlyCollection<uint>? worn = null)
 {
     private const int MaxExchanges = 12;
     private const int MaxUpgrades = 12;
@@ -38,7 +39,10 @@ internal sealed class ItemRelations(GameCatalog data, ICharacter character)
     {
         if (IsWalletItem(id))
             return character.Activities?.Currencies is { } wallet ? wallet.GetValueOrDefault(id) : null;
-        return character.InventoryCount(id);
+        // Bags, plus the armoury chest and what is worn: shops take gear from there for upgrades (measured in game:
+        // a worn ring showed "possédé 0" in its own upgrade cost).
+        return character.InventoryCount(id) + character.Stacks.Where(stack => stack.ItemId == id && stack.Place == "arsenal").Sum(stack => stack.Quantity)
+            + (worn ?? character.EquippedItems).Count(item => item == id);
     }
 
     internal string Name(uint id) => SystemeText.ItemName(data, id);

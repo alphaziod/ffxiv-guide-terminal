@@ -314,7 +314,7 @@ SPACES = (
     Space("personnage", "☺", "Personnage", ("perso", "equipement", "allies", "compagnie", "chocobo", "compagnons", "inventaire")),
     Space("special", "✧", "Spécial", ("eureka", "bozja", "croissant", "ile", "cosmique", "mage-bleu", "peche", "logement")),
     Space("suivi", "◷", "Suivi", ("suivi", "progression", "historique", "alertes")),
-    Space("reglages", "⚙", "Réglages", ("cache statut", "diagnostic", "version")),
+    Space("reglages", "⚙", "Réglages", ("cache statut", "diagnostic", "perf", "version")),
 )
 SPACE_BY_KEY = {space.key: space for space in SPACES}
 
@@ -325,7 +325,7 @@ TAB_LABELS = {
     "contenus raids": "Raids", "contenus donjons sans fond": "Sans fond", "endgame": "Fin de jeu", "chasse": "Chasse",
     "collection": "Vue d’ensemble", "collection montures": "Montures", "collection mini-familiers": "Mini-familiers",
     "collection coiffures": "Coiffures", "collection emotes": "Emotes", "collection orchestrions": "Orchestrions",
-    "economie": "Conversions", "farmgils": "Farm de gils", "ventes": "Mes annonces", "vente": "À vendre", "liste": "Ma liste",
+    "economie": "Conversions", "farmgils": "Farm de gils", "perf": "Performances", "ventes": "Mes annonces", "vente": "À vendre", "liste": "Ma liste",
     "perso": "Profil", "cache statut": "Cache", "suivi": "Objectifs", "historique": "Relevés",
     "autour ici": "Autour de moi", "evenements": "Fêtes en jeu", "farm": "Farm", "reset": "Échéances", "actualites": "Actualités",
 }

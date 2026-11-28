@@ -132,7 +132,10 @@ internal static class ObjetsModuleTests
             && main.GetProperty("materias").GetArrayLength() == 1 && main.GetProperty("materias")[0].GetString() == materiaName
             && main.GetProperty("emplacementsLibres").GetInt32() == 1, "equipement : arme, HQ, matéria posée, 1 emplacement libre");
         Expect.That(main.GetProperty("ameliorations").EnumerateArray().Any(entry => entry.GetProperty("resultat").GetProperty("id").GetUInt32() == Weapon660Upgraded
-            && entry.GetProperty("manque").GetArrayLength() == 3 && entry.GetProperty("cout").EnumerateArray().All(part => part.GetProperty("possede").ValueKind != JsonValueKind.Undefined)), "equipement : amélioration vers 41679 avec coût et manque");
+            && entry.GetProperty("manque").GetArrayLength() == 2
+            && entry.GetProperty("cout").EnumerateArray().Single(part => part.GetProperty("id").GetUInt32() == Weapon660).GetProperty("possede").GetInt32() == 1
+            && entry.GetProperty("manque").EnumerateArray().All(part => part.GetProperty("id").GetUInt32() != Weapon660)),
+            "equipement : la pièce portée compte comme possédée dans le coût de sa propre amélioration (bug vu en jeu)");
         var body = pieces.Single(piece => piece.GetProperty("id").GetUInt32() == Body660);
         Expect.That(body.GetProperty("materias").GetArrayLength() == 2 && body.GetProperty("emplacementsLibres").GetInt32() == items.GetRow(Body660).MateriaSlotCount - 2, "equipement : corps, 2 matérias");
         Expect.That(gearReply.Lines[0].Contains("calculé") && gearReply.Lines.Any(line => line.Contains("amélioration :")), "equipement : texte (source, amélioration)");
