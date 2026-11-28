@@ -12,6 +12,18 @@ internal static class CollectionsModuleTests
         var mounts = kinds.Single(kind => kind.Key == "montures");
         var minions = kinds.Single(kind => kind.Key == "mini-familiers");
         Expect.That(kinds.Count == 10, "dix collections : " + kinds.Count);
+
+        // Read in parts (one per frame): every entry is covered exactly once, parts are small, and one unreadable
+        // part makes its whole collection "non lu" instead of a partial count.
+        var stepped = (ISteppedReader)GuideModules.For("collection")!;
+        var steps = stepped.Steps(catalog, new GuideRequest(1, "collection", ""));
+        var expectedSteps = kinds.Sum(kind => (kind.Entries.Count + 249) / 250);
+        Expect.That(steps.Count == expectedSteps, $"une étape par tranche de 250 : {steps.Count} au lieu de {expectedSteps}");
+        var parts = new List<object?> { ("montures", new HashSet<uint> { 1, 2 }), ("montures", new HashSet<uint> { 3 }),
+                                         ("emotes", (HashSet<uint>?)null), ("emotes", new HashSet<uint> { 9 }) };
+        var merged = (CollectionSnapshot)stepped.Combine(parts)!;
+        Expect.That(merged.Unlocked["montures"].Count == 3 && !merged.Unlocked.ContainsKey("emotes"),
+            "les tranches se cumulent ; une tranche illisible rend la collection non lue");
         Expect.That(kinds.All(kind => kind.Entries.Count > 0 && kind.Entries.All(entry => entry.Name.Length > 0)), "aucun élément sans nom dans les totaux");
         Expect.That(mounts.Entries.Count > 200 && mounts.Excluded >= 0, "montures obtenables : " + mounts.Entries.Count);
         // Item -> element links, checked on real items.

@@ -129,7 +129,7 @@ internal sealed class LiveCharacter : ICharacter
             ModuleSnapshot = readModule(CharacterKey);
     }
 
-    public object? ModuleSnapshot { get; }
+    public object? ModuleSnapshot { get; internal set; }
     public uint CurrentWorldId { get; }
     public string ClientLanguage { get; } = "";
     public string GameVersion { get; } = "";

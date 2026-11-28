@@ -107,9 +107,24 @@ public sealed class Plugin : IDalamudPlugin
                     needsTeleports ? aetherytes : null,
                     flights,
                     huntOrderStarts, jobs, activities,
-                    reader is null ? null : key => reader.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
+                    reader is null or ISteppedReader ? null : key => reader.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
                     gameVersion, includeIdentity));
             }).WaitAsync(stop).GetAwaiter().GetResult();
+
+            // Long reads: one small part per frame, each checking that the same character is still logged in.
+            if (reader is ISteppedReader stepped)
+            {
+                var parts = new List<object?>();
+                foreach (var step in stepped.Steps(catalog, request))
+                    parts.Add(framework.RunOnFrameworkThread(() => Perf.OnGameThread(() =>
+                    {
+                        stop.ThrowIfCancellationRequested();
+                        if (!client.IsLoggedIn || ActivityReader.Key(player.ContentId) != character.CharacterKey)
+                            throw new InvalidOperationException("Le personnage a changé pendant la consultation.");
+                        return stepped.ReadStep(new GameReadContext(catalog, unlocks, player, client, inventory, character.CharacterKey, configDirectory), step);
+                    })).WaitAsync(stop).GetAwaiter().GetResult());
+                character.ModuleSnapshot = stepped.Combine(parts);
+            }
 
             // One guide at a time: the background cache builder and terminal requests share the same indexes.
             try

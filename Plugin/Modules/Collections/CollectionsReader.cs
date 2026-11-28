@@ -8,20 +8,49 @@ namespace GuideFFXIVTerminal;
 
 internal sealed partial class CollectionModule
 {
+    public object? ReadStep(GameReadContext context, object step) =>
+        step is CollectionStep part ? CollectionsReader.ReadPart(context, part.Key, part.Entries) : null;
+
     public void Prepare(GameCatalog data, GuideRequest request) => _ = CollectionCatalog.For(data);
 
     public object? ReadGame(GameReadContext context, GuideRequest request) => CollectionsReader.ReadCollections(context, null);
 }
 
-internal sealed partial class TripleTriadModule
-{
-    public void Prepare(GameCatalog data, GuideRequest request) => _ = CollectionCatalog.For(data);
-
-    public object? ReadGame(GameReadContext context, GuideRequest request) => CollectionsReader.ReadCollections(context, "cartes");
-}
-
 internal static class CollectionsReader
 {
+    /// <summary>One part of one collection (game thread). Null ids: not readable with this game version.</summary>
+    internal static (string Key, HashSet<uint>? Ids) ReadPart(GameReadContext context, string key, IReadOnlyList<CollectionEntry> entries)
+    {
+        try
+        {
+            var test = TestFor(context, key);
+            return test is null ? (key, null) : (key, entries.Where(entry => test(entry.Probe)).Select(entry => entry.Id).ToHashSet());
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return (key, null);
+        }
+    }
+
+    private static Func<uint, bool>? TestFor(GameReadContext context, string key)
+    {
+        var unlocks = context.Unlocks;
+        return key switch
+        {
+            "montures" => Test<Mount>(context, unlocks.IsMountUnlocked),
+            "mini-familiers" => Test<Companion>(context, unlocks.IsCompanionUnlocked),
+            "emotes" => Test<Emote>(context, unlocks.IsEmoteUnlocked),
+            "orchestrions" => Test<Orchestrion>(context, unlocks.IsOrchestrionUnlocked),
+            "cartes" => Test<TripleTriadCard>(context, unlocks.IsTripleTriadCardUnlocked),
+            "accessoires" => Test<Ornament>(context, unlocks.IsOrnamentUnlocked),
+            "lunettes" => Test<Glasses>(context, unlocks.IsGlassesUnlocked),
+            "bardes" => Test<BuddyEquip>(context, unlocks.IsBuddyEquipUnlocked),
+            "souvenirs" => Test<McGuffin>(context, unlocks.IsMcGuffinUnlocked),
+            "coiffures" => Test<CharaMakeCustomize>(context, unlocks.IsCharaMakeCustomizeUnlocked),
+            _ => null,
+        };
+    }
+
     /// <summary>Reads IUnlockState for every collection (or only <paramref name="only"/>).</summary>
     internal static CollectionSnapshot ReadCollections(GameReadContext context, string? only)
     {

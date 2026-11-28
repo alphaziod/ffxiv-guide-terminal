@@ -51,6 +51,20 @@ internal sealed record ModuleContext(GameCatalog Data, ICharacter Character, obj
     internal string Local(DateTimeOffset instant) => ResetClock.Format(instant, Now, Zone);
 }
 
+/// <summary>A reader whose game-thread work is split into small parts, each run on its own frame, so a long
+/// read never stalls one frame (measured: reading every collection at once held the game thread 38 ms).</summary>
+internal interface ISteppedReader
+{
+    /// <summary>Background thread: the parts to read, as plain data, one per frame.</summary>
+    IReadOnlyList<object> Steps(GameCatalog data, GuideRequest request);
+
+    /// <summary>Game thread: reads one part (implemented next to the module's other game reads).</summary>
+    object? ReadStep(GameReadContext context, object step) => null;
+
+    /// <summary>Background thread: the module snapshot built from every part's result (in order).</summary>
+    object? Combine(IReadOnlyList<object?> parts);
+}
+
 internal interface IGuideModule
 {
     /// <summary>Terminal commands handled by this module (lower case, no accents).</summary>
