@@ -206,8 +206,14 @@ internal sealed partial class CollectionModule : IGuideModule
         return [.. list.OrderBy(origin => origin.Ease).ThenByDescending(origin => origin.Easy)];
     }
 
-    private IEnumerable<Origin> ExtraOrigins(ModuleContext context, CollectionKind kind, CollectionEntry entry) =>
-        kind.Key == "cartes" ? TripleTriadIndex.For(context.Data).CardOrigins(entry.Id) : [];
+    private IEnumerable<Origin> ExtraOrigins(ModuleContext context, CollectionKind kind, CollectionEntry entry) => kind.Key switch
+    {
+        "cartes" => TripleTriadIndex.For(context.Data).CardOrigins(entry.Id),
+        // Title from an achievement: guaranteed, but whether it is doable alone depends on the achievement.
+        "titres" => CollectionCatalog.For(context.Data).TitleAchievements[entry.Id].Distinct().Take(3)
+            .Select(name => new Origin(Ease.Reward, false, $"récompense du haut fait « {name} »")),
+        _ => [],
+    };
 
     private static IEnumerable<string> Format(ModuleContext context, CollectionKind kind, Row row, bool detailed)
     {

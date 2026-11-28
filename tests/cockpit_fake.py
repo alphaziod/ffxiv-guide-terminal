@@ -90,6 +90,8 @@ class FakeGuide:
             return self.unpack("vol-kozamauka")
         if key == ("carte", "vents", "Kozama'uka"):
             return self.unpack("carte-vents")
+        if key == ("evenements",):
+            return self.unpack("evenements")
         if key == ("equipement",):
             return self.unpack("equipement")
         if key in (("autour", "ici"), ("autour", "Kozama'uka")):
@@ -161,5 +163,6 @@ class FakeGuide:
         args = ["perso"] if private_profile else list(args)
         self.sent.append(tuple(args))
         ok, lines, data = self.answer(args)
+        extra = {"officiels": fixture("evenements")["officiels"]} if tuple(args) == ("evenements",) else {}
         # Same cleaning as the real path (tui.ask_guide).
-        return tui.Reply(ok, [tui.clean(line) for line in lines], 0.01, " ".join(args), tui.clean(data), tuple(args))
+        return tui.Reply(ok, [tui.clean(line) for line in lines], 0.01, " ".join(args), tui.clean(data), tuple(args), extra)

@@ -11,7 +11,15 @@ internal static class CollectionsModuleTests
         var kinds = CollectionCatalog.For(catalog).Kinds;
         var mounts = kinds.Single(kind => kind.Key == "montures");
         var minions = kinds.Single(kind => kind.Key == "mini-familiers");
-        Expect.That(kinds.Count == 10, "dix collections : " + kinds.Count);
+        Expect.That(kinds.Count == 14, "quatorze collections (dont titres et parties de portrait) : " + kinds.Count);
+        var titles = kinds.Single(kind => kind.Key == "titres");
+        Expect.That(titles.Entries.Count > 500 && titles.Entries.Any(entry => entry.Name.Contains(" / ")), $"titres : {titles.Entries.Count}, formes masculine / féminine");
+        foreach (var key in new[] { "cadres", "fonds", "decorations" })
+            Expect.That(kinds.Single(kind => kind.Key == key).Entries.Count > 10, $"{key} : parties de portrait à débloquer");
+        var titled = titles.Entries.First(entry => CollectionCatalog.For(catalog).TitleAchievements[entry.Id].Any());
+        var titleReply = Expect.Run(catalog, new TestCharacter { ModuleData = new CollectionSnapshot(new Dictionary<string, IReadOnlySet<uint>> { ["titres"] = new HashSet<uint>() }) },
+            "collection", "titres", Opt("manquants"));
+        Expect.That(Expect.Text(titleReply).Contains("récompense du haut fait"), "un titre manquant dit de quel haut fait il vient : " + titleReply.Lines[0]);
 
         // Read in parts (one per frame): every entry is covered exactly once, parts are small, and one unreadable
         // part makes its whole collection "non lu" instead of a partial count.

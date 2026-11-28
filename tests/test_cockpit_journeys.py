@@ -597,5 +597,22 @@ class HomeOrderJourney(Journey):
         self.assertIn("semaine", app.home_order())
 
 
+class FestivalsJourney(Journey):
+    async def test_game_festivals_and_official_events_side_by_side(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            app.open_command(("evenements",))
+            await self.loaded(pilot, app, ("evenements",))
+            self.assertEqual([table.key for table in app.pres.tables], ["fetes", "officiels"])
+            self.assertEqual(app.rows[0].title, "Avalanche de mots")
+            self.assertTrue(any(argv == ("quete", "70999") for _, argv, _ in app.rows[0].actions))
+            official = app.pres.tables[1].rows[0]
+            self.assertEqual(official.title, "Événement collaboratif de test")
+            kinds = [kind for _, _, kind in official.actions]
+            self.assertIn("web", kinds)
+            self.assertIn("follow", kinds)
+            self.assertTrue(any("texte officiel" in line for line in official.details), "la date vient du texte officiel")
+
+
 if __name__ == "__main__":
     unittest.main()

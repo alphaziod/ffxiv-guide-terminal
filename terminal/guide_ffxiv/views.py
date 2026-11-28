@@ -391,6 +391,46 @@ def news(reply, follows: dict | None = None) -> Presentation:
     return Presentation("table", summary, tables, default=default)
 
 
+def festivals(reply, follows: dict | None = None) -> Presentation:
+    """`evenements`: the game's festivals with their quests, and the official running events (collaborations,
+    campaigns), which the game does not know."""
+    follows = follows or {}
+    quests = []
+    for festival in reply.data if isinstance(reply.data, list) else []:
+        if not isinstance(festival, dict):
+            continue
+        for quest in festival.get("quetes") or []:
+            if not isinstance(quest, dict):
+                continue
+            done = quest.get("terminee")
+            quests.append(row([DONE if done else TODO, str(quest.get("nom"))], str(quest.get("nom")),
+                              [f"Fête n° {festival.get('evenement')} · " + ("terminée" if done else "à faire") + " · détecté"],
+                              [("Fiche de la quête", ("quete", str(quest.get("id"))), "open"),
+                               ("Marquer le départ de la quête", ("carte", "quete", str(quest.get("id"))), "map")],
+                              [(0, 1 if done else 0), sortable(quest.get("nom"))]))
+    official = []
+    for item in reply.extra.get("officiels") or [] if hasattr(reply, "extra") else []:
+        if not isinstance(item, dict):
+            continue
+        followed = item.get("id") in follows
+        official.append(row([Text("❋", style="#f6c96b"), ("★ " if followed else "") + str(item.get("titre")), str(item.get("quand") or "")],
+                            str(item.get("titre")),
+                            ["Source : Lodestone officiel (copie locale)",
+                             f"Dates (texte officiel) : « {item['dates']} »" if item.get("dates") else "Aucune date dans l’annonce : rien n’est estimé.",
+                             str(item.get("quand") or "")],
+                            [("Ouvrir l’annonce officielle", ("web", str(item.get("lien") or "")), "web"),
+                             ("Copier le lien", ("copy", str(item.get("lien") or "")), "copy"),
+                             ("Ne plus suivre" if followed else "Suivre (accueil et rappels avant la fin)", ("follow", str(item.get("id"))), "follow"),
+                             ("Toutes les actualités", ("actualites",), "open")]))
+    tables = [Table("fetes", f"Fêtes en jeu ({len(quests)} quête(s))", ["", "Quête"], quests),
+              Table("officiels", f"Annonces officielles en cours ({len(official)})", ["", "Événement", "Quand"], official, drop=(2,))]
+    summary = Text(first_line(reply), style="bold")
+    for line in reply.lines[1:]:
+        if "dernière lecture" in line:
+            summary.append("\n" + line, style="#8d86a3")
+    return Presentation("table", summary, tables, default="fetes" if quests else "officiels")
+
+
 def masked(quest: dict) -> bool:
     return ANTI_SPOILER and bool(quest.get("principaleNonTerminee"))
 
@@ -870,6 +910,12 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return quest_fiche(reply, page_argv)
         if mode == "chasse" and isinstance(data, dict) and "billets" in data and "--liste" in tuple(page_argv):
             return hunt_bills(reply)
+        if mode == "evenements" and isinstance(data, list):
+            try:
+                from . import lodestone
+            except ImportError:
+                import lodestone
+            return festivals(reply, lodestone.followed())
         if mode == "actualites" and isinstance(data, dict) and "toutes" in data:
             try:
                 from . import lodestone

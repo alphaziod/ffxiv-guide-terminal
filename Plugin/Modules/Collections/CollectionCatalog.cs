@@ -31,6 +31,9 @@ internal sealed class CollectionCatalog
 
     internal IReadOnlyList<CollectionKind> Kinds { get; }
 
+    /// <summary>Achievements that give each title (Achievement.Title), by title id.</summary>
+    internal ILookup<uint, string> TitleAchievements { get; private set; } = Array.Empty<string>().ToLookup(_ => 0u);
+
     /// <summary>Item (unlock object) name by id, from the French sheet.</summary>
     internal string ItemName(uint id) => items.GetValueOrDefault(id).Name ?? $"objet #{id}";
 
@@ -130,8 +133,37 @@ internal sealed class CollectionCatalog
             [.. guffinRows.Select(row => new CollectionEntry(row.RowId, row.RowId, guffinNames.GetRow(row.UIData.RowId).Name.ExtractText(), [], [])).OrderBy(Name)],
             guffins.Length - guffinRows.Length, "lignes vides"));
 
+        // Titles: shown "masculin / féminin" when the two forms differ; almost all come from achievements.
+        TitleAchievements = data.Sheet<Achievement>().Where(row => row.Title.RowId > 0 && !row.Name.IsEmpty)
+            .ToLookup(row => row.Title.RowId, row => row.Name.ExtractText());
+        var titles = data.Sheet<Title>().Where(row => row.RowId > 0).ToArray();
+        var titleRows = titles.Where(row => !row.Masculine.IsEmpty).ToArray();
+        kinds.Add(new("titres", "Titres", ["titre", "titres", "title", "titles"],
+            [.. titleRows.Select(row => new CollectionEntry(row.RowId, row.RowId, TitleName(row.Masculine.ExtractText(), row.Feminine.ExtractText()), [], [])).OrderBy(Name)],
+            titles.Length - titleRows.Length, "lignes vides"));
+
+        // Portrait (banner) parts: rows without unlock condition are given to everyone, so they are not counted.
+        var frames = data.Sheet<BannerFrame>().Where(row => row.RowId > 0 && !row.Name.IsEmpty).ToArray();
+        var frameRows = frames.Where(row => row.UnlockCondition.RowId > 0).ToArray();
+        kinds.Add(new("cadres", "Cadres de portrait", ["cadre", "cadres", "cadre de portrait", "cadres de portrait", "frame", "frames"],
+            [.. frameRows.Select(row => new CollectionEntry(row.RowId, row.RowId, row.Name.ExtractText(), [], [])).OrderBy(Name)],
+            frames.Length - frameRows.Length, "disponibles pour tous dès le départ"));
+        var backgrounds = data.Sheet<BannerBg>().Where(row => row.RowId > 0 && !row.Name.IsEmpty).ToArray();
+        var backgroundRows = backgrounds.Where(row => row.UnlockCondition.RowId > 0).ToArray();
+        kinds.Add(new("fonds", "Fonds de portrait", ["fond", "fonds", "fond de portrait", "fonds de portrait", "background", "backgrounds"],
+            [.. backgroundRows.Select(row => new CollectionEntry(row.RowId, row.RowId, row.Name.ExtractText(), [], [])).OrderBy(Name)],
+            backgrounds.Length - backgroundRows.Length, "disponibles pour tous dès le départ"));
+        var decorations = data.Sheet<BannerDecoration>().Where(row => row.RowId > 0 && !row.Name.IsEmpty).ToArray();
+        var decorationRows = decorations.Where(row => row.UnlockCondition.RowId > 0).ToArray();
+        kinds.Add(new("decorations", "Décorations de portrait", ["decoration", "decorations", "décoration", "décorations", "accessoire de portrait"],
+            [.. decorationRows.Select(row => new CollectionEntry(row.RowId, row.RowId, row.Name.ExtractText(), [], [])).OrderBy(Name)],
+            decorations.Length - decorationRows.Length, "disponibles pour tous dès le départ"));
+
         Kinds = kinds;
         return;
+
+        static string TitleName(string masculine, string feminine) =>
+            feminine.Length == 0 || feminine == masculine ? masculine : $"{masculine} / {feminine}";
 
         static string Name(CollectionEntry entry) => entry.Name;
         static void Add<TKey>(Dictionary<TKey, List<uint>> map, TKey key, uint value) where TKey : notnull

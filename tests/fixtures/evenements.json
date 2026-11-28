@@ -1,0 +1,33 @@
+{
+ "ok": true,
+ "lines": [
+  "Événements saisonniers actifs : 1 · détecté (dates de fin : non fournies par le jeu, voir le Lodestone).",
+  "Avalanche de mots et quêtes liées — 0/1 terminée(s)",
+  "  [à faire] Avalanche de mots — mascotte féline — Gold Saucer (X 5.4 · Y 7.0)",
+  "Annonces officielles en cours (Lodestone officiel, copie d’il y a 5 min) :",
+  "  - Événement collaboratif de test — fin mer. 09/12 15:59 (dans 10 j 22 h)"
+ ],
+ "data": [
+  {
+   "evenement": 250,
+   "quetes": [
+    {
+     "id": 70999,
+     "nom": "Avalanche de mots",
+     "terminee": false
+    }
+   ]
+  }
+ ],
+ "officiels": [
+  {
+   "id": "collab-test",
+   "titre": "Événement collaboratif de test",
+   "quand": "fin mer. 09/12 15:59 (dans 10 j 22 h)",
+   "lien": "https://example.invalid/collab",
+   "fin": "2026-12-09T14:59:00+00:00",
+   "dates": "du 18 novembre au 9 décembre",
+   "source": "Lodestone"
+  }
+ ]
+}

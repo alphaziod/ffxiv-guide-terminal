@@ -20,7 +20,7 @@ import shlex
 import shutil
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from rich.console import Console
@@ -228,6 +228,7 @@ class Reply:
     command: str = ""
     data: object = None
     argv: tuple[str, ...] = ()
+    extra: dict = field(default_factory=dict)   # other top-level keys of the JSON answer (e.g. `officiels`)
 
 
 async def ask_guide(args: list[str], *, private_profile: bool = False) -> Reply:
@@ -257,7 +258,8 @@ async def ask_guide(args: list[str], *, private_profile: bool = False) -> Reply:
     try:
         data = json.loads(out.decode("utf-8"))
         return Reply(bool(data["ok"]), [clean(str(line)) for line in data["lines"]], seconds, " ".join(args),
-                     clean(data.get("data")), tuple(args))
+                     clean(data.get("data")), tuple(args),
+                     {key: clean(value) for key, value in data.items() if key not in ("ok", "lines", "data")})
     except (ValueError, KeyError, TypeError):
         message = err.decode("utf-8", "replace").strip().splitlines()
         text = message[-1] if message else "Pas de réponse du guide."

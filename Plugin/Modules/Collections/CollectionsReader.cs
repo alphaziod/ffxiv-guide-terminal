@@ -47,6 +47,11 @@ internal static class CollectionsReader
             "bardes" => Test<BuddyEquip>(context, unlocks.IsBuddyEquipUnlocked),
             "souvenirs" => Test<McGuffin>(context, unlocks.IsMcGuffinUnlocked),
             "coiffures" => Test<CharaMakeCustomize>(context, unlocks.IsCharaMakeCustomizeUnlocked),
+            // The title list is sent by the server only once the title window was opened: unread before that.
+            "titres" => unlocks.IsTitleListLoaded ? Test<Title>(context, unlocks.IsTitleUnlocked) : null,
+            "cadres" => Test<BannerFrame>(context, unlocks.IsBannerFrameUnlocked),
+            "fonds" => Test<BannerBg>(context, unlocks.IsBannerBgUnlocked),
+            "decorations" => Test<BannerDecoration>(context, unlocks.IsBannerDecorationUnlocked),
             _ => null,
         };
     }
@@ -60,20 +65,7 @@ internal static class CollectionsReader
         {
             try
             {
-                Func<uint, bool>? test = kind.Key switch
-                {
-                    "montures" => Test<Mount>(context, unlocks.IsMountUnlocked),
-                    "mini-familiers" => Test<Companion>(context, unlocks.IsCompanionUnlocked),
-                    "emotes" => Test<Emote>(context, unlocks.IsEmoteUnlocked),
-                    "orchestrions" => Test<Orchestrion>(context, unlocks.IsOrchestrionUnlocked),
-                    "cartes" => Test<TripleTriadCard>(context, unlocks.IsTripleTriadCardUnlocked),
-                    "accessoires" => Test<Ornament>(context, unlocks.IsOrnamentUnlocked),
-                    "lunettes" => Test<Glasses>(context, unlocks.IsGlassesUnlocked),
-                    "bardes" => Test<BuddyEquip>(context, unlocks.IsBuddyEquipUnlocked),
-                    "souvenirs" => Test<McGuffin>(context, unlocks.IsMcGuffinUnlocked),
-                    "coiffures" => Test<CharaMakeCustomize>(context, unlocks.IsCharaMakeCustomizeUnlocked),
-                    _ => null,
-                };
+                var test = TestFor(context, kind.Key);
                 if (test is null)
                     continue;
                 // Hairstyles are keyed by unlock link but detected on one representative row.
