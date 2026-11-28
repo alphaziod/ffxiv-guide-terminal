@@ -14,6 +14,14 @@ internal static class Expect
     /// <summary>Joined reply lines, for failure messages.</summary>
     internal static string Text(GuideReply reply) => string.Join(" | ", reply.Lines);
 
+    /// <summary>Prints a reply when SHOW_MODULES is set (manual inspection of the French text).</summary>
+    internal static GuideReply Show(GuideReply reply, string title)
+    {
+        if (Environment.GetEnvironmentVariable("SHOW_MODULES") is not null)
+            Console.WriteLine($"=== {title}{Environment.NewLine}{string.Join(Environment.NewLine, reply.Lines)}");
+        return reply;
+    }
+
     /// <summary>Runs one request the way the plugin does (one Guide per request).</summary>
     internal static GuideReply Run(GameCatalog catalog, ICharacter character, string mode, string query = "",
         IReadOnlyDictionary<string, string>? options = null, IMarket? market = null, IMapDisplay? map = null,

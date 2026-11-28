@@ -72,6 +72,8 @@ public sealed class Plugin : IDalamudPlugin
 
             // Only read what the command needs: reading every quest flag is useless for a price check.
             var module = GuideModules.For(request.Mode);
+            // `objet` is not a module, but it shows where the item is kept, which needs the inventory snapshot.
+            var reader = module ?? (request.Mode == "objet" ? GuideModules.For("inventaire") : null);
             var moduleNeeds = module?.Needs(request) ?? ModuleNeeds.None;
             var needsQuests = module is null ? request.Mode is not ("objet" or "butin" or "vente" or "transfo") : moduleNeeds.HasFlag(ModuleNeeds.Quests);
             // "perso" reports everything, including quests.
@@ -93,7 +95,7 @@ public sealed class Plugin : IDalamudPlugin
                     needsTeleports ? aetherytes : null,
                     needsFlight ? catalog.Flights : null,
                     huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null,
-                    module is null ? null : key => module.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
+                    reader is null ? null : key => reader.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
                     gameVersion);
             }).WaitAsync(stop).GetAwaiter().GetResult();
 

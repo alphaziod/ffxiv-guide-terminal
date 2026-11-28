@@ -601,7 +601,8 @@ sealed class TestCharacter : ICharacter
     public int Expansion { get; init; } = -1;
     public uint? GrandCompanyId => Company;
     public int MaxExpansion => Expansion;
-    public int? GrandCompanyRank(uint company) => Company is null ? null : 1;
+    public int CompanyRank { get; init; } = 1;
+    public int? GrandCompanyRank(uint company) => Company is null ? null : CompanyRank;
     public uint StartTown { get; init; }
     public uint HomeWorld { get; init; }
     public List<InventoryStack> Holdings { get; init; } = [];
