@@ -32,7 +32,7 @@ public sealed class Plugin : IDalamudPlugin
         var activityInputs = new Lazy<ActivityInputs>(() => PrepareActivities(catalog));
         var stop = stopping.Token;
         var gameVersion = data.GameData.Repositories.TryGetValue("ffxiv", out var repository) ? repository.Version ?? "" : "";
-        bridge = new TerminalBridge(Path.Combine(configDirectory, "terminal"));
+        bridge = new TerminalBridge(Path.Combine(configDirectory, "terminal"), Identity(pluginInterface, gameVersion));
 
         // A dedicated low-priority thread: the guide never competes with the game for CPU time.
         // It sleeps between polls and only works for the few milliseconds a request takes.
@@ -101,6 +101,21 @@ public sealed class Plugin : IDalamudPlugin
 
             return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
         }
+    }
+
+    /// <summary>What the terminal needs to detect a stale plugin: loaded version, DLL path and its time at load.</summary>
+    private static string Identity(IDalamudPluginInterface pluginInterface, string gameVersion)
+    {
+        var dll = pluginInterface.AssemblyLocation;
+        return System.Text.Json.JsonSerializer.Serialize(new
+        {
+            version = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "",
+            dll = dll.FullName,
+            dllTime = dll.Exists ? new DateTimeOffset(dll.LastWriteTimeUtc).ToUnixTimeSeconds() : 0,
+            started = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            game = gameVersion,
+            dev = pluginInterface.IsDev,
+        });
     }
 
     private static ActivityInputs PrepareActivities(GameCatalog catalog)

@@ -14,12 +14,14 @@ internal sealed class TerminalBridge : IDisposable
     // A request already answered is never computed again, even if its file could not be deleted.
     private readonly Dictionary<string, DateTime> answered = new(StringComparer.Ordinal);
 
-    internal TerminalBridge(string directory)
+    /// <param name="identity">JSON written to the "ready" file: plugin version, DLL path and DLL time, so the
+    /// terminal can tell when a newer DLL is installed than the one the game has loaded.</param>
+    internal TerminalBridge(string directory, string identity = "1")
     {
         requests = Directory.CreateDirectory(Path.Combine(directory, "requests")).FullName;
         replies = Directory.CreateDirectory(Path.Combine(directory, "replies")).FullName;
         ready = Path.Combine(directory, "ready");
-        File.WriteAllText(ready, "1");
+        File.WriteAllText(ready, identity);
     }
 
     internal void Poll(Func<GuideRequest, GuideReply> run, Action<Exception> log, CancellationToken stop = default)

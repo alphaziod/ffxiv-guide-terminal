@@ -2,8 +2,9 @@
 """Interroge le plugin Guide FFXIV depuis le terminal."""
 import argparse
 try:
-    from . import paths
+    from . import diagnostic, paths
 except ImportError:  # run as a plain script
+    import diagnostic
     import paths
 import json
 import os
@@ -113,11 +114,13 @@ def main():
     paths.setup_console()
     argv = sys.argv[1:]
     first = next((word for word in argv if word != "--json"), None)
+    if first in ("version", "diagnostic"):
+        return local_command(first, "--json" in argv)
     if first in MODULE_COMMANDS or (first == "farm" and "gils" in argv[argv.index("farm") + 1:argv.index("farm") + 2]):
         message, as_json = module_request(argv)
         return exchange(message, as_json, message["mode"])
     parser = argparse.ArgumentParser(description=__doc__,
-                                     epilog="Autres commandes : " + ", ".join(sorted(MODULE_COMMANDS)) + " (ffxiv-guide NOM --help).")
+                                     epilog="Autres commandes : " + ", ".join(sorted(MODULE_COMMANDS) + ["diagnostic", "version"]) + " (ffxiv-guide NOM --help).")
     parser.add_argument("--json", action="store_true", help="affiche la réponse JSON")
     commands = parser.add_subparsers(dest="mode", required=True)
     for mode, help_text in {
@@ -217,14 +220,15 @@ def main():
 
     return exchange(message, args.json, args.mode)
 
-def exchange(message, as_json, mode):
-    """Sends one request to the plugin and prints its answer."""
+MARKET_MODES = {"vente", "transfo", "economie", "prix", "liquidite", "arbitrage", "investissement", "vendeur", "ventes", "farmgils"}
+
+
+def send(message, mode):
+    """Sends one request to the plugin. Returns the decoded answer, or raises OSError/ValueError/TimeoutError."""
     bridge = paths.find_bridge()
     if not (bridge / "ready").is_file():
-        print(f"GuideFFXIVTerminal est indisponible (dossier cherché : {bridge}). Lance le jeu et active le plugin dans Dalamud ;"
-              " pour une installation ailleurs, indique le dossier dans la variable FFXIV_GUIDE_DIR.", file=sys.stderr)
-        return 1
-
+        raise FileNotFoundError(f"GuideFFXIVTerminal est indisponible (dossier cherché : {bridge}). Lance le jeu et active le plugin"
+                                " dans Dalamud ; pour une installation ailleurs, indique le dossier dans la variable FFXIV_GUIDE_DIR.")
     name = uuid4().hex
     request = bridge / "requests" / (name + ".json")
     temporary = request.with_suffix(".tmp")
@@ -233,32 +237,17 @@ def exchange(message, as_json, mode):
         with os.fdopen(os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "w", encoding="utf-8") as file:
             json.dump(message, file, ensure_ascii=False)
         temporary.replace(request)
-
         # Market commands wait for Universalis, and the first command of a session builds the indexes.
-        deadline = time.monotonic() + (90 if mode in {"vente", "transfo", "economie", "prix", "liquidite", "arbitrage", "investissement", "vendeur", "ventes", "farmgils"} else 45)
+        deadline = time.monotonic() + (90 if mode in MARKET_MODES else 45)
         while not reply.is_file():
             if time.monotonic() >= deadline or not (bridge / "ready").is_file():
-                raise TimeoutError("Aucune réponse. Vérifie que GuideFFXIVTerminal est chargé dans le jeu.")
+                raise TimeoutError("Aucune réponse. Vérifie que GuideFFXIVTerminal est chargé dans le jeu (ffxiv-guide diagnostic).")
             time.sleep(0.05)
         data = json.loads(reply.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or type(data.get("ok")) is not bool or not isinstance(data.get("lines"), list):
+        if not isinstance(data, dict) or type(data.get("ok")) is not bool or not isinstance(data.get("lines"), list) \
+                or not all(isinstance(line, str) for line in data["lines"]):
             raise ValueError("Réponse du plugin incompatible.")
-        if not all(isinstance(line, str) for line in data["lines"]):
-            raise ValueError("Réponse du plugin incompatible.")
-        if as_json:
-            print(json.dumps(data, ensure_ascii=False, indent=2))
-        else:
-            print("\n".join(data["lines"]), file=sys.stdout if data["ok"] else sys.stderr)
-        return 0 if data["ok"] else 1
-    except (OSError, ValueError) as error:
-        print(f"Guide FFXIV — {error}", file=sys.stderr)
-        return 1
-    except KeyboardInterrupt:
-        return 130
-    except BrokenPipeError:
-        # Output cut by "head" or a pager: nothing to report.
-        sys.stderr = open(os.devnull, "w")
-        return 0
+        return data
     finally:
         for path in (temporary, request, reply):
             try:
@@ -266,6 +255,50 @@ def exchange(message, as_json, mode):
             except OSError:
                 pass
 
+
+def exchange(message, as_json, mode):
+    """Sends one request to the plugin and prints its answer."""
+    try:
+        warning = diagnostic.stale_warning(paths.find_bridge())
+        if warning:
+            print(f"⚠ {warning}", file=sys.stderr)
+        data = send(message, mode)
+        if as_json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(data["lines"]), file=sys.stdout if data["ok"] else sys.stderr)
+        return 0 if data["ok"] else 1
+    except (OSError, ValueError, TimeoutError) as error:
+        message_text = str(error) if isinstance(error, FileNotFoundError) and str(error).startswith("Guide") else f"Guide FFXIV — {error}"
+        print(message_text, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    except BrokenPipeError:
+        # Output cut by "head" or a pager: nothing to report.
+        sys.stderr = open(os.devnull, "w")
+        return 0
+
+
+def local_command(mode, as_json):
+    """`version` and `diagnostic`: answered here, even when the plugin is missing."""
+    def ask(args):
+        start = time.monotonic()
+        try:
+            data = send({"version": 1, "mode": args[0], "query": " ".join(args[1:]), "fuseau": local_zone()}, args[0])
+            return data["ok"], data["lines"], time.monotonic() - start
+        except (OSError, ValueError, TimeoutError) as error:
+            return False, [str(error)], time.monotonic() - start
+    if mode == "version":
+        lines, data = diagnostic.version_lines()
+        ok = True
+    else:
+        lines, data, ok = diagnostic.report(ask)
+    if as_json:
+        print(json.dumps({"ok": ok, "lines": lines, "data": data}, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(lines))
+    return 0 if ok else 1
 
 if __name__ == "__main__":
     sys.exit(main())
