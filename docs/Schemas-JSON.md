@@ -76,11 +76,15 @@ Liste de `{ type, mission, niveau, niveauObjet, deblocage }`. Le champ `deblocag
 
 ## `carte …` et `chasse`
 
-`{ titre, places, points: [{ nom, zone, x, y }], ailleurs: [{ nom, zone, x, y }], efface }`. `places` est le nombre
+`{ titre, places, points: [{ nom, zone, x, y, nature }], ailleurs: [{ nom, zone, x, y }], efface }`. `places` est le nombre
 de points réellement envoyés à la carte du jeu ; il est égal à `points.length` et au nombre annoncé dans la première
 ligne. `ailleurs` liste les points d’autres cartes, non affichés. `carte efface` : `{ efface: true, places: 0, points: [] }`.
-`x`, `y` : coordonnées de carte du jeu (1 décimale), `null` si inconnues. `ffxiv-guide chasse` envoie `carte chasse`.
-Côté plugin, `chasse` seul répond `{ billets: [{ nom, cibles: [{ nom, zone, tues, requis, alea, points }] }], carte }`.
+`x`, `y` : coordonnées de carte du jeu (1 décimale), `null` si inconnues. `nature` (points de chasse seulement, `null` ailleurs) :
+`possible` (point d’apparition ou départ d’ALÉA, jamais la position réelle) ou `observé` (relevé communautaire Allagan Tools). `ffxiv-guide chasse` envoie `carte chasse`.
+Côté plugin, `chasse` seul répond `{ billets: [{ nom, recompenses, monnaie, marchands, cibles: [{ nom, zone, tues, requis, alea, points, recompenses, monnaie, marchands }] }], carte }`.
+`recompenses` = `{ experience, gils, quantiteMonnaie }` (feuille MobHuntReward ; `null` si la feuille n’en donne pas ; au niveau du billet : somme des cibles).
+`monnaie` = `{ id, nom }` de la monnaie de chasse (insigne allié 27, Centurio 10307, de chasse 26533 ; table par palier de la feuille, nom lu en français) ou `null` ;
+au niveau du billet, `null` si les cibles n’ont pas toutes la même. `marchands` = `[{ pnj, zone, x, y, etherite }]` (au plus 8 PNJ dont une boutique accepte cette monnaie ; les boutiques ouvertes par un dialogue spécial ne sont pas listées).
 
 ## `vol`
 
@@ -93,7 +97,20 @@ de vol (ses coordonnées sont celles du PNJ de départ), `null` pour un vent du 
 
 `{ id, nom, etat, niveau, extension, depart: { pnj, zone, x, y, etherite } | null, prerequis: [{ id, nom, etat }],
 alternatives: [[{ id, nom, etat }]], objets: [{ id, nom, quantite, possede }], objectifs, blocages, aVerifier,
-recompenses, suite }`. Pas de `data` quand plusieurs quêtes correspondent.
+recompenses, suite, … }`. Pas de `data` quand plusieurs quêtes correspondent. Champs ajoutés :
+
+| Champ | Contenu |
+| --- | --- |
+| `type` | `principale`, `job`, `rôle`, `classe`, `compagnie`, `saisonnière`, `tribale`, `bleue` ou `annexe` (icône de quête du client + catégorie du journal). |
+| `genre`, `categorie` | Genre et catégorie du journal, en français (`null` si absents). |
+| `destination` | `{ pnj, zone, x, y }` du PNJ de fin de quête, `null` si non dérivable. |
+| `depart.etheriteSecondaire` | Sous-éthérite (réseau urbain) la plus proche du départ, `null` si aucune. |
+| `recompenses` | `[{ id, nom, quantite, optionnel }]` : objets de la feuille Quest. `optionnel` = au choix (liste de choix ou un seul objet selon le job). Inclut la monnaie de récompense. |
+| `gils` | Gils de la quête ou `null`. |
+| `experienceFacteur` | Facteur d’expérience de la feuille (pas des points d’expérience) ou `null`. |
+| `suite`, `suiteTotal` | Quêtes qui ont celle-ci comme prérequis `[{ id, nom, etat }]` (12 au plus) et leur nombre réel. |
+| `debloque` | `[{ type, id, nom }]`, `type` : `mission` (id de ContentFinderCondition), `vol`, `job`, `action`, `action générale`, `emote`, `fonction` (récompense « autre » du client), `boutique`. |
+| `principaleNonTerminee` | `true` si la quête est de l’épopée et que le personnage ne l’a pas terminée (une donnée inconnue n’est jamais « terminée »). |
 
 ## `objet NOM|ID` (fiche unique)
 
