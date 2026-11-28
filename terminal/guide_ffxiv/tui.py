@@ -553,6 +553,12 @@ def run_app() -> None:
 
 def main() -> None:
     paths.setup_console()
+    if "--veille" in sys.argv[1:]:
+        try:
+            from . import veille
+        except ImportError:
+            import veille
+        sys.exit(veille.run(sys.argv[1:]))
     if len(sys.argv) > 1:
         sys.exit(one_shot(sys.argv[1:]))
     run_app()
