@@ -331,5 +331,44 @@ class SearchAndSettingsJourney(Journey):
             self.assertEqual(again.marker_binding, "f9")
 
 
+class NewsJourney(Journey):
+    async def test_dashboard_news_world_status_follow_and_markers_still_there(self):
+        import tempfile
+        from guide_ffxiv import lodestone
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        data_dir = patch_data_dir = __import__("unittest.mock", fromlist=["patch"]).patch.object(lodestone.paths, "data_dir", lambda: Path(folder.name))
+        patch_data_dir.start()
+        self.addCleanup(patch_data_dir.stop)
+        app = Cockpit()
+        async with app.run_test(size=(140, 44)) as pilot:
+            await self.wait(pilot, lambda: app.news_reply is not None, "les actualités se chargent en arrière-plan")
+            events = str(app.query_one("#card-evenements-ffxiv").query_one(".card-body").render())
+            self.assertIn("FINAL FANTASY XVI", events)
+            self.assertIn("fin mer. 09/12", events)
+            agenda = str(app.query_one("#card-agenda").query_one(".card-body").render())
+            self.assertIn("Maintenance de tous les Mondes", agenda)
+            self.assertIn("Cerberus", str(app.query_one("#status").render()))
+            await pilot.click("#card-evenements-ffxiv")
+            await self.loaded(pilot, app, ("actualites",))
+            self.assertEqual(app.page.section, "en-cours")
+            collab = next(index for index, row in enumerate(app.rows) if "FINAL FANTASY XVI" in row.title)
+            table = app.query_one("#rows")
+            table.focus()
+            table.move_cursor(row=collab)
+            await pilot.press("enter")
+            details = " ".join(app.rows[collab].details)
+            self.assertIn("texte officiel", details)
+            self.assertIn("9 décembre 2026", details)
+            await self.choose(pilot, app, "drawer-actions", "Suivre")
+            await self.wait(pilot, lambda: len(lodestone.followed()) == 1, "l’événement est suivi")
+            self.assertTrue(any(row.cells[1].startswith("★ ") for row in app.rows))
+            self.assertTrue(app.query_one("#clear-markers").display)
+            page = app.page
+            await pilot.press("f8")
+            await self.wait(pilot, lambda: ("carte", "efface") in self.guide.sent)
+            self.assertIs(app.page, page)
+
+
 if __name__ == "__main__":
     unittest.main()

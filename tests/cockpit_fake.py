@@ -21,6 +21,26 @@ def activity(key, name, state, progress, reset=None, counter=None):
             "compteur": counter}
 
 
+# The fixtures are the Lodestone feeds of 28 Nov. 2026; reports are computed at this fixed moment.
+NEWS_NOW = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
+
+
+def lodestone_snapshot():
+    from guide_ffxiv import lodestone
+    snapshot = lodestone.Snapshot("fr", fetched=NEWS_NOW.timestamp(), worlds_fetched=NEWS_NOW.timestamp())
+    for feed in ("news", "topics"):
+        snapshot.entries += lodestone.parse_feed((FIXTURES / f"lodestone-{feed}.xml").read_text(encoding="utf-8"), feed)
+    snapshot.entries = lodestone.dedupe(snapshot.entries)
+    snapshot.worlds = lodestone.parse_worlds((FIXTURES / "lodestone-worldstatus.html").read_text(encoding="utf-8"))
+    return snapshot
+
+
+def lodestone_answer():
+    from guide_ffxiv import lodestone
+    lines, data = lodestone.report(lodestone_snapshot(), NEWS_NOW, "Cerberus")
+    return True, lines, data
+
+
 class FakeGuide:
     """Answers like the plugin; records every request; can be disconnected."""
 
@@ -58,6 +78,8 @@ class FakeGuide:
         week = (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()
         if not self.online:
             return False, ["GuideFFXIVTerminal est indisponible (dossier cherché : test). Lance le jeu et active le plugin dans Dalamud."], None
+        if key[0] == "actualites":
+            return lodestone_answer()
         if key[0] == "perso":
             return True, ["Job actuel : Mage blanc niveau 100 · zone : Kozama'uka."], {
                 "personnage": "Aventurière Test", "job": "Mage blanc", "niveau": 100, "zone": "Kozama'uka",

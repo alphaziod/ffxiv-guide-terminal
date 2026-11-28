@@ -21,7 +21,7 @@ import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -36,20 +36,21 @@ from textual.widgets import (Button, ContentSwitcher, DataTable, Footer, Input, 
 from textual.widgets.option_list import Option
 
 try:
-    from . import __version__, diagnostic, paths, search, tui
+    from . import __version__, diagnostic, lodestone, paths, search, tui
     from .commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, needs_confirmation,
                            normalize, space_of, tab_label, view_for)
     from .cockpit_widgets import CommandForm, ConfirmCommand, Prompt, ResultTable
-    from .views import STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
+    from .views import NEWS_GLYPHS, STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
 except ImportError:  # run as a plain script
     import diagnostic
+    import lodestone
     import paths
     import search
     import tui
     from commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, needs_confirmation,
                           normalize, space_of, tab_label, view_for)
     from cockpit_widgets import CommandForm, ConfirmCommand, Prompt, ResultTable
-    from views import STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
+    from views import NEWS_GLYPHS, STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
     __version__ = "1.0.0"
 
 
@@ -190,9 +191,9 @@ class Card(Vertical):
         yield Static("", classes="card-body")
 
     def set_body(self, body, meta: str = "") -> None:
-        title = Text(self.heading, style="bold")
+        title = Text(self.heading + ("  · " if meta else ""), style="bold")
         if meta:
-            title.append("  " + meta, style="#7d8aa3")
+            title.append(meta, style="#7d8aa3")
         self.query_one(".card-title", Static).update(title)
         self.query_one(".card-body", Static).update(body)
 
@@ -209,7 +210,10 @@ DASHBOARD = (
     ("objectifs", "Objectifs", ("suivi",)),
     ("journal", "Quêtes en cours", ("journal",)),
     ("zone", "Zone actuelle · vol", ("vol", "ici")),
+    ("evenements-ffxiv", "Événements FFXIV", ("actualites",)),
+    ("agenda", "Agenda officiel", ("actualites",)),
 )
+LOCAL_CARDS = {"evenements-ffxiv", "agenda"}        # filled from the Lodestone, not from the plugin
 
 
 # --------------------------------------------------------------------------- the app
@@ -366,6 +370,8 @@ class Cockpit(App):
         self.size_class = ""
         self.closing = False
         self.timers = []
+        self.news_reply = None
+        self.news_loading = False
 
     # ----------------------------------------------------------------- layout
 
@@ -471,7 +477,9 @@ class Cockpit(App):
         self.update_connection()
         self.render_page()
         self.find("prompt", Prompt).focus()
-        self.timers = [self.set_interval(3, self.update_connection), self.set_interval(1, self.tick)]
+        self.timers = [self.set_interval(3, self.update_connection), self.set_interval(1, self.tick),
+                       self.set_interval(15 * 60, self.refresh_news)]
+        self.refresh_news()
 
     def on_resize(self, event):
         if self.is_mounted:
@@ -584,6 +592,11 @@ class Cockpit(App):
                 if value:
                     line.append("  ·  ", style="#5e5874")
                     line.append(str(value), style=style)
+        world = self.news_reply.data.get("monde") if self.news_reply and isinstance(self.news_reply.data, dict) else None
+        if isinstance(world, dict):
+            good = world.get("status") == "En ligne"
+            line.append("  ·  ", style="#5e5874")
+            line.append(f"{world.get('name')} {'●' if good else '▲'} {world.get('status')}", style="#8fe3a9" if good else "#ff8f8f")
         self.find("status").update(line)
 
     def show_banner(self, text: str = "", info: bool = False):
@@ -591,6 +604,15 @@ class Cockpit(App):
         if not text and self.link and self.stale_dll:
             text = ("Une nouvelle version du plugin est installée mais le jeu utilise encore l’ancienne : "
                     "/xlplugins → désactive puis réactive Guide FFXIV Terminal.")
+        if not text and self.news_reply and isinstance(self.news_reply.data, dict):
+            now = datetime.now(timezone.utc)
+            for item in self.news_reply.data.get("maintenances") or []:
+                start, end = parse_time(item.get("debut")), parse_time(item.get("fin"))
+                if start and start - now < timedelta(hours=3) and (not end or end > now):
+                    state = "en cours" if start <= now else until(start)
+                    text = f"Maintenance {state} : {item.get('titre')} · {item.get('quand')} (Lodestone officiel)"
+                    info = start > now
+                    break
         banner.update(Text(text))
         banner.set_class(bool(text), "-on")
         banner.set_class(info, "-info")
@@ -606,6 +628,27 @@ class Cockpit(App):
             stamps = [stamp for _, stamp in self.home.values()]
             if not stamps or time.time() - min(stamps) > minutes * 60:
                 self.refresh_dashboard()
+
+    def refresh_news(self, force: bool = False):
+        if not self.news_loading:
+            self.news_loading = True
+            self.load_news(force)
+
+    @work(group="news")
+    async def load_news(self, force: bool):
+        """Official news, downloaded in a thread (never blocks the interface); the cached copy shows at once."""
+        try:
+            reply = await tui.ask_guide(["actualites", *(["--forcer"] if force else [])])
+            if reply.data is not None:
+                self.news_reply = reply
+        finally:
+            self.news_loading = False
+        if self.alive:
+            self.show_status()
+            self.show_banner()
+            if self.page.kind == "dashboard":
+                self.paint_card("evenements-ffxiv")
+                self.paint_card("agenda")
 
     # ----------------------------------------------------------------- navigation
 
@@ -1144,6 +1187,14 @@ class Cockpit(App):
     def perform(self, argv, kind):
         if not argv:
             return
+        if kind == "web":
+            import webbrowser
+            opened = bool(argv[1]) and webbrowser.open(argv[1])
+            self.notify("Annonce ouverte dans le navigateur." if opened else f"Navigateur indisponible : {argv[1]}", timeout=4)
+            return
+        if kind == "follow":
+            self.toggle_follow(argv[1])
+            return
         if kind == "copy":
             self.copy_to_clipboard(argv[1])
             self.notify(f"Copié : {argv[1]}", timeout=3)
@@ -1151,6 +1202,17 @@ class Cockpit(App):
             self.note_activity(argv)
         else:
             self.open_command(argv)
+
+    def toggle_follow(self, identifier: str):
+        data = self.news_reply.data if self.news_reply and isinstance(self.news_reply.data, dict) else {}
+        entry = next((item for item in data.get("toutes") or [] if item.get("id") == identifier), None)
+        if entry is None:
+            return
+        state = lodestone.toggle_follow(entry)
+        self.notify(("Suivi : " if state else "Plus suivi : ") + entry["titre"], timeout=3)
+        self.presentation_cache = None
+        if self.page.kind == "result":
+            self.render_page()
 
     @work(group="notes")
     async def note_activity(self, argv):
@@ -1224,6 +1286,8 @@ class Cockpit(App):
     async def load_dashboard(self, link):
         try:
             for key, _, argv in DASHBOARD:
+                if key in LOCAL_CARDS:
+                    continue
                 if link != self.link:
                     return
                 async with self.request_lock:
@@ -1258,8 +1322,50 @@ class Cockpit(App):
             options = [Option(Text("Ctrl+D sur une page la garde ici · Ctrl+K pour tout chercher", style="#8d86a3"), disabled=True)]
         favorites.add_options(options)
 
+    def paint_news_card(self, card, key: str):
+        reply = self.news_reply
+        data = reply.data if reply and isinstance(reply.data, dict) else None
+        if data is None:
+            card.set_body(Text("Lecture du Lodestone…" if self.news_loading else "Lodestone injoignable et aucune copie en cache.",
+                               style="#8d86a3"))
+            return
+        follows = lodestone.followed()
+        body = Text()
+        if key == "evenements-ffxiv":
+            items = (data.get("enCours") or []) + [item for item in data.get("aVenir") or [] if item.get("type") in {"evenement", "mogmog"}]
+            for item in items[:5]:
+                glyph, colour = NEWS_GLYPHS.get(item.get("type"), ("•", "#8d86a3"))
+                body.append(f"{glyph} ", style=colour)
+                body.append(("★ " if item.get("id") in follows else "") + str(item.get("titre")), style="bold" if item.get("etat") == "en cours" else "")
+                body.append(f"\n   {item.get('quand')}\n", style="#ff8fc8" if item.get("etat") == "en cours" else "#8d86a3")
+            if not items:
+                body.append("Aucun événement en cours ou annoncé dans le Lodestone.", style="#8d86a3")
+        else:
+            items = [item for item in (data.get("maintenances") or []) + (data.get("aVenir") or [])
+                     if item.get("type") in {"maintenance", "live", "mise-a-jour"} or item.get("type") == "actualite"]
+            seen, agenda = set(), []
+            for item in sorted(items, key=lambda item: item.get("debut") or "9"):
+                if item["id"] not in seen:
+                    seen.add(item["id"])
+                    agenda.append(item)
+            for item in agenda[:4]:
+                glyph, colour = NEWS_GLYPHS.get(item.get("type"), ("•", "#8d86a3"))
+                body.append(f"{glyph} ", style=colour)
+                body.append(str(item.get("titre")))
+                body.append(f"\n   {item.get('quand')}\n", style="#8d86a3")
+            if not agenda:
+                body.append("Rien d’annoncé pour l’instant.", style="#8d86a3")
+        stamp = parse_time(data.get("actualise"))
+        age = lodestone.until_text(min(stamp, datetime.now(timezone.utc)), datetime.now(timezone.utc)) if stamp else ""
+        meta = f"Lodestone officiel · {age}" if age else "Lodestone officiel"
+        body.rstrip()
+        card.set_body(body, meta)
+
     def paint_card(self, key: str):
         card = self.main_screen.query_one(f"#card-{key}", Card)
+        if key in LOCAL_CARDS:
+            self.paint_news_card(card, key)
+            return
         reply, stamp = self.home.get(key, (None, 0))
         meta = ""
         if stamp and (not self.link or time.time() - stamp > 60):

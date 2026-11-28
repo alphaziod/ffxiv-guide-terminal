@@ -149,6 +149,9 @@ COMMANDS = {command.name: command for command in (
     module("suivi", "Suivi", "Objectifs et alertes", "Objectifs suivis", "Voir ou modifier les objectifs persistants", "ACTION"),
     module("alertes", "Suivi", "Objectifs et alertes", "Alertes du moment", "Servants, plafonds et remises à zéro"),
     module("cache", "Paramètres", "Maintenance", "Cache statique", "Construire, actualiser, reconstruire ou annuler le cache", "ACTION"),
+    Command("actualites", "Activités", "Échéances", "Actualités FFXIV",
+            "Événements, maintenances, lettres du producteur et annonces du Lodestone officiel", "local",
+            options=(Option("forcer", "Télécharger maintenant"),)),
     Command("diagnostic", "Paramètres", "Maintenance", "Diagnostic", "Vérifie le plugin et la disponibilité des sources", "local"),
     Command("version", "Paramètres", "Maintenance", "Versions", "Versions du terminal, du plugin et du jeu", "local"),
 )}
@@ -285,7 +288,7 @@ class Space:
 
 SPACES = (
     Space("accueil", "⌂", "Accueil", ()),
-    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "evenements", "farm")),
+    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "actualites", "evenements", "farm")),
     Space("quetes", "✦", "Quêtes", ("journal", "zone ici", "zone toutes --bleues", "zone ici --rouges", "vol", "exploration", "contenus")),
     Space("combat", "⚔", "Combat", ("chasse", "endgame", "contenus donjons", "contenus defis", "contenus raids",
                                     "contenus donjons sans fond", "reliques")),
@@ -308,7 +311,7 @@ TAB_LABELS = {
     "collection coiffures": "Coiffures", "collection emotes": "Emotes", "collection orchestrions": "Orchestrions",
     "economie": "Conversions", "farmgils": "Farm de gils", "ventes": "Mes annonces", "vente": "À vendre",
     "perso": "Profil", "cache statut": "Cache", "suivi": "Objectifs", "historique": "Relevés",
-    "evenements": "Événements", "farm": "Farm", "reset": "Échéances",
+    "evenements": "Fêtes en jeu", "farm": "Farm", "reset": "Échéances", "actualites": "Actualités",
 }
 
 

@@ -333,6 +333,53 @@ def journal(reply) -> Presentation:
     return Presentation("table", summary, [Table("journal", "Quêtes en cours", ["Quête", "Étape", "Zone", "Objectif"], rows, drop=(1, 2))])
 
 
+NEWS_GLYPHS = {"maintenance": ("⚙", "#ffb27a"), "live": ("◉", "#ff8fc8"), "mogmog": ("✿", "#c7a6ff"), "evenement": ("❋", "#f6c96b"),
+               "mise-a-jour": ("⬆", "#7fd9e8"), "incident": ("⚠", "#ff8f8f"), "boutique": ("¤", "#8d86a3"), "actualite": ("•", "#8d86a3")}
+
+
+def news(reply, follows: dict | None = None) -> Presentation:
+    """Official Lodestone news: ongoing, upcoming, maintenance and announcements, each with its source link."""
+    data = reply.data
+    follows = follows or {}
+    tables = []
+    for key, title, items in (("en-cours", "En cours", data.get("enCours")), ("a-venir", "À venir", data.get("aVenir")),
+                              ("maintenances", "Maintenances", data.get("maintenances")), ("annonces", "Annonces", data.get("annonces")),
+                              ("toutes", "Toutes les annonces", data.get("toutes"))):
+        rows = []
+        for item in items or []:
+            if not isinstance(item, dict):
+                continue
+            glyph, colour = NEWS_GLYPHS.get(item.get("type"), ("•", "#8d86a3"))
+            followed = item.get("id") in follows
+            details = [f"Source : Lodestone officiel · publié le {str(item.get('publie') or '')[:10]}"]
+            if item.get("dates"):
+                details.append(f"Dates (texte officiel) : « {item['dates']} »")
+            else:
+                details.append("Aucune date dans l’annonce : rien n’est estimé.")
+            details.append(str(item.get("quand") or ""))
+            if item.get("resume"):
+                details.append(str(item["resume"])[:500])
+            actions = [("Ouvrir l’annonce officielle", ("web", str(item.get("lien") or "")), "web"),
+                       ("Copier le lien", ("copy", str(item.get("lien") or "")), "copy"),
+                       ("Ne plus suivre" if followed else "Suivre (accueil et rappels avant la fin)", ("follow", str(item.get("id"))), "follow")]
+            if item.get("type") in {"evenement", "mogmog"}:
+                actions.append(("Fêtes actives en jeu : quêtes et PNJ", ("evenements",), "open"))
+            label = Text(glyph, style=colour)
+            rows.append(row([label, ("★ " if followed else "") + str(item.get("titre") or "—"), str(item.get("quand") or "")],
+                            str(item.get("titre") or "—"), details, actions,
+                            [sortable(item.get("type")), sortable(item.get("titre")), sortable(item.get("debut") or item.get("fin") or "")]))
+        if rows or key in {"en-cours", "a-venir"}:
+            tables.append(Table(key, f"{title} ({len(rows)})", ["", "Annonce", "Quand"], rows, drop=(2,)))
+    summary = Text(first_line(reply), style="bold")
+    world = data.get("monde")
+    if isinstance(world, dict):
+        good = world.get("status") == "En ligne"
+        summary.append(f"\n{world.get('name')} ({world.get('center')}) : ", style="#8d86a3")
+        summary.append(str(world.get("status")), style="#8fe3a9" if good else "#ff8f8f")
+    default = "en-cours" if data.get("enCours") else "a-venir"
+    return Presentation("table", summary, tables, default=default)
+
+
 def generic(replies) -> Presentation:
     """Any other answer: the sections found by cockpit_data (JSON first, text otherwise)."""
     tables = []
@@ -441,6 +488,12 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return zone_quests(reply)
         if mode == "journal" and isinstance(data, list) and data:
             return journal(reply)
+        if mode == "actualites" and isinstance(data, dict) and "toutes" in data:
+            try:
+                from . import lodestone
+            except ImportError:
+                import lodestone
+            return news(reply, lodestone.followed())
         if mode in FICHE_MODES:
             return Presentation("fiche", links=fiche_links(reply, page_argv))
     presentation = generic(replies)

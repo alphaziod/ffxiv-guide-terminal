@@ -119,7 +119,7 @@ def main():
         if "--help" in argv or "-h" in argv:
             print(f"ffxiv-guide {command.usage}\n\n{command.help}")
             sys.exit(0)
-        return local_command(first, "--json" in argv)
+        return local_command(first, "--json" in argv, argv)
     if (command and command.kind == "module") or (first == "farm" and argv[argv.index("farm") + 1:][:1] == ["gils"]):
         message, as_json = module_request(argv)
         return exchange(message, as_json, message["mode"])
@@ -251,8 +251,39 @@ def exchange(message, as_json, mode):
         return 0
 
 
-def local_command(mode, as_json):
-    """`version` and `diagnostic`: answered here, even when the plugin is missing."""
+def home_world():
+    """Home world name: from the running plugin when it answers, else from the settings ("monde"), else ""."""
+    configured = str(paths.settings().get("monde") or "")
+    if configured or not (paths.find_bridge() / "ready").is_file():
+        return configured
+    try:
+        reply = send({"version": 1, "mode": "perso", "query": "", "fuseau": local_zone()}, "perso")
+    except (OSError, ValueError, TimeoutError):
+        return ""
+    line = next((line for line in reply.get("lines", []) if line.startswith("Monde d")), "")
+    match = re.search(r":\s*([^(.]+?)\s*(?:\(|\.$)", line)
+    return match.group(1).strip() if match else ""
+
+
+def local_command(mode, as_json, argv=()):
+    """`version`, `diagnostic` and `actualites`: answered here, even when the plugin is missing."""
+    if mode == "actualites":
+        from datetime import datetime, timezone
+        try:
+            from . import lodestone
+        except ImportError:
+            import lodestone
+        news = lodestone.Lodestone()
+        snapshot = news.refresh(force="--forcer" in argv)
+        lines, data = lodestone.report(snapshot, datetime.now(timezone.utc), home_world())
+        ok = bool(snapshot.entries)
+        if not ok:
+            lines.append("Aucune actualité disponible : le Lodestone ne répond pas et aucune copie n’est en cache.")
+        if as_json:
+            print(json.dumps({"ok": ok, "lines": lines, "data": data}, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(lines))
+        return 0 if ok else 1
     def ask(args):
         start = time.monotonic()
         try:

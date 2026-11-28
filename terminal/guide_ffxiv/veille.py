@@ -6,7 +6,8 @@ so the progress history fills itself. Nothing runs while the game is closed.
 
 Settings (config.json, see paths.config_dir()):
     "veille_intervalle": seconds between checks (default 300, minimum 60)
-    "alertes_desactivees": list of alert kinds to mute: servant, plafond, reset, objectif
+    "alertes_desactivees": list of alert kinds to mute: servant, plafond, reset, objectif,
+                           evenement, maintenance, lodestone (all official news)
 """
 
 from __future__ import annotations
@@ -110,6 +111,34 @@ def check_once(state: dict, muted: set[str], now: float) -> int:
     return shown
 
 
+def check_news(state: dict, muted: set[str]) -> int:
+    """Official Lodestone news: followed events ending, maintenance soon, new events. Works with the game closed."""
+    from datetime import datetime, timezone
+    try:
+        from . import lodestone
+    except ImportError:
+        import lodestone
+    snapshot = lodestone.Lodestone().refresh()
+    if not snapshot.entries:
+        return 0
+    known = state.get("lodestone_vus")
+    if known is None:
+        # First run: everything already published counts as seen (no burst of notifications).
+        state["lodestone_vus"] = [entry.id for entry in snapshot.entries]
+        return 0
+    sent = state.setdefault("lodestone_alertes", [])
+    shown = 0
+    for alert in lodestone.alerts(snapshot, datetime.now(timezone.utc), set(known)):
+        if alert["id"] in sent or alert["kind"] in muted:
+            continue
+        if notify(f"FFXIV — {alert['title']}", alert["text"]):
+            shown += 1
+        sent.append(alert["id"])
+    del sent[:-500]
+    state["lodestone_vus"] = list(dict.fromkeys([*known, *(entry.id for entry in snapshot.entries)]))[-400:]
+    return shown
+
+
 def run(argv: list[str]) -> int:
     paths.setup_console()
     settings = paths.settings()
@@ -124,11 +153,14 @@ def run(argv: list[str]) -> int:
     state = _load_state()
     while True:
         try:
+            shown = 0
             if plugin_online():
-                shown = check_once(state, muted, time.time())
-                _save_state(state)
-                if shown:
-                    print(time.strftime("%H:%M"), f"{shown} notification(s)", flush=True)
+                shown += check_once(state, muted, time.time())
+            if "lodestone" not in muted:
+                shown += check_news(state, muted)
+            _save_state(state)
+            if shown:
+                print(time.strftime("%H:%M"), f"{shown} notification(s)", flush=True)
             if once:
                 return 0
             time.sleep(interval)
