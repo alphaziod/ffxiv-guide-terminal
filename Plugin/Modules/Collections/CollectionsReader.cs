@@ -126,3 +126,27 @@ internal sealed partial class BlueMageModule
         }
     }
 }
+
+internal sealed partial class FishingModule
+{
+    public object? ReadGame(GameReadContext context, GuideRequest request) => ReadLog(context);
+
+    // PlayerState is native memory: read it here on the game thread, only once the log is loaded.
+    private static unsafe FishingSnapshot ReadLog(GameReadContext context)
+    {
+        try
+        {
+            var state = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
+            if (state is null || !state->IsLoaded)
+                return new FishingSnapshot(null, null);
+            var all = FishCatalog.For(context.Data).All;
+            return new FishingSnapshot(
+                all.Where(info => !info.Spear && state->IsFishCaught(info.LogId)).Select(info => info.LogId).ToHashSet(),
+                all.Where(info => info.Spear && state->IsSpearfishCaught(info.LogId)).Select(info => info.LogId).ToHashSet());
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return new FishingSnapshot(null, null);
+        }
+    }
+}
