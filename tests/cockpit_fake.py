@@ -90,6 +90,10 @@ class FakeGuide:
             return self.unpack("vol-kozamauka")
         if key == ("carte", "vents", "Kozama'uka"):
             return self.unpack("carte-vents")
+        if key == ("nettoyage",):
+            return self.unpack("nettoyage")
+        if key[:2] in (("nettoyage", "garder"), ("nettoyage", "vendre"), ("nettoyage", "retirer")):
+            return True, ["Minerai de cuivre : toujours gardé.", "Relance `nettoyage` pour la simulation."], None
         if key == ("evenements",):
             return self.unpack("evenements")
         if key == ("equipement",):

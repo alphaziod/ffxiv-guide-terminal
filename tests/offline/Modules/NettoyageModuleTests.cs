@@ -1,0 +1,94 @@
+// `nettoyage`: simulation only. Absolute protections win over every rule; rules switch off one by one; never sells.
+
+using System.Text.Json;
+using GuideFFXIVTerminal;
+using Lumina.Excel.Sheets;
+
+internal static class NettoyageModuleTests
+{
+    internal static void Run(GameCatalog catalog)
+    {
+        var items = catalog.Sheet<Item>();
+        var dyeCategory = catalog.Sheet<ItemUICategory>().First(row => row.Name.ExtractText() == "Teinture").RowId;
+        var dye = items.First(row => row.ItemUICategory.RowId == dyeCategory && TradeGuide.IsTradable(row));
+        var whistle = items.First(row => row.ItemAction.RowId > 0 && row.ItemAction.ValueNullable?.Action.RowId == 1322 && TradeGuide.IsTradable(row));
+        bool Plain(Item row) => !row.Name.IsEmpty && TradeGuide.IsTradable(row) && row.PriceLow > 10 && !row.IsUnique && row.Rarity < 4
+                                && !row.IsIndisposable && row.ItemAction.RowId == 0 && row.ItemUICategory.RowId != dyeCategory;
+        var cheap = items.First(row => Plain(row) && row.EquipSlotCategory.RowId == 0);
+        var valuable = items.First(row => Plain(row) && row.EquipSlotCategory.RowId == 0 && row.RowId != cheap.RowId);
+        var unknown = items.First(row => Plain(row) && row.EquipSlotCategory.RowId == 0 && row.RowId != cheap.RowId && row.RowId != valuable.RowId);
+        var gear = items.Where(row => Plain(row) && row.EquipSlotCategory.RowId > 0 && row.LevelEquip >= 90).Take(3).ToArray();
+        var oldGear = items.First(row => Plain(row) && row.EquipSlotCategory.RowId > 0 && row.LevelEquip is > 1 and < 30);
+
+        MarketPrice Price(Item row, double gil) => new(row.RowId, false, gil, gil, gil, 5, gil, gil, 5, DateTimeOffset.UtcNow);
+        var market = new FixedMarket(new()
+        {
+            [(cheap.RowId, false)] = Price(cheap, 1),
+            [(valuable.RowId, false)] = Price(valuable, valuable.PriceLow + 50_000),
+            [(dye.RowId, false)] = Price(dye, 1),
+            [(whistle.RowId, false)] = Price(whistle, 1),
+            [(gear[0].RowId, false)] = Price(gear[0], gear[0].PriceLow + 10),
+            [(gear[1].RowId, false)] = Price(gear[1], 1),
+            [(gear[2].RowId, false)] = Price(gear[2], 1),
+            [(oldGear.RowId, false)] = Price(oldGear, 1),
+        }, (0.05, "Kugane"));
+        var character = new TestCharacter
+        {
+            Key = "nett000000000001",
+            Levels = new Dictionary<uint, int> { [24] = 100 },
+            EquippedItems = [gear[1].RowId],
+            ModuleData = new NettoyageSnapshot(new HashSet<uint> { gear[2].RowId }),
+            Holdings =
+            [
+                new InventoryStack(cheap.RowId, 20, false, "sacs"), new InventoryStack(cheap.RowId, 5, false, "sacoche"),
+                new InventoryStack(valuable.RowId, 1, false, "sacs"), new InventoryStack(unknown.RowId, 3, false, "sacs"),
+                new InventoryStack(dye.RowId, 2, false, "sacs"), new InventoryStack(whistle.RowId, 1, false, "sacs"),
+                new InventoryStack(gear[0].RowId, 1, false, "arsenal"), new InventoryStack(gear[0].RowId, 1, false, "servant"),
+                new InventoryStack(gear[1].RowId, 1, false, "arsenal"), new InventoryStack(gear[2].RowId, 1, false, "arsenal"),
+                new InventoryStack(oldGear.RowId, 1, false, "arsenal"),
+            ],
+        };
+
+        var reply = Expect.Run(catalog, character, "nettoyage", market: market);
+        var data = JsonSerializer.SerializeToElement(reply.Data);
+        uint[] Ids(string group) => data.GetProperty(group).EnumerateArray().Select(entry => entry.GetProperty("id").GetUInt32()).ToArray();
+        string Reason(string group, uint id) => data.GetProperty(group).EnumerateArray().Single(entry => entry.GetProperty("id").GetUInt32() == id).GetProperty("motif").GetString()!;
+
+        Expect.That(reply.Ok && data.GetProperty("simulation").GetBoolean() && reply.Lines[0].Contains("SIMULATION"), "simulation annoncée : " + reply.Lines[0]);
+        Expect.That(Ids("vendre").SequenceEqual([cheap.RowId]), "seul l’objet de faible valeur est proposé au PNJ : " + string.Join(",", Ids("vendre")));
+        Expect.That(Reason("vendre", cheap.RowId).Contains("faible valeur") && data.GetProperty("vendre")[0].GetProperty("places").GetInt32() == 2,
+            "motif + 2 places libérées (sacs et sacoche)");
+        Expect.That(data.GetProperty("totaux").GetProperty("gilsPnj").GetDouble() == cheap.PriceLow * 25, "total des gils PNJ");
+        Expect.That(Ids("marche").Contains(valuable.RowId), "un objet qui vaut bien plus au marché est gardé pour le tableau des ventes");
+        Expect.That(Reason("proteges", dye.RowId).Contains("teinture"), "teinture jamais proposée");
+        Expect.That(Reason("proteges", whistle.RowId).Contains("collection"), "monture : état d’apprentissage non lu → protégée");
+        Expect.That(Reason("proteges", gear[1].RowId).Contains("porté"), "équipement porté protégé");
+        Expect.That(Reason("proteges", gear[2].RowId).Contains("set d’équipement"), "équipement d’un set protégé");
+        Expect.That(Reason("proteges", unknown.RowId).Contains("valeur au marché inconnue"), "valeur inconnue protégée");
+        Expect.That(Ids("verifier").Contains(gear[0].RowId) && Reason("verifier", gear[0].RowId).Contains("doublon")
+            && data.GetProperty("verifier").EnumerateArray().Single(entry => entry.GetProperty("id").GetUInt32() == gear[0].RowId).GetProperty("quantite").GetInt32() == 1,
+            "doublon d’équipement : un exemplaire gardé, l’autre à vérifier (jamais vendu directement)");
+        Expect.That(Ids("verifier").Contains(oldGear.RowId) && Reason("verifier", oldGear.RowId).Contains("glamour"), "équipement ancien : à vérifier (glamour)");
+
+        // Rules and lists.
+        Expect.That(Expect.Run(catalog, character, "nettoyage", "regle faible-valeur non").Ok, "désactiver une règle");
+        var noLow = JsonSerializer.SerializeToElement(Expect.Run(catalog, character, "nettoyage", market: market).Data);
+        Expect.That(noLow.GetProperty("vendre").GetArrayLength() == 0 && !noLow.GetProperty("regles").GetProperty("faible-valeur").GetBoolean(), "règle désactivée : plus de proposition");
+        Expect.That(Expect.Run(catalog, character, "nettoyage", $"vendre {dye.RowId}").Ok, "liste « vendre »");
+        var listed = JsonSerializer.SerializeToElement(Expect.Run(catalog, character, "nettoyage", market: market).Data);
+        Expect.That(listed.GetProperty("proteges").EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == dye.RowId),
+            "la liste « vendre » ne lève pas une protection absolue (teinture)");
+        Expect.That(Expect.Run(catalog, character, "nettoyage", $"garder {cheap.RowId}").Ok && Expect.Run(catalog, character, "nettoyage", "regle faible-valeur oui").Ok, "liste « garder »");
+        var kept = JsonSerializer.SerializeToElement(Expect.Run(catalog, character, "nettoyage", market: market).Data);
+        Expect.That(kept.GetProperty("vendre").GetArrayLength() == 0 && kept.GetProperty("proteges").EnumerateArray().Any(entry => entry.GetProperty("motif").GetString()!.Contains("garder")),
+            "un objet de la liste « garder » n’est jamais proposé");
+        Expect.That(!Expect.Run(catalog, character, "nettoyage", "auto").Ok, "mode automatique refusé : le plugin ne vend jamais");
+
+        // Gear sets not read: every piece of gear stays protected.
+        var blind = new TestCharacter { Key = "nett000000000002", Levels = new Dictionary<uint, int> { [24] = 100 }, ModuleData = new NettoyageSnapshot(null),
+            Holdings = [new InventoryStack(oldGear.RowId, 1, false, "arsenal")] };
+        var blindData = JsonSerializer.SerializeToElement(Expect.Run(catalog, blind, "nettoyage", market: market).Data);
+        Expect.That(blindData.GetProperty("proteges").GetArrayLength() == 1 && blindData.GetProperty("verifier").GetArrayLength() == 0, "sets non lus : équipement protégé");
+        Console.WriteLine("Nettoyage (simulation) : vérifications OK.");
+    }
+}

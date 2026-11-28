@@ -198,3 +198,15 @@ dans la zone actuelle, la dernière lecture (48 h au plus) est reprise et sa dat
 
 `--solo` (sources faisables seul : achat en gils, quête, tableau des ventes, pêche, récolte) et `--obtenus` (ce qui est déjà
 obtenu). Chaque élément de `manquants` gagne `solo` et `obtenu`.
+
+## `nettoyage` (simulation, jamais de vente)
+
+`{ simulation: true, vendre, verifier, marche, proteges, totaux: { placesLiberees, gilsPnj, placesAVerifier, gilsAVerifier },
+regles: { "faible-valeur", doublons, obsoletes, "garder-valeur" }, garder, listeVendre, seuilGarder, modeAutomatique: false,
+setsLus, prix, historique: [] }`. Chaque objet : `{ id, nom, hq, quantite, places, emplacements, motif, gilsPnj, gilsMarche }`.
+Protections absolues (avant toute règle) : porté, set d'équipement (tout l'équipement si les sets ne sont pas lus), liste
+« garder », objet de collection non appris ou état non lu, teinture, unique, rareté élevée, protégé par le jeu, sans prix PNJ,
+valeur au marché inconnue. Doublons et équipement ancien vont dans `verifier` (glamour), jamais dans `vendre`.
+Réglages : `nettoyage regle NOM oui|non`, `nettoyage garder|vendre|retirer ID`, `nettoyage seuil GILS` (fichier
+`nettoyage/<personnage>.json` dans le dossier du plugin). `nettoyage auto` est refusé : le plugin ne vend jamais (restrictions
+Dalamud : aucune interaction automatique avec les serveurs du jeu).

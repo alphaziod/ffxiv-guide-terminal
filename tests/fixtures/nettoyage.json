@@ -1,0 +1,90 @@
+{
+ "ok": true,
+ "lines": [
+  "Nettoyage d’inventaire — SIMULATION : rien n’est vendu, déplacé ni jeté (calculé)."
+ ],
+ "data": {
+  "simulation": true,
+  "vendre": [
+   {
+    "id": 5106,
+    "nom": "Minerai de cuivre",
+    "hq": false,
+    "quantite": 25,
+    "places": 2,
+    "emplacements": [
+     "sacs",
+     "sacoche"
+    ],
+    "motif": "faible valeur : PNJ 50 gils, marché ≈ 24 gils",
+    "gilsPnj": 50,
+    "gilsMarche": null
+   }
+  ],
+  "verifier": [
+   {
+    "id": 3000,
+    "nom": "Épée de test",
+    "hq": false,
+    "quantite": 1,
+    "places": 1,
+    "emplacements": [
+     "arsenal",
+     "servant"
+    ],
+    "motif": "doublon : 2 exemplaires dans arsenal, servant (un exemplaire gardé)",
+    "gilsPnj": 120,
+    "gilsMarche": null
+   }
+  ],
+  "marche": [
+   {
+    "id": 5530,
+    "nom": "Objet précieux de test",
+    "hq": false,
+    "quantite": 1,
+    "places": 1,
+    "emplacements": [
+     "sacs"
+    ],
+    "motif": "vaut ≈ 50 000 gils au tableau des ventes contre 30 gils au PNJ",
+    "gilsPnj": 30,
+    "gilsMarche": 50000
+   }
+  ],
+  "proteges": [
+   {
+    "id": 5729,
+    "nom": "Teinture de test",
+    "hq": false,
+    "quantite": 2,
+    "places": 1,
+    "emplacements": [
+     "sacs"
+    ],
+    "motif": "teinture (jamais proposée)",
+    "gilsPnj": 0,
+    "gilsMarche": null
+   }
+  ],
+  "totaux": {
+   "placesLiberees": 2,
+   "gilsPnj": 50,
+   "placesAVerifier": 1,
+   "gilsAVerifier": 120
+  },
+  "regles": {
+   "faible-valeur": true,
+   "doublons": true,
+   "obsoletes": true,
+   "garder-valeur": true
+  },
+  "garder": [],
+  "listeVendre": [],
+  "seuilGarder": 1000,
+  "modeAutomatique": false,
+  "setsLus": true,
+  "prix": "prix Universalis du monde d’origine, taxe 5 % déduite",
+  "historique": []
+ }
+}

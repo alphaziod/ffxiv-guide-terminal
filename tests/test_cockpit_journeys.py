@@ -646,5 +646,30 @@ class FestivalsJourney(Journey):
             self.assertTrue(any("texte officiel" in line for line in official.details), "la date vient du texte officiel")
 
 
+class CleanupJourney(Journey):
+    async def test_simulation_tabs_reasons_totals_and_keep_action(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            app.open_space("economie")
+            app.open_command(("nettoyage",))
+            await self.loaded(pilot, app, ("nettoyage",))
+            self.assertEqual([table.key for table in app.pres.tables], ["vendre", "verifier", "marche", "proteges"])
+            summary = app.pres.summary.plain
+            self.assertIn("Simulation — rien n’est vendu", summary)
+            self.assertIn("2 place(s) libérée(s)", summary)
+            self.assertIn("le plugin ne vend jamais", summary)
+            first = app.rows[0]
+            self.assertIn("faible valeur", first.cells[4])
+            table = app.query_one("#rows")
+            table.focus()
+            table.move_cursor(row=0)
+            await pilot.press("enter")
+            sent = len(self.guide.sent)
+            await self.choose(pilot, app, "drawer-actions", "Toujours garder")
+            await self.wait(pilot, lambda: ("nettoyage", "garder", "5106") in self.guide.sent, "la règle « garder » est envoyée")
+            await self.wait(pilot, lambda: self.guide.sent.count(("nettoyage",)) >= 2, "la simulation est relancée")
+            self.assertGreater(len(self.guide.sent), sent)
+
+
 if __name__ == "__main__":
     unittest.main()

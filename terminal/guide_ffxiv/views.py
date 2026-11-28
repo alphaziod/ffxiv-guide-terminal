@@ -667,6 +667,43 @@ def equipment(reply) -> Presentation:
                                                  drop=(4, 3))])
 
 
+def cleanup(reply) -> Presentation:
+    """`nettoyage` (simulation): proposals with their reason, slots freed and gils, then what is kept and why."""
+    data = reply.data
+    totals = data.get("totaux") or {}
+    tables = []
+    for key, title, columns in (("vendre", "À vendre au PNJ", ["Objet", "Qté", "Places", "Gils PNJ", "Motif"]),
+                                ("verifier", "À vérifier toi-même", ["Objet", "Qté", "Places", "Gils PNJ", "Motif"]),
+                                ("marche", "Garder pour le tableau des ventes", ["Objet", "Qté", "Places", "Marché", "Motif"]),
+                                ("proteges", "Protégés", ["Objet", "Qté", "Places", "Gils PNJ", "Motif"])):
+        rows = []
+        for item in data.get(key) or []:
+            if not isinstance(item, dict):
+                continue
+            ident = str(item.get("id"))
+            name = str(item.get("nom")) + (" HQ" if item.get("hq") else "")
+            gils = item.get("gilsMarche") if key == "marche" else item.get("gilsPnj")
+            actions = [("Fiche de l’objet", ("objet", ident), "open"), ("Prix par monde", ("prix", ident), "open")]
+            if key != "proteges" or "garder" not in str(item.get("motif")):
+                actions.append(("Toujours garder", ("nettoyage", "garder", ident), "note"))
+            if key in ("verifier", "marche"):
+                actions.append(("Ajouter à la liste « vendre »", ("nettoyage", "vendre", ident), "note"))
+            actions.append(("Retirer des listes", ("nettoyage", "retirer", ident), "note"))
+            rows.append(row([name, item.get("quantite"), item.get("places"), display(gils) if gils is not None else "—", str(item.get("motif"))],
+                            name, [str(item.get("motif")), "Emplacements : " + ", ".join(map(str, item.get("emplacements") or []))], actions,
+                            [sortable(name), sortable(item.get("quantite")), sortable(item.get("places")), sortable(gils or 0), sortable(item.get("motif"))]))
+        tables.append(Table(key, f"{title} ({len(rows)})", columns, rows, drop=(4, 1)))
+    summary = Text("Simulation — rien n’est vendu. ", style="bold #f6c96b")
+    summary.append(f"{totals.get('placesLiberees', 0)} place(s) libérée(s) · ≈ {display(totals.get('gilsPnj', 0))} gils au PNJ", style="bold")
+    if totals.get("placesAVerifier"):
+        summary.append(f"  ·  à vérifier : {totals['placesAVerifier']} place(s), ≈ {display(totals.get('gilsAVerifier', 0))} gils", style="#8d86a3")
+    rules = data.get("regles") or {}
+    summary.append("\nRègles : " + " · ".join(f"{name} {'✓' if on else '✗'}" for name, on in rules.items()) + f" · {data.get('prix')}", style="#8d86a3")
+    summary.append("\nVente : à faire toi-même chez un PNJ (le plugin ne vend jamais : règles Dalamud). Historique des ventes : aucune vente faite par le guide.",
+                   style="#8d86a3")
+    return Presentation("table", summary, tables, default="vendre")
+
+
 def mission_fiche(reply) -> Presentation:
     """A duty: who can go (size, NPC support), how to unlock it, what it gives, with each value's source."""
     data = reply.data
@@ -912,6 +949,8 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return currency_fiche(reply)
         if mode == "equipement" and isinstance(data, dict) and "pieces" in data:
             return equipment(reply)
+        if mode == "nettoyage" and isinstance(data, dict) and data.get("simulation"):
+            return cleanup(reply)
         if mode == "mission" and isinstance(data, dict) and data.get("id"):
             return mission_fiche(reply)
         if mode == "autour" and isinstance(data, dict) and "categories" in data:
