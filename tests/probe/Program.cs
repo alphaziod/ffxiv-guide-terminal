@@ -192,6 +192,12 @@ switch (command)
             ("objectif", "Sastasha", null, null), ("butin", "Sastasha", null, null), ("chasse", "", null, null),
             ("carte", "Minerai de cuivre", null, "objet"), ("carte", "ici", null, "vents"), ("vente", "", null, null),
             ("transfo", "", null, null), ("zone", "toutes", "bleue", null), ("objet", "Lingot de cuivre", null, null),
+            ("collection", "", null, null), ("collection", "montures", null, null), ("hauts-faits", "", null, null),
+            ("exploration", "", null, null), ("peche", "", null, null), ("mage-bleu", "", null, null), ("triple-triade", "", null, null),
+            ("allies", "", null, null), ("compagnie", "", null, null), ("reliques", "", null, null), ("mirage", "Celata", null, null),
+            ("eureka", "", null, null), ("evenements", "", null, null), ("vendeur", "Minerai de cuivre", null, null),
+            ("quotidien", "", null, null), ("hebdo", "", null, null), ("priorites", "", null, null), ("contenus", "", null, null),
+            ("collection", "montures", null, null), ("exploration", "", null, null), ("allies", "", null, null),
         };
         foreach (var run in runs)
         {
