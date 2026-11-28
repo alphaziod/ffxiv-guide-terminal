@@ -2,6 +2,10 @@ pyproject.toml
 guide_ffxiv/__init__.py
 guide_ffxiv/__main__.py
 guide_ffxiv/cli.py
+guide_ffxiv/cockpit.py
+guide_ffxiv/cockpit_data.py
+guide_ffxiv/cockpit_widgets.py
+guide_ffxiv/commands.py
 guide_ffxiv/diagnostic.py
 guide_ffxiv/paths.py
 guide_ffxiv/tui.py

@@ -166,7 +166,8 @@ class Cockpit(App):
     #rows > .datatable--odd-row { background: #182532; }
     #rows > .datatable--even-row { background: #14202c; }
     #result-text, #details { height: 1fr; background: #14212c; padding: 0 1; }
-    #result-text Static, #details Static { height: auto; }
+    #result-text Static, #result-text Markdown, #details Static { height: auto; }
+    #details-actions { height: auto; }
     #details-title { height: auto; text-style: bold; color: #9be3de; }
     .coord { width: auto; min-width: 0; height: 1; border: none; padding: 0 1;
              background: #234a56; color: #a7f0e9; margin: 0 1 1 0; }
@@ -241,6 +242,7 @@ class Cockpit(App):
         self.profile_checked = 0.0
         self.character = None
         self.cache_checking = False
+        self.detail_generation = 0
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="status-bar"):
@@ -277,8 +279,13 @@ class Cockpit(App):
                         yield Input(placeholder="Filtrer les lignes · Ctrl+F", id="filter")
                     yield LoadingIndicator(id="loading")
                     yield ResultTable(id="rows", zebra_stripes=True, cursor_type="cell")
-                    yield VerticalScroll(id="result-text")
-                    yield VerticalScroll(id="details")
+                    with VerticalScroll(id="result-text"):
+                        yield Static("", id="result-body")
+                        yield Markdown("", id="result-markdown")
+                    with VerticalScroll(id="details"):
+                        yield Static("", id="details-title", markup=False)
+                        yield Static("", id="details-body")
+                        yield Horizontal(id="details-actions")
                     with Horizontal(id="actions", classes="bar"):
                         yield Button("Détails", id="row-details", tooltip="F2")
                         yield Button("Options", id="options")
@@ -843,9 +850,9 @@ class Cockpit(App):
             self.raw = not self.raw
             self.detail = None
             self.show_result()
-        elif key == "open-detail" and self.detail and self.detail.open:
+        elif event.button.name == "open-detail" and self.detail and self.detail.open:
             self.submit_exact(self.detail.open)
-        elif key and key.startswith("marker-") and self.detail and self.detail.marker:
+        elif event.button.name == "marker" and self.detail and self.detail.marker:
             self.submit_exact(self.detail.marker)
 
     def show_result(self):
@@ -948,38 +955,52 @@ class Cockpit(App):
             table.move_cursor(row=min(position.row, len(rows) - 1), column=min(position.column, len(labels) - 1))
 
     def fill_response(self, area):
+        """Updates the persistent response widgets in place (no unmount/remount, no duplicate ids)."""
         page = self.page
-        area.remove_children()
-        if not page.replies:
-            area.mount(Static("Réponse vide.", markup=False))
-            return
-        reply = page.replies[page.result_index]
-        if page.claude and reply.ok:
-            area.mount(Markdown("\n".join(reply.lines) or "Réponse vide."))
+        body = self.find("result-body")
+        markdown = self.find("result-markdown", Markdown)
+        reply = page.replies[page.result_index] if page.replies else None
+        as_markdown = bool(reply and page.claude and reply.ok)
+        body.display = not as_markdown
+        markdown.display = as_markdown
+        if reply is None:
+            body.update(Text("Réponse vide."))
+        elif as_markdown:
+            markdown.update("\n".join(reply.lines) or "Réponse vide.")
         else:
-            area.mount(Static(tui.render(reply.lines or ["Aucune donnée renvoyée."])))
+            body.update(tui.render(reply.lines or ["Aucune donnée renvoyée."]))
         area.scroll_home(animate=False)
 
     def fill_details(self, area):
+        """Updates the detail drawer in place; only the action buttons are rebuilt, serially."""
         row = self.detail
-        area.remove_children()
         cells = list(row.cells)
-        area.mount(Static(Text(display_cell(cells[0])), id="details-title"))
-        contents = list(row.details)
-        if not contents:
-            contents = [display_cell(value) for value in cells[1:] if value is not None]
-        area.mount(Static(tui.render(contents or ["Aucun détail supplémentaire."])))
+        self.find("details-title").update(Text(display_cell(cells[0])))
+        contents = list(row.details) or [display_cell(value) for value in cells[1:] if value is not None]
+        self.find("details-body").update(tui.render(contents or ["Aucun détail supplémentaire."]))
         coordinates = list(dict.fromkeys(match.group(0) for line in [*map(display_cell, cells), *contents]
                                          for match in COORDINATES.finditer(line)))
+        actions = []
         if row.open:
-            label = COMMANDS[row.open[0]].label
-            area.mount(Button(label, id="open-detail", classes="coord"))
+            actions.append(Button(COMMANDS[row.open[0]].label, name="open-detail", classes="coord"))
         if row.marker:
-            for index, coords in enumerate(coordinates or ["Marqueur en jeu"]):
-                area.mount(Button(coords + (" · Carte" if coordinates else ""), id=f"marker-{index}", classes="coord"))
+            actions.extend(Button(coords + (" · Carte" if coordinates else ""), name="marker", classes="coord")
+                           for coords in (coordinates or ["Marqueur en jeu"]))
+        self.detail_generation += 1
+        self.replace_detail_actions(self.detail_generation, actions)
         area.scroll_home(animate=False)
-        if row.marker or row.open:
-            self.call_after_refresh(self.focus_detail_action)
+
+    @work(group="detail-actions", exclusive=True)
+    async def replace_detail_actions(self, generation, actions):
+        """Swaps the action buttons once the previous ones are really gone (Textual removal is asynchronous)."""
+        bar = self.find("details-actions", Horizontal)
+        await bar.remove_children()
+        if generation != self.detail_generation or not self.is_mounted:
+            return
+        if actions:
+            await bar.mount_all(actions)
+            if self.detail is not None:
+                self.focus_detail_action()
 
     def focus_detail_action(self):
         area = self.find("details", VerticalScroll)

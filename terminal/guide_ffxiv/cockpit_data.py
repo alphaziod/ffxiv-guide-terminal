@@ -44,6 +44,53 @@ class Document:
 
 
 QUEST_MODES = {"journal", "zone", "quete", "suite"}
+MAP_MODES = {"carte", "chasse"}
+# "Nom — Zone (X 16.5 · Y 10.4)": one marked point as the plugin words it.
+MAP_POINT = re.compile(r"^(?P<name>.+?)\s+—\s+(?P<zone>.+?)\s*\((?P<coords>X\s*[-−]?\d+(?:[.,]\d+)?\s*·\s*Y\s*[-−]?\d+(?:[.,]\d+)?)\)\s*\.?$")
+
+
+def split_outside(text: str, separator: str = " · ", limit: int = -1) -> list[str]:
+    """Splits on the separator, except inside parentheses: "(X 16.5 · Y 10.4)" stays whole."""
+    parts, depth, start, index = [], 0, 0, 0
+    while index < len(text):
+        char = text[index]
+        if char in "([":
+            depth += 1
+        elif char in ")]" and depth:
+            depth -= 1
+        elif depth == 0 and text.startswith(separator, index) and (limit < 0 or len(parts) < limit):
+            parts.append(text[start:index])
+            index += len(separator)
+            start = index
+            continue
+        index += 1
+    parts.append(text[start:])
+    return parts
+
+
+def map_points(reply) -> Section | None:
+    """Rows of a `carte`/`chasse` answer: one row per point with its full name, zone and both coordinates."""
+    data = getattr(reply, "data", None)
+    argv = tuple(getattr(reply, "argv", ()))
+    rows: list[Row] = []
+    if isinstance(data, dict) and isinstance(data.get("points"), list):
+        for point in data["points"]:
+            if isinstance(point, dict):
+                coords = f"X {point.get('x')} · Y {point.get('y')}" if point.get("x") is not None else str(point.get("coordonnees") or "—")
+                rows.append(Row((str(point.get("nom") or "—"), str(point.get("zone") or "—"), coords), (), (), argv))
+    else:
+        for line in reply.lines[1:]:
+            stripped = str(line).strip()
+            if not stripped.startswith(("- ", "• ")):
+                continue
+            match = MAP_POINT.match(stripped[2:].strip())
+            if match:
+                rows.append(Row((match["name"].strip(), match["zone"].strip(), match["coords"].replace("−", "-")), (stripped[2:],), (), argv))
+            else:
+                rows.append(Row((stripped[2:].strip(), "—", "—"), (stripped[2:],), (), argv))
+    if not rows:
+        return None
+    return Section("Points marqués", ("Point", "Zone", "Coordonnées"), tuple(rows))
 ITEM_MODES = {
     "objet", "butin", "vente", "transfo", "inventaire", "ventes", "prix", "liquidite",
     "arbitrage", "investissement", "vendeur", "mirage",
@@ -370,7 +417,7 @@ def _parse_text(reply) -> tuple[Section, ...]:
         if match:
             finish_row()
             rest = match.group("rest").strip(" ·—")
-            state = (match.group("state") or rest.split(" · ", 1)[0]).strip()
+            state = (match.group("state") or split_outside(rest, " · ", 1)[0]).strip()
             amount = _integer(GILS.search(line).group("amount")) if GILS.search(line) else None
             quantity = _integer(QUANTITY.search(line).group("amount")) if QUANTITY.search(line) else None
             level = int(LEVEL.search(line).group("level")) if LEVEL.search(line) else None
@@ -386,15 +433,16 @@ def _parse_text(reply) -> tuple[Section, ...]:
             if rest:
                 row["details"].append(rest)
             continue
-        if row and line[:1].isspace():
-            row["details"].append(line.strip())
-        elif line.lstrip().startswith(("- ", "• ")):
+        if line.lstrip().startswith(("- ", "• ")):
+            # A bullet is always its own entry, even when indented under a previous one.
             finish_row()
             clean = line.lstrip()[2:].strip()
             amount_match = GILS.search(clean)
-            row = {"name": clean.split(" · ", 1)[0], "id": None, "second": "—",
+            row = {"name": split_outside(clean, " · ", 1)[0], "id": None, "second": "—",
                    "third": _integer(amount_match.group("amount")) if amount_match else "—",
                    "details": [clean], "raw": line}
+        elif row and line[:1].isspace():
+            row["details"].append(line.strip())
         elif row:
             row["details"].append(line.strip())
     finish_section()
@@ -403,6 +451,8 @@ def _parse_text(reply) -> tuple[Section, ...]:
 
 def document(reply) -> Document:
     """Return the best structured view available for one guide reply."""
+    if _mode(reply) in MAP_MODES and (points := map_points(reply)):
+        return Document(_summary(reply), (points,))
     sections = _structured(reply)
     if not sections:
         sections = _parse_text(reply)

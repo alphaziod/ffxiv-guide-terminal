@@ -237,13 +237,15 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
             await self.until(pilot, lambda: not app.page.loading)
             app.query_one("#rows").focus()
             await pilot.press("f2")
-            await self.until(pilot, lambda: len(app.query("#marker-0")) == 1)
-            await pilot.click("#marker-0")
+            markers = lambda: [button for button in app.query("#details-actions Button") if button.name == "marker"]
+            await self.until(pilot, lambda: len(markers()) == 1)
+            marker = markers()[0]
+            await pilot.click(marker)
             self.assertIsInstance(app.screen, ConfirmCommand)
             self.assertFalse(any(msg["mode"] == "carte" for msg in self.sent))
             await pilot.press("escape")
             self.assertFalse(any(msg["mode"] == "carte" for msg in self.sent))
-            await pilot.click("#marker-0")
+            await pilot.click(marker)
             await pilot.click("#confirm-command")
             await self.until(pilot, lambda: not app.page.loading and app.page.argv[:2] == ("carte", "quete"))
             self.assertTrue(any(msg.get("cible") == "quete" and msg["query"] == "65542" for msg in self.sent))
