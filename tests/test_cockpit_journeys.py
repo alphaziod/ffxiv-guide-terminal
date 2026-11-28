@@ -241,7 +241,7 @@ class RobustnessJourney(Journey):
             self.assertIn("indisponible", " ".join(app.page.replies[0].lines))
             # Unknown command words go to the intents / Claude, never crash.
             app.use_claude = False
-            app.handle_input("zzqx")
+            app.handle_input("zzqx ?")
             await self.wait(pilot, lambda: not app.page.loading)
             # Empty result and reconnection.
             self.guide.connect()
@@ -442,7 +442,8 @@ class ClaudeJourney(Journey):
         async def fake_claude(question, with_guide=True):
             return next(answers)
 
-        with mock_patch.object(tui, "ask_claude", fake_claude), mock_patch.object(tui, "claude_ready", lambda: True):
+        with mock_patch.object(tui, "ask_claude", fake_claude), mock_patch.object(tui, "claude_ready", lambda: True), \
+                mock_patch.object(tui, "assistant_mode", lambda: "claude"):
             app = Cockpit()
             async with app.run_test(size=self.size) as pilot:
                 app.handle_input("pourquoi cette quête est-elle bloquée chez moi ?")
@@ -456,6 +457,37 @@ class ClaudeJourney(Journey):
                 await self.wait(pilot, lambda: not app.page.loading and app.page.claude, "deuxième réponse")
                 self.assertIn("Quota de Claude atteint", " ".join(app.page.replies[0].lines))
                 self.assertIn("fonctions locales", " ".join(app.page.replies[0].lines))
+
+
+class ChatGPTPromptJourney(Journey):
+    async def test_free_question_gives_a_prompt_to_copy_and_never_calls_claude(self):
+        from unittest.mock import patch as mock_patch
+
+        async def no_claude(question, with_guide=True):
+            raise AssertionError("Claude ne doit pas être appelé en mode ChatGPT")
+
+        with mock_patch.object(tui, "ask_claude", no_claude), mock_patch.object(tui, "assistant_mode", lambda: "chatgpt"):
+            app = Cockpit()
+            copied = []
+            app.copy_to_clipboard = copied.append
+            async with app.run_test(size=self.size) as pilot:
+                app.open_command(("objet", "5106"))
+                await self.loaded(pilot, app, ("objet", "5106"))
+                app.handle_input("est-ce que ça vaut le coup de le revendre ou de le garder ?")
+                await self.wait(pilot, lambda: not app.page.loading and app.page.claude, "le prompt est prêt")
+                self.assertEqual(app.page.title, "Prompt ChatGPT")
+                prompt = app.page.replies[0].extra["prompt"]
+                self.assertIn("Ma question : est-ce que ça vaut le coup", prompt)
+                self.assertIn("### Page ouverte dans le guide — ffxiv-guide objet 5106", prompt, "la page ouverte est jointe")
+                self.assertEqual(copied, [prompt], "copié tout seul dans le presse-papiers")
+                self.assertIn("rien n’a été envoyé", app.pres.summary.plain)
+                links = self.option_texts(app, "fiche-links")
+                self.assertTrue(any("Copier le prompt" in text for text in links), links)
+                self.assertTrue(any("objet 5106" in text for text in links), links)
+                # Something the guide cannot answer also becomes a prompt (no "je n’ai pas compris").
+                app.handle_input("zzqx ?")
+                await self.wait(pilot, lambda: not app.page.loading and app.page.text == "zzqx ?", "réponse")
+                self.assertTrue(app.page.claude and "Ma question : zzqx ?" in app.page.replies[0].extra.get("prompt", ""), (app.page.claude, app.page.replies[0].lines))
 
 
 class QuestFicheJourney(Journey):

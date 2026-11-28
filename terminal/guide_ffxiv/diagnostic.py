@@ -131,7 +131,10 @@ def report(ask) -> tuple[list[str], dict, bool]:
     notifier = "toast Windows" if paths.is_windows() else ("osascript" if sys.platform == "darwin" else
                                                            ("notify-send" if shutil.which("notify-send") else None))
     lines.append(f"{'✓' if notifier else '·'} Notifications : {notifier or 'aucun outil (installe libnotify / notify-send)'}")
-    lines.append(f"{'✓' if shutil.which('claude') else '·'} Questions libres (Claude Code) : {'disponibles' if shutil.which('claude') else 'non installé, facultatif'}")
+    if str(paths.settings().get("assistant") or "chatgpt") == "claude":
+        lines.append(f"{'✓' if shutil.which('claude') else '·'} Questions libres (Claude Code) : {'disponibles' if shutil.which('claude') else 'non installé, facultatif'}")
+    else:
+        lines.append("✓ Questions libres : prompt ChatGPT à copier-coller (rien n’est envoyé ; réglage « assistant »: \"claude\" pour Claude Code)")
     lines.append(f"Réglages : {paths.config_dir() / 'config.json'} · données du terminal : {paths.data_dir()}")
     lines.insert(1, "Tout fonctionne." if healthy else "Un ou plusieurs problèmes, détail ci-dessous.")
     return lines, data, healthy

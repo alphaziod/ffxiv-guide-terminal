@@ -370,9 +370,64 @@ def render(lines: list[str]) -> Text:
     return result
 
 
-async def answer(text: str, use_claude: bool = True) -> tuple[Plan, list[Reply], bool]:
-    """Runs the plan for one input. Returns the plan, the replies and whether Claude answered."""
-    plan = plan_for(text, use_claude and claude_ready())
+PRICE_WORDS = ("prix", "acheter", "achat", "vendre", "vente", "gil", "marche", "moins cher", "rentable", "cout")
+
+
+def assistant_mode() -> str:
+    """Free questions: "chatgpt" (default: a ready-to-paste prompt, nothing is sent) or "claude" (claude -p)."""
+    return "claude" if str(paths.settings().get("assistant") or "chatgpt") == "claude" else "chatgpt"
+
+
+async def chatgpt_prompt(question: str, context: list[Reply] | None = None) -> Reply:
+    """A prompt for ChatGPT, to copy and paste: the question plus the guide's data read in the game. Nothing is sent."""
+    start = time.monotonic()
+    sections: list[tuple[str, list[str]]] = []
+    online = plugin_online()
+    if online:
+        profile = await ask_guide(["perso"], private_profile=True)
+        # Job, zone, data center: useful for prices and travel. The character's name is never included.
+        kept = [line for line in profile.lines if line.startswith(("Job actuel", "Monde d"))] if profile.ok else []
+        if kept:
+            sections.append(("Mon personnage", kept))
+        try:
+            from .search import NAMES
+        except ImportError:
+            from search import NAMES
+        key = normalize(question)
+        for kind, identifier, name in NAMES.names_in(question):
+            commands = [["objet", str(identifier)]] if kind == "objet" else [["quete", str(identifier)]]
+            if kind == "objet" and any(word in key for word in PRICE_WORDS):
+                commands.append(["prix", str(identifier)])
+            for command in commands:
+                reply = await ask_guide(command)
+                if reply.ok:
+                    sections.append((f"Guide FFXIV — ffxiv-guide {' '.join(command)} ({name})", reply.lines[:60]))
+    for reply in context or []:
+        if reply.ok and reply.command and reply.lines:
+            sections.append((f"Page ouverte dans le guide — ffxiv-guide {reply.command}", reply.lines[:60]))
+    moment = time.strftime("%d/%m/%Y %H:%M")
+    parts = [
+        "Tu m’aides sur Final Fantasy XIV (client français, serveurs européens). Réponds en français, court et concret.",
+        f"Les données ci-dessous viennent de mon outil « Guide FFXIV Terminal », lues dans le jeu le {moment}. "
+        "Appuie-toi d’abord sur elles ; si tu complètes avec tes connaissances, dis-le et signale ce qui a pu changer depuis.",
+        "S’il te manque une donnée, demande-moi de lancer une commande `ffxiv-guide …` et de te coller le résultat "
+        "(commandes : " + ", ".join(sorted(name for name, command in COMMANDS.items() if command.kind != "local")) + ").",
+        "",
+        f"Ma question : {question}",
+    ]
+    if not online:
+        parts += ["", "(Le jeu n’est pas lancé : aucune donnée du guide n’est jointe.)"]
+    for title, lines in sections:
+        parts += ["", f"### {title}", *lines]
+    prompt = "\n".join(parts)
+    return Reply(True, [prompt], time.monotonic() - start, "prompt ChatGPT", None, (), {"prompt": prompt})
+
+
+async def answer(text: str, use_claude: bool = True, context: list[Reply] | None = None) -> tuple[Plan, list[Reply], bool]:
+    """Runs the plan for one input. Returns the plan, the replies and whether an assistant (Claude, or the
+    ChatGPT prompt) answered. In "chatgpt" mode nothing is sent anywhere: the prompt is shown to be copied."""
+    chatgpt = assistant_mode() == "chatgpt"
+    plan = plan_for(text, chatgpt or (use_claude and claude_ready()))
     if (plan.attempts and plan.question is None
             and all(COMMANDS[args[0]].kind != "local" for args in plan.attempts) and not plugin_online()):
         return plan, [Reply(False, ["Le plugin Guide FFXIV n’est pas chargé.",
@@ -385,6 +440,9 @@ async def answer(text: str, use_claude: bool = True) -> tuple[Plan, list[Reply],
         reply = await ask_guide(attempt)
         if reply.ok:
             return plan, [reply], False
+    if chatgpt and (plan.question or reply is None):
+        # Anything the guide cannot answer becomes a prompt to paste into ChatGPT (nothing is sent from here).
+        return plan, [await chatgpt_prompt(plan.question or text, context)], True
     if plan.question and use_claude:
         return plan, [await ask_claude(plan.question)], True
     if reply is None or plan.question:
@@ -403,12 +461,33 @@ def card_title(plan: Plan, reply: Reply) -> str:
 # --------------------------------------------------------------------------- one-shot mode
 
 
+def copy_text(text: str) -> bool:
+    """Puts text in the system clipboard with the system's own tool. False when none is available."""
+    import subprocess
+    for command in (["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"], ["pbcopy"], ["clip"]):
+        if shutil.which(command[0]):
+            try:
+                subprocess.run(command, input=text.encode("utf-8"), check=True, timeout=5,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                return True
+            except (OSError, subprocess.SubprocessError):
+                continue
+    return False
+
+
 def one_shot(argv: list[str]) -> int:
     console = Console()
     text = argv[0] if len(argv) == 1 else command_text(argv)
     with console.status("[#cba6f7]Je demande au guide…", spinner="dots"):
         plan, replies, by_claude = asyncio.run(answer(text))
     for reply in replies:
+        if reply.extra.get("prompt"):
+            # ChatGPT prompt: printed raw (no frame), so it can be selected and copied as is.
+            copied = copy_text(reply.extra["prompt"])
+            console.print(Text("Prompt pour ChatGPT — " + ("copié dans le presse-papiers" if copied else "à copier ci-dessous")
+                               + " ; rien n’a été envoyé.", style="bold #8fe3a9"))
+            print(reply.extra["prompt"])
+            continue
         if by_claude:
             from rich.markdown import Markdown
             body = Markdown(reply.lines[0])

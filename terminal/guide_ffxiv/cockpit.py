@@ -128,6 +128,7 @@ class Page:
     library: str = ""               # help | history | favorites
     replies: list = field(default_factory=list)
     claude: bool = False
+    context: list = field(default_factory=list)   # replies of the page open when the question was typed (for the prompt)
     loading: bool = False
     stamp: float = 0.0
     cached: bool = False
@@ -373,7 +374,7 @@ class Cockpit(App):
         self.history: list[Page] = []
         self.space_last: dict[str, Page] = {}
         self.favorites = read_favorites()
-        self.use_claude = True
+        self.use_claude = tui.assistant_mode() == "claude"
         self.request_lock = asyncio.Lock()
         self.session_cache: OrderedDict[tuple, tuple] = OrderedDict()
         self.home: dict[str, tuple] = {}            # dashboard card → (reply, stamp)
@@ -458,8 +459,8 @@ class Cockpit(App):
                     yield OptionList(id="library")
                     with VerticalScroll(id="settings"):
                         with Horizontal(classes="row"):
-                            yield Static("Questions libres avec Claude", classes="label")
-                            yield Switch(value=True, id="set-claude")
+                            yield Static("Questions libres avec Claude (sinon : prompt ChatGPT à copier)", classes="label")
+                            yield Switch(value=False, id="set-claude")
                         with Horizontal(classes="row"):
                             yield Static("Couleur d’accent", classes="label")
                             yield Select([(label, key) for key, label in THEMES.items()], id="set-theme", allow_blank=False,
@@ -890,7 +891,8 @@ class Cockpit(App):
         self.load(page)
 
     def open_text(self, text: str):
-        page = Page("result", text[:60], text=text, loading=True, space=self.space_for(self.page) or "accueil")
+        page = Page("result", text[:60], text=text, loading=True, space=self.space_for(self.page) or "accueil",
+                    context=list(self.page.replies) if self.page.kind == "result" and not self.page.claude else [])
         self.go(page)
         self.load(page)
 
@@ -911,8 +913,12 @@ class Cockpit(App):
                 if page.argv:
                     replies = [await tui.ask_guide(list(page.argv))]
                 else:
-                    plan, replies, page.claude = await tui.answer(page.text, use_claude)
-                    page.title = "Claude" if page.claude else plan.label
+                    plan, replies, page.claude = await tui.answer(page.text, use_claude, page.context)
+                    prompt = replies[0].extra.get("prompt") if page.claude and replies else None
+                    page.title = "Prompt ChatGPT" if prompt else "Claude" if page.claude else plan.label
+                    if prompt and self.alive:
+                        self.copy_to_clipboard(prompt)
+                        self.notify("Prompt copié : colle-le dans ChatGPT. Rien n’a été envoyé.", timeout=5)
                     if not page.claude and len(replies) == 1 and replies[0].argv:
                         page.argv = tuple(replies[0].argv)
                 page.replies = list(replies)
@@ -1362,7 +1368,14 @@ class Cockpit(App):
             text.display, markdown.display, links.display = True, False, False
             text.update(Text("Aucune réponse."))
             return
-        if page.claude:
+        if page.claude and page.replies[0].extra.get("prompt"):
+            # ChatGPT prompt: shown as plain text (exactly what is copied), never rendered as Markdown.
+            text.display, markdown.display = True, False
+            body = Text()
+            body.append_text(self.pres.summary)
+            body.append("\n\n" + page.replies[0].extra["prompt"])
+            text.update(self.tx(body))
+        elif page.claude:
             text.display, markdown.display = True, page.replies[0].ok
             text.update(self.tx(self.pres.summary if not page.replies[0].ok else self.pres.summary))
             if page.replies[0].ok:
@@ -1699,7 +1712,7 @@ class Cockpit(App):
             self.exit()
         elif key in {"/ia off", "/ia on"}:
             self.use_claude = key.endswith("on")
-            self.notify("Claude activé." if self.use_claude else "Claude désactivé.")
+            self.notify("Claude activé." if self.use_claude else "Claude désactivé : les questions donnent un prompt ChatGPT à copier.")
         else:
             words = tui.split_words(text)
             if words and normalize(words[0]) in COMMANDS:
@@ -1806,6 +1819,7 @@ class Cockpit(App):
             "ascii": self.find("set-ascii", Switch).value,
             "accueil": [key for key, shown in getattr(self, "module_draft", None) or self.module_order() if shown],
             "accueil_connus": list(DASHBOARD_KEYS),
+            "assistant": "claude" if self.find("set-claude", Switch).value else "chatgpt",
         })
         try:
             paths.save_settings(values)

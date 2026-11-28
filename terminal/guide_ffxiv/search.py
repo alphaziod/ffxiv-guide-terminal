@@ -48,6 +48,7 @@ class NameIndex:
         self._entries: list[tuple[str, int, str, str, str, str, str]] | None = None
         self.source: Path | None = None
         self.error = ""
+        self._exact: dict[str, tuple[str, int, str]] | None = None
 
     @staticmethod
     def location() -> Path:
@@ -111,6 +112,32 @@ class NameIndex:
                 seen.add(hit.argv)
                 unique.append(hit)
         return unique[:limit]
+
+    def names_in(self, text: str, kinds=("objet", "quete"), limit: int = 2) -> list[tuple[str, int, str]]:
+        """Exact game names quoted inside a sentence ("acheter Teinture rose pastel ?"), longest first:
+        (kind, id, French name). Used to join the guide's data to a free question."""
+        entries = self.load()
+        if self._exact is None:
+            exact: dict[str, tuple[str, int, str]] = {}
+            for kind, identifier, fr, _en, norm_fr, norm_en, _ in entries:
+                if kind in ("objet", "quete"):
+                    for name in (norm_fr, norm_en):
+                        if len(name) >= 4:
+                            exact.setdefault(name, (kind, identifier, fr))
+            self._exact = exact
+        words = normalize(text).replace("?", " ").replace("!", " ").replace(",", " ").split()
+        found, used = [], set()
+        for size in range(min(8, len(words)), 0, -1):
+            for start in range(0, len(words) - size + 1):
+                if any(index in used for index in range(start, start + size)):
+                    continue
+                hit = self._exact.get(" ".join(words[start:start + size]))
+                if hit and hit[0] in kinds and hit not in found:
+                    found.append(hit)
+                    used.update(range(start, start + size))
+                    if len(found) >= limit:
+                        return found
+        return found
 
     @staticmethod
     def _hit(kind, identifier, fr, en, score) -> Hit:

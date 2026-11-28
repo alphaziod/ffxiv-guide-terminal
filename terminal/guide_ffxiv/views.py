@@ -860,6 +860,16 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
         except ImportError:
             from tui import commands_in
         reply = replies[0]
+        prompt = getattr(reply, "extra", {}).get("prompt")
+        if prompt:
+            summary = Text("Prompt pour ChatGPT — copié dans le presse-papiers. Colle-le dans ChatGPT ; rien n’a été envoyé d’ici.",
+                           style="bold #8fe3a9")
+            links = [("Copier le prompt", ("copy", prompt), "copy")]
+            # The guide pages joined to the prompt, to check them in the guide.
+            for found in re.finditer(r"^### (?:Guide FFXIV|Page ouverte dans le guide) — ffxiv-guide (\S+(?: \S+)?)", prompt, re.M):
+                argv = tuple(found.group(1).split())
+                links.append((f"Ouvrir dans le guide : {' '.join(argv)}", argv, "open"))
+            return Presentation("fiche", summary, links=links)
         summary = Text("Réponse IA (Claude) — non vérifiée par le guide. Les liens ci-dessous ouvrent les données lues par le guide.",
                        style="bold #c7a6ff") if reply.ok else Text("Claude indisponible", style="bold #f6c96b")
         links = [(f"Vérifier dans le guide : {' '.join(argv)}", argv, "open") for argv in commands_in("\n".join(reply.lines))] if reply.ok else []

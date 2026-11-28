@@ -93,7 +93,7 @@ Pensée pour un écran secondaire pendant la partie :
   hauts faits, lieux…), tolérante aux fautes et aux accents oubliés. Sans index, elle propose de chercher le texte
   comme quête ou objet.
 * La barre du bas accepte toujours une commande (`quete Hawthorne`, `vente --min 5000`) ou une question.
-* **Réglages** : couleur d’accent, densité, touche des marqueurs, rythme d’actualisation, Claude activé ou non.
+* **Réglages** : couleur d’accent, densité, touche des marqueurs, rythme d’actualisation, questions libres (prompt ChatGPT ou Claude).
 * Fenêtre réduite : le rail se réduit à des icônes puis se replie (**Ctrl+B**), les colonnes secondaires
   disparaissent avant que les noms soient tronqués.
 
@@ -118,8 +118,11 @@ XIV on Mac). Pour un autre emplacement : variable `FFXIV_GUIDE_DIR`, ou `"bridge
 * Les données du personnage restent sur ta machine : le dialogue terminal ↔ plugin passe par des fichiers locaux.
 * Seuls des identifiants d'objets ou de mondes sont envoyés aux services publics utilisés pour les prix (Universalis)
   et le logement (PaissaDB). Aucun nom de personnage.
-* Les questions libres dans `ff14` passent par [Claude Code](https://claude.com/claude-code) **s'il est installé** ;
-  sinon elles sont simplement désactivées. `/ia off` les coupe.
+* Les questions libres dans `ff14` (et tout ce que le guide ne sait pas traiter) donnent par défaut un **prompt à
+  copier-coller dans ChatGPT** : la question, le job, la zone, le monde d'origine et les données du guide utiles
+  (fiche de l'objet cité, prix, page ouverte). Il est copié dans le presse-papiers ; **rien n'est envoyé** par `ff14`.
+  Réglages → « Questions libres avec Claude » (ou `"assistant": "claude"` dans config.json) utilise
+  [Claude Code](https://claude.com/claude-code) à la place, s'il est installé.
 
 ## Développement
 
