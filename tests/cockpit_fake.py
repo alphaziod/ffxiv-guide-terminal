@@ -109,8 +109,10 @@ class FakeGuide:
                 "monnaie": {"id": 10307, "nom": "Centurio"},
                 "marchands": [{"pnj": "Gadfrid", "zone": "Le Cristarium", "x": 9.0, "y": 9.8, "etherite": "Le Cristarium"}],
                 "points": [{"nom": "Diacre", "zone": "La Tempête", "x": 30.5, "y": 10.5, "nature": "possible"}]}]}], "carte": None}
-        if key == ("objet", "5106"):
-            return self.unpack("objet-5106")
+        if key[0] == "objet" and len(key) == 2 and (FIXTURES / f"objet-{key[1]}.json").exists():
+            return self.unpack(f"objet-{key[1]}")
+        if key[0] == "monnaie" and len(key) == 2 and (FIXTURES / f"monnaie-{key[1]}.json").exists():
+            return self.unpack(f"monnaie-{key[1]}")
         if key[0] == "activite":
             self.notes[key[1]] = key[2] if len(key) > 2 else ""
             return True, [f"{key[1]} noté : {key[2] if len(key) > 2 else 'fiche'}."], None

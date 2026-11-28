@@ -154,3 +154,28 @@ points: [{ nom, zone, x, y, nature }] }] }], carte: null }`. `nature` : « possi
 `{ source, langue, actualise, erreurs, monde: { name, center, status, category, creation } | null, enCours, aVenir, maintenances,
 annonces, toutes }` ; chaque annonce : `{ id, type, titre, etat, debut, fin, formeDate, quand, debutDans, finDans, dates, lien, publie,
 resume, source }`. `dates` est la phrase officielle d'où viennent les dates ; sans elle, `debut` et `fin` valent `null` (rien n'est estimé).
+
+## `objet` — champs ajoutés en 2.0
+
+`rarete`, `rareteLibelle`, `categorie`, `niveauRequis`, `niveauObjet`, `jobs`, `stats: [{ nom, valeur, valeurHq }]`,
+`materia: { emplacements, superieure } | null`, `commerce: { vendableHdv, echangeable, vendablePnj, prixPnj, achetablePnj, prixAchatPnj }`,
+`utilisations: [{ recette, resultat: { id, nom }, metier, niveau }]` + `utilisationsTotal`, `echanges: [{ boutique, pnj, zone, x, y,
+etherite, cout: [{ id, nom, quantite, possede }], manque: [{ id, nom, quantite }], assez, quantite, saisonnier, queteRequise }]` +
+`echangesTotal`, `ameliorations: [{ resultat: { id, nom, niveauObjet }, cout, manque, assez, boutique, pnj, zone, x, y, etherite,
+saisonnier }]` + `ameliorationsTotal`. `possede` et `assez` valent `null` quand le portefeuille n'est pas lu.
+
+## `equipement`
+
+`{ niveauObjetMoyen, niveauObjetJeu, regle, fiabilite, emplacementsVides, pieces: [{ emplacement, slot, id, nom, niveauObjet, hq,
+materias, materiasDetail, emplacementsLibres, emplacementsTotal, surchargePossible, etat, lienSpirituel, ameliorations,
+ameliorationsTotal }] }`. Moyenne : somme des 12 emplacements ÷ 12 (cristal d'âme exclu, arme à deux mains comptée deux fois).
+
+## `monnaie NOM|ID`
+
+`{ id, nom, possede, plafond, limiteHebdo, utiliseHebdo, marchands: [{ pnj, zone, x, y, etherite, boutique, saisonnier }],
+marchandsTotal, boutiquesNonLocalisees, echanges: [{ objet: { id, nom, niveauObjet }, prix, quantite, assez }], echangesTotal,
+sources: [{ type, texte }] }`.
+
+## `liste` (terminal, sans le plugin)
+
+`{ objets: [{ id, nom, voulu }] }` — liste locale d'objets recherchés (`liste ajoute ID [QUANTITÉ] [NOM]`, `liste retire ID`, `liste vide`).

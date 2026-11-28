@@ -120,6 +120,119 @@
         "id": 66146,
         "nom": "Battre le cuivre tant qu\u0027il est encore chaud"
       }
-    ]
+    ],
+    "rarete": 1,
+    "rareteLibelle": "blanc",
+    "categorie": "Pierre",
+    "niveauRequis": null,
+    "niveauObjet": null,
+    "jobs": null,
+    "stats": [],
+    "materia": null,
+    "commerce": {
+      "vendableHdv": true,
+      "echangeable": true,
+      "vendablePnj": true,
+      "prixPnj": 1,
+      "achetablePnj": true,
+      "prixAchatPnj": 2
+    },
+    "utilisations": [
+      {
+        "recette": 1,
+        "resultat": {
+          "id": 5056,
+          "nom": "Lingot de bronze"
+        },
+        "metier": "M\u00E9tallurgie",
+        "niveau": 1
+      },
+      {
+        "recette": 170,
+        "resultat": {
+          "id": 5056,
+          "nom": "Lingot de bronze"
+        },
+        "metier": "Armurerie",
+        "niveau": 1
+      },
+      {
+        "recette": 663,
+        "resultat": {
+          "id": 5062,
+          "nom": "Lingot de cuivre"
+        },
+        "metier": "Orf\u00E8vrerie",
+        "niveau": 1
+      },
+      {
+        "recette": 688,
+        "resultat": {
+          "id": 5063,
+          "nom": "Lingot de laiton"
+        },
+        "metier": "Orf\u00E8vrerie",
+        "niveau": 14
+      },
+      {
+        "recette": 1471,
+        "resultat": {
+          "id": 5068,
+          "nom": "P\u00E9pite d\u0027or rose"
+        },
+        "metier": "Orf\u00E8vrerie",
+        "niveau": 50
+      },
+      {
+        "recette": 3613,
+        "resultat": {
+          "id": 19938,
+          "nom": "P\u00E9pite de cupronickel"
+        },
+        "metier": "Orf\u00E8vrerie",
+        "niveau": 61
+      },
+      {
+        "recette": 3817,
+        "resultat": {
+          "id": 27706,
+          "nom": "P\u00E9pite d\u0027or incarnat"
+        },
+        "metier": "M\u00E9tallurgie",
+        "niveau": 71
+      },
+      {
+        "recette": 3822,
+        "resultat": {
+          "id": 27706,
+          "nom": "P\u00E9pite d\u0027or incarnat"
+        },
+        "metier": "Armurerie",
+        "niveau": 71
+      },
+      {
+        "recette": 3818,
+        "resultat": {
+          "id": 27708,
+          "nom": "Lingot d\u0027or incarnat"
+        },
+        "metier": "M\u00E9tallurgie",
+        "niveau": 72
+      },
+      {
+        "recette": 3823,
+        "resultat": {
+          "id": 27708,
+          "nom": "Lingot d\u0027or incarnat"
+        },
+        "metier": "Armurerie",
+        "niveau": 72
+      }
+    ],
+    "utilisationsTotal": 10,
+    "echanges": [],
+    "echangesTotal": 0,
+    "ameliorations": [],
+    "ameliorationsTotal": 0
   }
 }

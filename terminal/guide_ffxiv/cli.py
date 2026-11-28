@@ -271,6 +271,18 @@ def home_world():
 
 def local_command(mode, as_json, argv=()):
     """`version`, `diagnostic` and `actualites`: answered here, even when the plugin is missing."""
+    if mode == "liste":
+        try:
+            from . import wishlist
+        except ImportError:
+            import wishlist
+        words = [word for word in argv if word not in ("--json", "liste")]
+        ok, lines, values = wishlist.run(words)
+        if as_json:
+            print(json.dumps({"ok": ok, "lines": lines, "data": {"objets": values}}, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(lines))
+        return 0 if ok else 1
     if mode == "actualites":
         from datetime import datetime, timezone
         try:

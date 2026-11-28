@@ -486,6 +486,145 @@ def hunt_bills(reply) -> Presentation:
                                                  drop=(4, 3))])
 
 
+def place_text(item: dict) -> str:
+    where = " — ".join(part for part in (str(item.get("pnj") or ""), str(item.get("zone") or "")) if part)
+    return where + (f" ({coords(item)})" if item.get("x") is not None else " (position inconnue dans les données)" if item.get("pnj") else "")
+
+
+def costs_text(costs) -> str:
+    return " + ".join(f"{cost.get('quantite')} {cost.get('nom')}" + (f" (tu en as {cost['possede']})" if cost.get("possede") is not None else "")
+                      for cost in costs or [] if isinstance(cost, dict))
+
+
+def item_fiche(reply, page_argv) -> Presentation:
+    """An item: what it is, what you own, how to get it (and what is missing), what it upgrades into, what uses it."""
+    data = reply.data
+    body = Text(str(data.get("nom") or "—"), style="bold #e6e1f2")
+    facts = [str(data.get("rareteLibelle") or ""), str(data.get("categorie") or ""),
+             f"niveau d’objet {data['niveauObjet']}" if data.get("niveauObjet") else "",
+             f"niveau {data['niveauRequis']}" if data.get("niveauRequis") else "", str(data.get("jobs") or "")]
+    body.append("\n" + " · ".join(part for part in facts if part), style="#8d86a3")
+    owned = data.get("inventaire")
+    body.append("\n\nTu possèdes : ", style="bold")
+    body.append(f"{owned}" if owned is not None else "non lu", style="#8fe3a9" if owned else "")
+    if data.get("repartition"):
+        body.append(f" · {data['repartition']}", style="#8d86a3")
+    stats = [stat for stat in data.get("stats") or [] if isinstance(stat, dict)]
+    if stats:
+        body.append("\n\nStatistiques :", style="bold")
+        for stat in stats[:12]:
+            body.append(f"\n  {stat.get('nom'):<28} {stat.get('valeur')}" + (f"  (HQ {stat['valeurHq']})" if stat.get("valeurHq") else ""))
+    materia = data.get("materia")
+    if isinstance(materia, dict) and materia.get("emplacements") is not None:
+        body.append(f"\nMatérias : {materia['emplacements']} emplacement(s)" + (" · surcharge possible" if materia.get("superieure") else ""))
+    trade = data.get("commerce") or {}
+    if trade:
+        flags = [("vendable au tableau des ventes" if trade.get("vendableHdv") else "pas au tableau des ventes"),
+                 ("échangeable" if trade.get("echangeable") else "non échangeable"),
+                 (f"revendu {display(trade.get('prixPnj'))} gils au PNJ" if trade.get("vendablePnj") else "")]
+        body.append("\nCommerce : " + " · ".join(flag for flag in flags if flag), style="#8d86a3")
+    exchanges = [item for item in data.get("echanges") or [] if isinstance(item, dict)]
+    if exchanges:
+        body.append(f"\n\nS’obtient par échange ({data.get('echangesTotal', len(exchanges))}) :", style="bold")
+        for item in exchanges[:6]:
+            enough = item.get("assez")
+            body.append("\n  " + ("✓ " if enough else "● " if enough is False else "· "), style="#8fe3a9" if enough else "#f6c96b")
+            body.append(f"{costs_text(item.get('cout'))} — {place_text(item)}")
+            missing = [cost for cost in item.get("manque") or [] if isinstance(cost, dict)]
+            if missing:
+                body.append("\n      il te manque : " + ", ".join(f"{cost.get('quantite')} {cost.get('nom')}" for cost in missing), style="#ff8fc8")
+    upgrades = [item for item in data.get("ameliorations") or [] if isinstance(item, dict)]
+    if upgrades:
+        body.append(f"\n\nAméliorations ({data.get('ameliorationsTotal', len(upgrades))}) :", style="bold #8fe3a9")
+        for item in upgrades[:6]:
+            result = item.get("resultat") or {}
+            body.append(f"\n  → {result.get('nom')} (niveau d’objet {result.get('niveauObjet')}) : {costs_text(item.get('cout'))} — {place_text(item)}")
+    uses = [item for item in data.get("utilisations") or [] if isinstance(item, dict)]
+    if uses:
+        body.append(f"\n\nSert à fabriquer ({data.get('utilisationsTotal', len(uses))}) :", style="bold")
+        for item in uses[:6]:
+            body.append(f"\n  • {(item.get('resultat') or {}).get('nom')} ({item.get('metier')} niv. {item.get('niveau')})")
+    sources = [item for item in data.get("sources") or [] if isinstance(item, dict)]
+    if sources:
+        body.append("\n\nSources :", style="bold")
+        for item in sources[:10]:
+            body.append(f"\n  • {item.get('texte')}")
+    links = fiche_links(reply, page_argv)
+    seen = {argv for _, argv, _ in links}
+    for item in exchanges + upgrades:
+        for cost in item.get("cout") or []:
+            if isinstance(cost, dict) and cost.get("id") and ("objet", str(cost["id"])) not in seen and str(cost["id"]) != str(data.get("id")):
+                seen.add(("objet", str(cost["id"])))
+                links.append((f"Composant : {cost.get('nom')} — où l’obtenir", ("objet", str(cost["id"])), "open"))
+    for item in upgrades:
+        result = item.get("resultat") or {}
+        if result.get("id") and ("objet", str(result["id"])) not in seen:
+            seen.add(("objet", str(result["id"])))
+            links.append((f"Version améliorée : {result.get('nom')}", ("objet", str(result["id"])), "open"))
+    for item in uses[:6]:
+        result = item.get("resultat") or {}
+        if result.get("id") and ("objet", str(result["id"])) not in seen:
+            seen.add(("objet", str(result["id"])))
+            links.append((f"Recette : {result.get('nom')}", ("objet", str(result["id"])), "open"))
+    return Presentation("fiche", Text(), links=links, body=body)
+
+
+def currency_fiche(reply) -> Presentation:
+    """A currency: balance against its cap, where to spend it, and what the balance already affords."""
+    data = reply.data
+    owned, cap = data.get("possede"), data.get("plafond")
+    summary = Text(f"{data.get('nom')} : ", style="bold")
+    if isinstance(owned, int) and cap:
+        summary.append_text(bar(owned, cap, 16))
+        summary.append(f"  {display(owned)}/{display(cap)}")
+    else:
+        summary.append("solde non lu" + (f" · plafond {display(cap)}" if cap else ""), style="#8d86a3")
+    if data.get("limiteHebdo"):
+        summary.append(f"  ·  semaine {display(data.get('utiliseHebdo') or 0)}/{display(data['limiteHebdo'])}", style="#f6c96b")
+    trades = []
+    for item in data.get("echanges") or []:
+        if not isinstance(item, dict):
+            continue
+        thing = item.get("objet") or {}
+        enough = item.get("assez")
+        trades.append(row([DONE if enough else TODO if enough is False else Text("·", style="#8d86a3"), str(thing.get("nom")),
+                           thing.get("niveauObjet") or "", item.get("prix")], str(thing.get("nom")),
+                          [f"Prix : {item.get('prix')} {data.get('nom')}" + (f" · tu as assez" if enough else " · pas assez" if enough is False else "")],
+                          [("Fiche de l’objet", ("objet", str(thing.get("id"))), "open")]))
+    vendors = [row([str(item.get("pnj")), str(item.get("boutique") or ""), coords(item)], str(item.get("pnj")),
+                   [place_text(item) + (" · saisonnier" if item.get("saisonnier") else "")],
+                   [action for action in (copy_action("", place_text(item)) if item.get("x") is not None else None,) if action])
+               for item in data.get("marchands") or [] if isinstance(item, dict)]
+    tables = [Table("echanges", f"Échanges ({data.get('echangesTotal', len(trades))})", ["", "Objet", "iLvl", "Prix"], trades, drop=(2,)),
+              Table("marchands", f"Marchands ({data.get('marchandsTotal', len(vendors))})", ["PNJ", "Boutique", "Coordonnées"], vendors, drop=(1,))]
+    return Presentation("table", summary, tables)
+
+
+def equipment(reply) -> Presentation:
+    data = reply.data
+    rows = []
+    for piece in data.get("pieces") or []:
+        if not isinstance(piece, dict):
+            continue
+        slots = f"{len(piece.get('materias') or [])}/{piece.get('emplacementsTotal') or 0}"
+        upgrades = [item for item in piece.get("ameliorations") or [] if isinstance(item, dict)]
+        actions = [("Fiche de la pièce", ("objet", str(piece.get("id"))), "open")]
+        actions += [(f"Amélioration : {(item.get('resultat') or {}).get('nom')}", ("objet", str((item.get("resultat") or {}).get("id"))), "open")
+                    for item in upgrades if (item.get("resultat") or {}).get("id")]
+        details = [f"{piece.get('emplacement')} · niveau d’objet {piece.get('niveauObjet')}" + (" · HQ" if piece.get("hq") else ""),
+                   "Matérias : " + (", ".join(piece.get("materias") or []) or "aucune") + f" · {piece.get('emplacementsLibres', 0)} libre(s)"]
+        details += [f"Amélioration : {(item.get('resultat') or {}).get('nom')} — {costs_text(item.get('cout'))}" for item in upgrades]
+        rows.append(row([str(piece.get("emplacement")), str(piece.get("nom")), piece.get("niveauObjet"), slots,
+                         Text(f"{piece.get('ameliorationsTotal') or len(upgrades)} amélioration(s)", style="#8fe3a9") if upgrades else ""],
+                        str(piece.get("nom")), details, actions))
+    summary = Text(f"Niveau d’objet moyen : {data.get('niveauObjetMoyen')}", style="bold")
+    summary.append(f"  ({data.get('fiabilite')} · {data.get('regle')})", style="#8d86a3")
+    if data.get("niveauObjetJeu"):
+        summary.append(f" · le jeu affiche {data['niveauObjetJeu']}", style="#8d86a3")
+    return Presentation("table", summary, [Table("pieces", "Équipement porté", ["Emplacement", "Pièce", "iLvl", "Matérias", "Améliorable"], rows,
+                                                 drop=(4, 3))])
+
+
 def mission_fiche(reply) -> Presentation:
     """A duty: who can go (size, NPC support), how to unlock it, what it gives, with each value's source."""
     data = reply.data
@@ -607,6 +746,8 @@ def generic(replies) -> Presentation:
                 actions = []
                 if item.open:
                     actions.append((f"Ouvrir : {COMMANDS[item.open[0]].label}", tuple(item.open), "open"))
+                if mode_of(reply, ()) == "monnaies" and item.open and item.open[0] == "objet":
+                    actions.insert(0, ("Fiche monnaie : marchands et échanges", ("monnaie", item.open[1]), "open"))
                 if "Mission" in section.columns and "mission" in COMMANDS:
                     name = item.cells[section.columns.index("Mission")]
                     if isinstance(name, str) and name not in ("", "—"):
@@ -706,6 +847,19 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return zone_quests(reply)
         if mode == "journal" and isinstance(data, list) and data:
             return journal(reply)
+        if mode == "liste" and isinstance(data, dict) and "objets" in data:
+            rows = [row([str(item.get("nom")), item.get("voulu", 1)], str(item.get("nom")), [f"Objet #{item.get('id')} · quantité voulue {item.get('voulu', 1)}"],
+                        [("Fiche de l’objet (ce que tu possèdes, où l’obtenir)", ("objet", str(item.get("id"))), "open"),
+                         ("Prix par monde", ("prix", str(item.get("id"))), "open"), ("Liquidité", ("liquidite", str(item.get("id"))), "open"),
+                         ("Retirer de la liste", ("liste", "retire", str(item.get("id"))), "note")])
+                    for item in data["objets"] if isinstance(item, dict)]
+            return Presentation("table", Text(first_line(reply), style="bold"), [Table("objets", "Objets recherchés", ["Objet", "Voulu"], rows)])
+        if mode == "objet" and isinstance(data, dict) and data.get("id"):
+            return item_fiche(reply, page_argv)
+        if mode == "monnaie" and isinstance(data, dict) and data.get("id"):
+            return currency_fiche(reply)
+        if mode == "equipement" and isinstance(data, dict) and "pieces" in data:
+            return equipment(reply)
         if mode == "mission" and isinstance(data, dict) and data.get("id"):
             return mission_fiche(reply)
         if mode == "autour" and isinstance(data, dict) and "categories" in data:

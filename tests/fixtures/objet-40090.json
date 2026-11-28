@@ -1,0 +1,240 @@
+{
+  "ok": true,
+  "lines": [
+    "\u00C9pine de Polaris am\u00E9lior\u00E9e [#40090]",
+    "Inventaire du personnage : 0.",
+    "Source d\u2019origine inconnue dans le catalogue local. Les tables de butin ne sont pas toutes expos\u00E9es par le jeu."
+  ],
+  "data": {
+    "id": 40090,
+    "nom": "\u00C9pine de Polaris am\u00E9lior\u00E9e",
+    "inventaire": 0,
+    "repartition": null,
+    "sources": [],
+    "vendeurs": [],
+    "quetes": [],
+    "rarete": 3,
+    "rareteLibelle": "bleu",
+    "categorie": "Arme de gladiateur",
+    "niveauRequis": 90,
+    "niveauObjet": 660,
+    "jobs": "GLA PLD",
+    "stats": [
+      {
+        "nom": "D\u00E9g\u00E2ts physiques",
+        "valeur": 131,
+        "valeurHq": null
+      },
+      {
+        "nom": "D\u00E9g\u00E2ts magiques",
+        "valeur": 66,
+        "valeurHq": null
+      },
+      {
+        "nom": "Force",
+        "valeur": 292,
+        "valeurHq": null
+      },
+      {
+        "nom": "Vitalit\u00E9",
+        "valeur": 326,
+        "valeurHq": null
+      },
+      {
+        "nom": "Critique",
+        "valeur": 217,
+        "valeurHq": null
+      },
+      {
+        "nom": "Vivacit\u00E9",
+        "valeur": 152,
+        "valeurHq": null
+      }
+    ],
+    "materia": {
+      "emplacements": 2,
+      "superieure": false
+    },
+    "commerce": {
+      "vendableHdv": false,
+      "echangeable": false,
+      "vendablePnj": true,
+      "prixPnj": 1182,
+      "achetablePnj": false,
+      "prixAchatPnj": null
+    },
+    "utilisations": [],
+    "utilisationsTotal": 0,
+    "echanges": [
+      {
+        "boutique": "Pennes de chocobo argent\u00E9 (Nv 90)",
+        "pnj": "consigneur",
+        "zone": null,
+        "x": null,
+        "y": null,
+        "etherite": null,
+        "cout": [
+          {
+            "id": 12995,
+            "nom": "Penne de chocobo argent\u00E9",
+            "quantite": 5,
+            "possede": 0
+          }
+        ],
+        "manque": [
+          {
+            "id": 12995,
+            "nom": "Penne de chocobo argent\u00E9",
+            "quantite": 5
+          }
+        ],
+        "assez": false,
+        "quantite": 1,
+        "saisonnier": false,
+        "queteRequise": null
+      },
+      {
+        "boutique": "Am\u00E9lioration d\u0027\u00E9quipements du credo (guerre 1)",
+        "pnj": "Khaldeen",
+        "zone": null,
+        "x": null,
+        "y": null,
+        "etherite": null,
+        "cout": [
+          {
+            "id": 40015,
+            "nom": "\u00C9pine de Polaris",
+            "quantite": 1,
+            "possede": 0
+          },
+          {
+            "id": 40034,
+            "nom": "Bouclier nef",
+            "quantite": 1,
+            "possede": 0
+          },
+          {
+            "id": 1,
+            "nom": "Gil",
+            "quantite": 100,
+            "possede": null
+          }
+        ],
+        "manque": [
+          {
+            "id": 40015,
+            "nom": "\u00C9pine de Polaris",
+            "quantite": 1
+          },
+          {
+            "id": 40034,
+            "nom": "Bouclier nef",
+            "quantite": 1
+          }
+        ],
+        "assez": false,
+        "quantite": 1,
+        "saisonnier": false,
+        "queteRequise": null
+      },
+      {
+        "boutique": "M\u00E9moquartz allagois po\u00E9tiques (armes - NvObj 660)",
+        "pnj": "Cihanti",
+        "zone": null,
+        "x": null,
+        "y": null,
+        "etherite": null,
+        "cout": [
+          {
+            "id": 28,
+            "nom": "M\u00E9moquartz allagois po\u00E9tique",
+            "quantite": 430,
+            "possede": null
+          }
+        ],
+        "manque": [],
+        "assez": null,
+        "quantite": 1,
+        "saisonnier": false,
+        "queteRequise": null
+      },
+      {
+        "boutique": "[NvObj 660] \u00C9quipement du credo",
+        "pnj": "commise de l\u0027Agora",
+        "zone": "Vieille Sharlayan",
+        "x": 11.6,
+        "y": 11.3,
+        "etherite": "Vieille Sharlayan",
+        "cout": [
+          {
+            "id": 28,
+            "nom": "M\u00E9moquartz allagois po\u00E9tique",
+            "quantite": 600,
+            "possede": null
+          }
+        ],
+        "manque": [],
+        "assez": null,
+        "quantite": 1,
+        "saisonnier": false,
+        "queteRequise": null
+      }
+    ],
+    "echangesTotal": 4,
+    "ameliorations": [
+      {
+        "resultat": {
+          "id": 41679,
+          "nom": "\u00C9pine de Polaris magnifi\u00E9e",
+          "niveauObjet": 665
+        },
+        "cout": [
+          {
+            "id": 40090,
+            "nom": "\u00C9pine de Polaris am\u00E9lior\u00E9e",
+            "quantite": 1,
+            "possede": 0
+          },
+          {
+            "id": 40109,
+            "nom": "Bouclier nef am\u00E9lior\u00E9",
+            "quantite": 1,
+            "possede": 0
+          },
+          {
+            "id": 41699,
+            "nom": "Agent renfor\u00E7ant du ciel ouvert",
+            "quantite": 1,
+            "possede": 0
+          }
+        ],
+        "manque": [
+          {
+            "id": 40090,
+            "nom": "\u00C9pine de Polaris am\u00E9lior\u00E9e",
+            "quantite": 1
+          },
+          {
+            "id": 40109,
+            "nom": "Bouclier nef am\u00E9lior\u00E9",
+            "quantite": 1
+          },
+          {
+            "id": 41699,
+            "nom": "Agent renfor\u00E7ant du ciel ouvert",
+            "quantite": 1
+          }
+        ],
+        "assez": false,
+        "boutique": "Am\u00E9lioration \u00E0 l\u0027aide d\u0027agent renfor\u00E7ant du ciel ouvert",
+        "pnj": "Khaldeen",
+        "zone": null,
+        "x": null,
+        "y": null,
+        "etherite": null,
+        "saisonnier": false
+      }
+    ],
+    "ameliorationsTotal": 1
+  }
+}

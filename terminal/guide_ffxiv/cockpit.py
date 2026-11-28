@@ -1336,7 +1336,7 @@ class Cockpit(App):
         self.notify((reply.lines[0] if reply.lines else "Note enregistrée.") if reply.ok
                     else "Échec : " + (reply.lines[0] if reply.lines else "pas de réponse"),
                     severity="information" if reply.ok else "error", timeout=5)
-        if reply.ok and self.page.kind == "result" and self.page.argv and self.page.argv[0] in CHECKLIST_MODES:
+        if reply.ok and self.page.kind == "result" and self.page.argv and (self.page.argv[0] in CHECKLIST_MODES or self.page.argv[:1] == ("liste",)):
             self.load(self.page)
 
     # ----------------------------------------------------------------- fiches and text

@@ -149,3 +149,6 @@ Lis le statut en tête de la réponse de `quete` avant de proposer un trajet. **
 - `ffxiv-guide mission NOM` : taille du groupe, renforts PNJ, déblocage (quand le jeu le décrit), récompenses connues.
 - `ffxiv-guide chasse --liste` : contrats de chasse avec récompenses, monnaie et marchands, sans ouvrir la carte.
 - `ffxiv-guide actualites` : annonces officielles du Lodestone (événements en cours et à venir avec dates officielles, maintenances, état du monde). Ne présente jamais une date absente de l’annonce.
+- `ffxiv-guide objet NOM` : en plus des sources, `data` donne stats, échanges (coût, ce qui manque, PNJ), améliorations et recettes qui l’utilisent.
+- `ffxiv-guide equipement` : pièces portées, niveau d’objet, matérias, améliorations possibles (aucune recommandation de build).
+- `ffxiv-guide monnaie NOM` : solde, plafond, marchands et objets échangeables (avec « assez » quand le solde est lu).

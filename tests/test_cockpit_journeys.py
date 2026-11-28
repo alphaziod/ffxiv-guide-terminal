@@ -77,6 +77,7 @@ class FlightJourney(Journey):
             self.assertIn("0/", app.pres.summary.plain)
             missing = [row for row in app.rows if row.cells[0].plain == "●"]
             self.assertTrue(missing and all(row.cells[3].startswith("X ") and "· Y " in row.cells[3] for row in missing))
+            table.focus()
             table.move_cursor(row=0)
             await pilot.press("enter")
             await self.choose(pilot, app, "drawer-actions", "Marquer tous les vents manquants")
@@ -531,6 +532,39 @@ class AroundJourney(Journey):
             self.assertIn("Groupe : 4 joueur(s) (1 tank, 1 soigneur, 2 DPS)", fiche)
             self.assertIn("renforts de mission", fiche)
             self.assertIn("non répertoriée", fiche, "pas de quête de déblocage inventée")
+
+
+class ItemRelationsJourney(Journey):
+    async def test_weapon_cost_component_upgrade_and_back(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            app.open_command(("objet", "40090"))
+            await self.loaded(pilot, app, ("objet", "40090"))
+            body = app.pres.body.plain
+            self.assertIn("Épine de Polaris améliorée", body)
+            self.assertIn("niveau d’objet 660", body)
+            self.assertIn("Statistiques :", body)
+            self.assertIn("S’obtient par échange", body)
+            self.assertIn("Améliorations", body)
+            self.assertIn("Épine de Polaris magnifiée", body)
+            self.assertNotIn("Gil 430", body, "aucun coût en mémoquartz affiché comme des gils")
+            links = self.option_texts(app, "fiche-links")
+            self.assertTrue(any(text.startswith("› Version améliorée : Épine de Polaris magnifiée") for text in links), links)
+            self.assertTrue(any("Ajouter à ma liste" in text for text in links))
+            component = next(text for text in links if "Composant :" in text)
+            await self.choose(pilot, app, "fiche-links", component.split("› ", 1)[-1][:30])
+            await self.wait(pilot, lambda: not app.page.loading and app.page.argv[0] == "objet" and app.page.argv[1] != "40090", "le composant s’ouvre")
+            await pilot.press("alt+left")
+            self.assertEqual(app.page.argv, ("objet", "40090"), "retour à l’arme initiale")
+
+    async def test_currency_fiche_balance_trades_and_vendors(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            app.open_command(("monnaie", "28"))
+            await self.loaded(pilot, app, ("monnaie", "28"))
+            self.assertIn("solde non lu", app.pres.summary.plain, "un solde non lu n’est pas affiché comme 0")
+            self.assertEqual([table.key for table in app.pres.tables], ["echanges", "marchands"])
+            self.assertTrue(app.rows and app.rows[0].actions[0][1][0] == "objet")
 
 
 if __name__ == "__main__":
