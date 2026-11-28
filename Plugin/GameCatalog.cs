@@ -14,6 +14,22 @@ namespace GuideFFXIVTerminal;
 internal sealed class GameCatalog(GameData game, string? supplementalPath = null, Action<Exception>? reportSupplementalError = null)
 {
     private readonly Lazy<SupplementalCatalog> supplemental = new(() => SupplementalCatalog.Load(supplementalPath, reportSupplementalError));
+
+    /// <summary>The game files, for the static cache (fingerprints, other languages).</summary>
+    internal GameData Game => game;
+
+    /// <summary>A sheet in another client language (English names for searches…), or null when the language is missing.</summary>
+    internal ExcelSheet<T>? SheetIn<T>(Lumina.Data.Language language) where T : struct, IExcelRow<T>
+    {
+        try
+        {
+            return game.GetExcelSheet<T>(language);
+        }
+        catch (Exception error) when (error is ArgumentException or KeyNotFoundException or InvalidOperationException or NotSupportedException)
+        {
+            return null;
+        }
+    }
     internal SupplementalCatalog Supplemental => supplemental.Value;
 
     private FlightIndex? flights;

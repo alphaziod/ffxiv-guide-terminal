@@ -68,6 +68,12 @@ internal interface IGuideModule
 
 internal static class GuideModules
 {
+    /// <summary>
+    /// Held while a guide request runs. The shared lazy indexes are not built for concurrent use, so the
+    /// background cache builder takes it step by step and terminal requests wait at most one step.
+    /// </summary>
+    internal static readonly object RunLock = new();
+
     private static readonly Lazy<Dictionary<string, IGuideModule>> ByMode = new(() =>
     {
         var modules = new Dictionary<string, IGuideModule>(StringComparer.Ordinal);

@@ -65,6 +65,7 @@ MODULE_COMMANDS = {
     "progression": ("ce qui a changé depuis un relevé (aujourd'hui, semaine, mois)", set(), set()),
     "suivi": ("objectifs et favoris persistants (ajoute, retire, liste)", set(), set()),
     "alertes": ("alertes du moment (servants, plafonds, remises à zéro…)", set(), set()),
+    "cache": ("cache statique : construire, statut, actualiser, reconstruire, annuler", set(), set()),
 }
 
 

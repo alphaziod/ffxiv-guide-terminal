@@ -99,7 +99,9 @@ public sealed class Plugin : IDalamudPlugin
                     gameVersion);
             }).WaitAsync(stop).GetAwaiter().GetResult();
 
-            return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
+            // One guide at a time: the background cache builder and terminal requests share the same indexes.
+            lock (GuideModules.RunLock)
+                return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
         }
     }
 
