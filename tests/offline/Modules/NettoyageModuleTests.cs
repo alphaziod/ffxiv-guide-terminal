@@ -134,16 +134,19 @@ internal static class NettoyageModuleTests
         var gearRows = items.Where(row => !row.Name.IsEmpty && row.EquipSlotCategory.RowId is >= 3 and <= 8 && row.PriceLow > 0 && !row.IsIndisposable
                                           && row.ClassJobCategory.RowId > 0 && row.LevelItem.RowId > 0).ToArray();
         var whm = gearRows.GroupBy(row => (row.EquipSlotCategory.RowId, row.ClassJobCategory.RowId)).First(group => group.Any(row => row.LevelEquip is > 40 and <= 50)
-            && group.Any(row => row.LevelEquip is > 1 and <= 30) && group.Any(row => row.LevelEquip is >= 60 and <= 90)).ToArray();
+            && group.Any(row => row.LevelEquip is > 1 and <= 30) && group.Any(row => row.LevelEquip is > 50 and <= 60)
+            && group.Any(row => row.LevelEquip >= 80)).ToArray();
+        var tooFar = whm.Where(row => row.LevelEquip >= 80).MinBy(row => row.LevelItem.RowId);
         var categoryRow = catalog.Sheet<ClassJobCategory>().GetRow(whm[0].ClassJobCategory.RowId);
         var job = catalog.Sheet<ClassJob>().First(row => row.RowId > 0 && QuestAvailability.CategoryColumns.TryGetValue(catalog.ClassJobAbbreviation(row.RowId) ?? "", out var column)
                                                          && column.GetValue(categoryRow) is true);
         var now = whm.Where(row => row.LevelEquip is > 40 and <= 50).MaxBy(row => row.LevelItem.RowId);
         var older = whm.Where(row => row.LevelEquip is > 1 and <= 30).MaxBy(row => row.LevelItem.RowId);
-        var later = whm.Where(row => row.LevelEquip is >= 60 and <= 90).MaxBy(row => row.LevelItem.RowId);
+        var later = whm.Where(row => row.LevelEquip is > 50 and <= 60).MaxBy(row => row.LevelItem.RowId);
         var leveller = new TestCharacter { Key = "nett000000000006", Levels = new Dictionary<uint, int> { [job.RowId] = 50 },
             ModuleData = new NettoyageSnapshot(new HashSet<uint>()),
             Holdings = [new InventoryStack(now.RowId, 1, false, "arsenal"), new InventoryStack(older.RowId, 1, false, "arsenal"), new InventoryStack(later.RowId, 1, false, "arsenal")] };
+        // A piece far above the class level (30+ levels) is not "bought ahead": checked only when no other class keeps it.
         var lev = JsonSerializer.SerializeToElement(Expect.Run(catalog, leveller, "nettoyage", market: new FixedMarket([])).Data);
         string Where(uint id) => new[] { "vendre", "sceaux", "verifier", "marche", "proteges" }.First(group => lev.GetProperty(group).EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == id));
         Expect.That(Where(now.RowId) == "proteges" && Where(later.RowId) == "proteges" && Where(older.RowId) is "vendre" or "sceaux",

@@ -2,8 +2,9 @@
 // competes with one-handed main hands. Worn gear and gear-set items take part (they may be the best already).
 //
 // Per class, with its current level: the best piece the class can wear NOW is kept, and every piece bought ahead
-// (required level above the current one, better than what it can wear) is kept too. A class never played keeps
-// only its single best piece.
+// (required level above the current one but at most 10 levels ahead, better than what it can wear) is kept too.
+// A class never played (level 1 or unread) keeps only its single best piece. Seen in game: keeping every piece
+// "for later" kept 126 pieces for level-1 classes.
 
 using Lumina.Excel.Sheets;
 
@@ -12,6 +13,10 @@ namespace GuideFFXIVTerminal;
 internal sealed class BestGear
 {
     private const uint MainHand = 1, TwoHanded = 13, Ring = 12;
+    private const int AheadWindow = 10;
+
+    /// <summary>Kept because a class actually played (level above 1) can wear it now or soon.</summary>
+    internal HashSet<(uint Id, bool Hq)> KeptForPlayed { get; } = [];
 
     /// <summary>Kept items, (id, HQ) → the classes they are the best for ("MBL, ÉRU").</summary>
     internal Dictionary<(uint Id, bool Hq), string> Kept { get; } = [];
@@ -62,16 +67,19 @@ internal sealed class BestGear
             var count = slot == Ring ? 2 : 1;
             List<((uint Id, bool Hq) Key, Item Row)> keep;
             var ahead = new List<((uint Id, bool Hq) Key, Item Row)>();
-            if (level <= 0)
+            if (level <= 1)
                 keep = ordered.Take(count).ToList();
             else
             {
                 keep = ordered.Where(entry => entry.Row.LevelEquip <= level).Take(count).ToList();
                 var bestNow = keep.Count == 0 ? 0 : keep.Min(entry => entry.Row.LevelItem.RowId);
-                ahead = ordered.Where(entry => entry.Row.LevelEquip > level && entry.Row.LevelItem.RowId > bestNow).ToList();
+                ahead = ordered.Where(entry => entry.Row.LevelEquip > level && entry.Row.LevelEquip <= level + AheadWindow
+                                               && entry.Row.LevelItem.RowId > bestNow).ToList();
+                foreach (var entry in keep.Concat(ahead))
+                    result.KeptForPlayed.Add(entry.Key);
             }
             foreach (var entry in keep)
-                Add(entry.Key, label);
+                Add(entry.Key, level <= 1 ? $"{label} (classe pas encore jouée)" : label);
             foreach (var entry in ahead)
                 Add(entry.Key, $"{label} plus tard (niv. {entry.Row.LevelEquip} requis, tu es niv. {level})");
             var reference = keep.Count > 0 ? keep[0] : ahead.Count > 0 ? ahead[^1] : default;

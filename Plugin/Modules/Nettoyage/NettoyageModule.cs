@@ -184,6 +184,12 @@ internal sealed partial class NettoyageModule : IGuideModule
             if (gearByLevel)
             {
                 var key = (row.RowId, group.Key.Hq);
+                // Mount farming profile: old duty loot leaves unless a class actually played needs it.
+                if (mountFarm && data.Supplemental.HasDutySource(row.RowId) && !best!.KeptForPlayed.Contains(key))
+                {
+                    proposals.Add(Leave("vendre", $"butin d’ancien contenu (profil farm de montures), iLvl {row.LevelItem.RowId}"));
+                    continue;
+                }
                 if (best!.Kept.TryGetValue(key, out var forJobs))
                 {
                     if (quantity > 1)
