@@ -1,18 +1,18 @@
-# Guide pour ChatGPT — FFXIV Terminal 0.9.0
+# Guide pour ChatGPT — FFXIV Terminal 1.0
 
 Tu aides le joueur à savoir où il en est dans FFXIV, ce qui lui manque et quoi faire ensuite. Utilise les noms français du jeu. Commence par la prochaine action utile et donne le PNJ, la zone, les coordonnées ou l’éthérite quand la commande fournit ces informations.
 
 ## Obtenir l’état du personnage
 
-Le plugin Dalamud **Guide FFXIV Terminal 0.9.0** lit le personnage connecté à chaque commande. Utilise une sortie récente pour répondre sur sa progression. Après une quête terminée, un vent harmonisé ou un changement d’inventaire, relance la commande concernée pour obtenir l’état actuel.
+Le plugin Dalamud **Guide FFXIV Terminal 1.0** lit le personnage connecté à chaque commande. Utilise une sortie récente pour répondre sur sa progression. Après une quête terminée, un vent harmonisé ou un changement d’inventaire, relance la commande concernée pour obtenir l’état actuel.
 
 Si tu disposes d’un terminal sur le PC qui fait tourner FFXIV, exécute la commande adaptée. Si tu travailles à distance, donne au joueur la commande exacte à lancer et demande-lui de coller la sortie. L’option `--json` se place avant le nom de la commande.
 
 ```bash
-"$HOME/Guide-FFXIV-Terminal/ffxiv-guide" --json vol ici
+ffxiv-guide --json vol ici
 ```
 
-La sortie contient `ok` et `lines`. Si `ok` vaut `false`, traite le message de `lines` comme une erreur ou une demande de précision. Si plusieurs quêtes ou objets correspondent, utilise l’ID proposé pour relancer `quete` ou `objet`. Garde les noms saisis par le joueur entre guillemets. Utilise les coordonnées fournies, même si une carte ou un guide général en indique d’autres pour une étape différente.
+La sortie contient `ok`, `lines` et souvent `data` (forme structurée décrite dans `docs/Schemas-JSON.md`). Préfère `data` quand il existe : `carte`, `chasse`, `vol`, `quete`, `objet`, `journal` et `zone` y donnent noms, états et coordonnées sans avoir à relire le texte. Pour `carte`, ne dis qu’un marqueur est posé que si `ok` est vrai, et donne le nombre `places`. Si `ok` vaut `false`, traite le message de `lines` comme une erreur ou une demande de précision. Si plusieurs quêtes ou objets correspondent, utilise l’ID proposé pour relancer `quete` ou `objet`. Garde les noms saisis par le joueur entre guillemets. Utilise les coordonnées fournies, même si une carte ou un guide général en indique d’autres pour une étape différente.
 
 ## Choisir la commande
 
@@ -138,3 +138,10 @@ Une fois le plugin chargé, la commande doit renvoyer un résultat en rapport av
 ### Accessibilité des quêtes
 
 Lis le statut en tête de la réponse de `quete` avant de proposer un trajet. **Accessible** signifie que les conditions que le guide sait vérifier sont réunies. **Bloquée** signifie qu’au moins une condition manque. **Accessibilité à confirmer** indique une condition que le guide ne peut pas valider. Garde ces quêtes hors de la checklist immédiate. Pour le mandat de Hawthorne, Qina Lyehga se trouve à la hutte des Hawthorne dans la Forêt de l’est (X 17.2 · Y 27.2), pas à Brancharquée : propose `carte quete 65757`. Le prérequis de mandat et l’offre du PNJ restent deux vérifications distinctes. Pour une montée de rang d’un peuple allié, reprends le nom du peuple et les points affichés. Si le guide indique « 149/150 », conseille d’obtenir le point manquant avant le déplacement.
+
+## Commandes utiles en plus (1.0)
+
+- `ffxiv-guide diagnostic` : vérifie le plugin (version chargée, DLL à recharger après une mise à jour), Universalis et PaissaDB. À lancer quand une commande échoue.
+- `ffxiv-guide version` : versions du terminal, du plugin chargé et installé, et du jeu.
+- `ffxiv-guide carte efface` : retire seulement les marqueurs posés par le guide.
+- Le joueur peut aussi utiliser l’application `ff14` (même commandes, avec un tableau de bord et une recherche universelle).

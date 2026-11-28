@@ -954,11 +954,11 @@ class Cockpit(App):
         else:
             meta.append(source + " ", style="#8fe3a9" if not page.cached else "#f6c96b")
         if page.cached:
-            meta.append(f"· copie de session, jeu hors ligne · il y a {self.age(page.stamp)}", style="#f6c96b")
+            meta.append(f"· copie de session, jeu hors ligne · il y a {self.age(page.stamp)}   ", style="#f6c96b")
         elif page.stamp:
-            meta.append(f"· il y a {self.age(page.stamp)}", style="#8d86a3")
+            meta.append(f"· il y a {self.age(page.stamp)}   ", style="#8d86a3")
         if page.argv:
-            meta.append("  " + command_text(page.argv), style="#5e5874")
+            meta.append(command_text(page.argv), style="#5e5874")
         return meta
 
     @staticmethod

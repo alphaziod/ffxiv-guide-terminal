@@ -420,7 +420,12 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
         return Presentation("text")
     reply = replies[0]
     mode = mode_of(reply, page_argv)
-    if raw or not reply.ok:
+    if not reply.ok:
+        text = " ".join(reply.lines).casefold()
+        if any(word in text for word in ("indisponible", "aucune réponse", "plugin", "dalamud")):
+            return Presentation("fiche", links=[("Diagnostic : vérifier le plugin et les sources", ("diagnostic",), "open")])
+        return Presentation("text")
+    if raw:
         return Presentation("text")
     if len(replies) == 1:
         data = reply.data

@@ -123,3 +123,25 @@ dotnet run --project tests/probe -p:DalamudPath="$dalamud_dir" -- /path/to/game/
 `tests/probe` is an exploration tool: `quest ID`, `item NAME`, `gather ID`, `fish ID`,
 `recipes ID`, `hunttypes`, `symbols`, `iconsheet out.png ID…`, `guide MODE QUERY`.
 A character can be described in JSON and passed with `PROBE_CHAR=file.json`.
+
+## Terminal side (`terminal/guide_ffxiv/`)
+
+| File | Role |
+| --- | --- |
+| `commands.py` | **Single registry**: every command, its arguments and options (used by the CLI parser, help, forms, autocompletion), the cockpit views, the player spaces and their tabs, and the actions offered on a fiche (`FICHE_ACTIONS`). Add a command here, nowhere else. |
+| `cli.py` | `ffxiv-guide`: parses with the registry, writes one request file, waits for the reply. JSON on stdout with `--json`. Read-only mode for Claude (`FFXIV_GUIDE_ASSISTANT_READ_ONLY`). |
+| `tui.py` | `ask_guide` (runs `ffxiv-guide --json` and returns a `Reply` with `lines`, `data`, `argv`), intents for sentences, Claude, one-shot `ff14 TEXT`. |
+| `cockpit_data.py` | Text and JSON → sections/rows for answers without a dedicated view (also parses old plugins' text). |
+| `views.py` | **One presenter per kind of data** (checklist, points, flight, zone, journal, fiches, generic tables). Returns tables of rows with their details and actions. No widget code. |
+| `cockpit.py` | The Textual app: layout, navigation (back/forward with state, space memory), dashboard, drawer, search palette, settings, global marker clear. Paints what `views.py` returns. |
+| `cockpit_widgets.py` | Prompt with history, command form (built from the registry), confirmation dialog, table. |
+| `search.py` | Universal search: registry views, favourites, and the plugin's static name index (`cache construire`). |
+| `paths.py`, `diagnostic.py`, `veille.py` | Folders per OS, plugin discovery, stale-DLL detection, notifications. |
+
+Cockpit rules (they prevent the crashes seen in the first redesign):
+
+* Widgets are created once in `compose` and only **updated**; dynamic lists are `OptionList`s whose options are replaced. Never mount a widget with an `id` at run time.
+* Query widgets through `find()` (main screen), not `App.query_one`, which searches the dialog on top.
+* Never name a method like a Textual one (`run_action`, `refresh`…): bindings call them.
+* Timers and workers check `alive` and stop on unmount.
+* Tests: `tests/test_cockpit_journeys.py` drives real player journeys on fixtures captured from the game data (`tests/fixtures/`, refreshed with `tests/probe … guide MODE QUERY` and `PROBE_REPLY_JSON=file`).

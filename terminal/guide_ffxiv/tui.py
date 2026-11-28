@@ -398,8 +398,9 @@ def main() -> None:
             import veille
         sys.exit(veille.run(sys.argv[1:]))
     if sys.argv[1:] in (["--help"], ["-h"]):
-        print("ff14 [COMMANDE ou QUESTION] · sans argument, ouvre le cockpit.\n"
-              "ff14 --veille · suit les alertes. Dans le cockpit, Ctrl+P ouvre la palette.\n"
+        print("ff14 [COMMANDE ou QUESTION] · sans argument, ouvre l’application.\n"
+              "ff14 --veille · suit les alertes (notifications).\n"
+              "Dans l’application : Ctrl+K recherche tout, F8 efface les marqueurs, Alt+← revient, F1 aide.\n"
               "ffxiv-guide --help · documentation de la ligne de commande et du JSON.")
         return
     if len(sys.argv) > 1:

@@ -1,4 +1,4 @@
-# Schémas JSON — Guide FFXIV Terminal 0.9.0
+# Schémas JSON — Guide FFXIV Terminal 1.0
 
 `ffxiv-guide --json COMMANDE` affiche la réponse brute du plugin :
 
@@ -73,3 +73,38 @@ Liste de `{ contenu, total, debloques, termines }`. `endgame` ajoute `aTerminer`
 ## `contenus`
 
 Liste de `{ type, mission, niveau, niveauObjet, deblocage }`. Le champ `deblocage` contient la quête, le PNJ, la zone, les coordonnées et l’éthérite quand le client les décrit.
+
+## `carte …` et `chasse`
+
+`{ titre, places, points: [{ nom, zone, x, y }], ailleurs: [{ nom, zone, x, y }], efface }`. `places` est le nombre
+de points réellement envoyés à la carte du jeu ; il est égal à `points.length` et au nombre annoncé dans la première
+ligne. `ailleurs` liste les points d’autres cartes, non affichés. `carte efface` : `{ efface: true, places: 0, points: [] }`.
+`x`, `y` : coordonnées de carte du jeu (1 décimale), `null` si inconnues. `ffxiv-guide chasse` envoie `carte chasse`.
+Côté plugin, `chasse` seul répond `{ billets: [{ nom, cibles: [{ nom, zone, tues, requis, alea, points }] }], carte }`.
+
+## `vol`
+
+Sans zone : `{ regions: [{ zone, territoire, extension, volDebloque, ventsObtenus, ventsTotal, quetesFaites, quetesTotal }] }`
+(toutes les régions, y compris celles déjà débloquées). Avec une zone ou `ici` :
+`{ zone, territoire, extension, volDebloque, vents: [{ nom, obtenu, x, y, quete }] }` ; `quete` est l’id de la quête
+de vol (ses coordonnées sont celles du PNJ de départ), `null` pour un vent du terrain.
+
+## `quete NOM|ID` (fiche unique)
+
+`{ id, nom, etat, niveau, extension, depart: { pnj, zone, x, y, etherite } | null, prerequis: [{ id, nom, etat }],
+alternatives: [[{ id, nom, etat }]], objets: [{ id, nom, quantite, possede }], objectifs, blocages, aVerifier,
+recompenses, suite }`. Pas de `data` quand plusieurs quêtes correspondent.
+
+## `objet NOM|ID` (fiche unique)
+
+`{ id, nom, inventaire, repartition, sources: [{ type, texte }], vendeurs: [{ pnj, zone, x, y, prix }], quetes: [{ id, nom }] }`.
+`type` : vendeur, récolte, pêche, quête, butin, échange, artisanat, marché, autre.
+
+## `journal`
+
+Liste de `{ id, nom, etape, objectifs: [texte], zone }`.
+
+## `zone NOM|ici` (une zone)
+
+`{ zone, territoire, quetes: [{ id, nom, etat, couleur, niveau, x, y }] }` (`couleur` : « bleue » ou « non bleue »).
+`zone toutes` n’a pas de `data`.

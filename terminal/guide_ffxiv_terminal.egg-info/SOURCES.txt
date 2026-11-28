@@ -8,8 +8,10 @@ guide_ffxiv/cockpit_widgets.py
 guide_ffxiv/commands.py
 guide_ffxiv/diagnostic.py
 guide_ffxiv/paths.py
+guide_ffxiv/search.py
 guide_ffxiv/tui.py
 guide_ffxiv/veille.py
+guide_ffxiv/views.py
 guide_ffxiv_terminal.egg-info/PKG-INFO
 guide_ffxiv_terminal.egg-info/SOURCES.txt
 guide_ffxiv_terminal.egg-info/dependency_links.txt

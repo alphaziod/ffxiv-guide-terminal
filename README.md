@@ -4,8 +4,8 @@ Assistant **en lecture seule** pour **Final Fantasy XIV**, utilisable depuis un 
 Un plugin [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) lit l'état de ton personnage dans le jeu ; deux
 commandes y répondent dans le terminal :
 
-* `ff14` — cockpit de jeu dans le terminal, avec un tableau de bord, des menus et une barre qui accepte
-  les commandes et les questions en français ;
+* `ff14` — application compagnon dans le terminal : tableau de bord, espaces de jeu, fiches liées, recherche
+  universelle et bouton « Effacer les marqueurs » ; elle accepte aussi commandes et questions en français ;
 * `ffxiv-guide` — la même chose, en ligne de commande, avec `--json` pour les scripts et les assistants IA.
 
 Le guide ne joue pas à ta place : il ne fait que lire et expliquer (seule la commande `carte` pose des marqueurs
@@ -67,16 +67,37 @@ ffxiv-guide --json hebdo   # sortie structurée
 ff14 --veille              # notifications (servants, plafonds, remises à zéro, objectifs)
 ```
 
-Dans le cockpit, **Ctrl+P** ouvre la palette, **Ctrl+B** les menus et **F6** la barre de commande.
-Dans cette barre, **→** complète une suggestion et **↑** rappelle une saisie. Dans les tableaux,
-clique sur un en-tête pour trier ou utilise **Ctrl+S** sur la colonne active. **Ctrl+F** filtre, **F2** ouvre
-le détail, **Ctrl+D** garde la commande dans les favoris et **F4** ouvre l’historique de la session.
-**Alt+←** revient à la vue précédente. Un objet souligné ouvre sa fiche et une coordonnée soulignée
-propose d’ouvrir la carte du jeu. La vue **Texte** garde les lignes originales du guide.
+### L’application `ff14`
 
-Les favoris sont stockés dans `favoris-tui.json`, dans le dossier de réglages. Le cockpit garde les derniers
-résultats en mémoire et indique leur âge quand il les réutilise hors ligne. Le cockpit lit localement le nom
-du personnage si le plugin le fournit. La sortie de `ffxiv-guide perso` garde son format historique.
+Pensée pour un écran secondaire pendant la partie :
+
+* **Barre du haut** : connexion, personnage, job, zone ; **⌕ Rechercher** (Ctrl+K) ; **✕ Marqueurs**, toujours
+  visible, efface en un clic les marqueurs posés par le guide sur la carte du jeu (touche **F8**, réglable). Le
+  message de réussite n’apparaît que si le plugin a confirmé ; plugin déconnecté = message clair, rien d’envoyé.
+* **Accueil** : échéances avec compte à rebours, activités du jour et de la semaine (barre de progression et ce qui
+  reste), alertes, objectifs, quêtes en cours, vol de la zone actuelle, favoris et pages récentes. Tout se met à jour
+  seul (toutes les 3 minutes par défaut) ; chaque carte ouvre sa vue.
+* **Espaces** (rail de gauche) : Activités, Quêtes, Combat, Économie, Collections, Personnage, Spécial, Suivi,
+  Réglages. Chaque espace a ses onglets (**Alt+1…9**) et rouvre la page qu’on y avait laissée.
+* **Vues adaptées** : checklist des activités (à faire d’abord, verrouillé à la fin, échéance « dans 2 h 10 »),
+  vol par extension avec progression par zone, vents et quêtes de vol d’une zone, quêtes d’une zone, journal,
+  points marqués (nom, zone, coordonnées ; nombre vérifié avec la réponse du plugin), fiches quête et objet avec
+  leurs liens (prérequis, objets demandés, vendeurs, prix…), tableaux triables et filtrables pour le reste.
+* **Entrée** sur une ligne ouvre son volet (détails et actions) ; **Entrée** encore lance l’action principale ;
+  **Tab** atteint les autres actions (marquer, copier les coordonnées, noter une activité faite…) ; **Échap** ferme
+  le volet. **Alt+← / Alt+→** reviennent en arrière ou en avant avec le filtre, le tri, la ligne et le défilement.
+* **Recherche universelle** (Ctrl+K) : commandes, favoris et — après `cache construire` — tous les noms du jeu en
+  français, anglais, allemand et japonais (quêtes, objets, missions, montures, mini-familiers, orchestrions,
+  hauts faits, lieux…), tolérante aux fautes et aux accents oubliés. Sans index, elle propose de chercher le texte
+  comme quête ou objet.
+* La barre du bas accepte toujours une commande (`quete Hawthorne`, `vente --min 5000`) ou une question.
+* **Réglages** : couleur d’accent, densité, touche des marqueurs, rythme d’actualisation, Claude activé ou non.
+* Fenêtre réduite : le rail se réduit à des icônes puis se replie (**Ctrl+B**), les colonnes secondaires
+  disparaissent avant que les noms soient tronqués.
+
+Seules les actions difficiles à défaire demandent confirmation (reconstruire le cache, retirer un objectif ou une
+note). Les favoris sont dans `favoris-tui.json` et les réglages dans `config.json` (dossier de réglages). Hors
+ligne, le cockpit réaffiche les réponses déjà vues pendant la session en le signalant.
 
 Le terminal trouve tout seul le dossier du plugin (XIVLauncher Windows, XIVLauncher.Core, Flatpak, Steam/Proton,
 XIV on Mac). Pour un autre emplacement : variable `FFXIV_GUIDE_DIR`, ou `"bridge"` dans le fichier de réglages
