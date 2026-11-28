@@ -70,7 +70,7 @@ internal sealed class LiveCharacter : ICharacter
     internal unsafe LiveCharacter(IFramework framework, IClientState client, IPlayerState player,
         IGameInventory inventory, IUnlockState unlocks, CancellationToken stop, uint[] questIds,
         IAetheryteList? aetherytes, FlightIndex? flight, Dictionary<uint, uint>? huntOrderStarts, ClassJob[] jobs,
-        ActivityInputs? activities = null)
+        ActivityInputs? activities = null, Func<string, object?>? readModule = null)
     {
         this.framework = framework;
         this.client = client;
@@ -119,7 +119,13 @@ internal sealed class LiveCharacter : ICharacter
             var region = player.HomeWorld.ValueNullable?.DataCenter.ValueNullable?.Region.RowId ?? 0;
             Activities = ActivityReader.Read(contentId, inventory, unlocks, GrandCompanyId ?? 0, activities with { Region = region });
         }
+        CharacterKey = ActivityReader.Key(contentId);
+        if (readModule is not null)
+            ModuleSnapshot = readModule(CharacterKey);
     }
+
+    public object? ModuleSnapshot { get; }
+    public string CharacterKey { get; } = "";
 
     public ActivitySnapshot? Activities { get; }
 

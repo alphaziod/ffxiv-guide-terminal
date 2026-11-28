@@ -22,8 +22,94 @@ def local_zone():
         return None
 
 
+# Newer commands, answered by plugin modules (Plugin/Modules). Each entry:
+# name → (help, options taking a value, flag options). Everything else is the free query.
+MODULE_COMMANDS = {
+    "collection": ("collections : montures, mini-familiers, emotes, coiffures, orchestrions, cartes, accessoires…",
+                   set(), {"manquants", "sans-chance", "facile"}),
+    "hauts-faits": ("hauts faits : progression, proches de la fin, récompenses", set(), {"proches", "recompenses"}),
+    "exploration": ("carnet d’exploration : panoramas découverts et manquants", set(), {"manquants", "carte"}),
+    "peche": ("carnet de pêche : poissons, points de pêche, conditions", set(), {"manquants", "carte"}),
+    "mage-bleu": ("sorts de mage bleu appris et manquants, où les apprendre", set(), {"manquants"}),
+    "triple-triade": ("cartes de Triple Triade, adversaires, tournois", set(), {"manquants"}),
+    "allies": ("peuples alliés : rangs, réputation, quêtes, vendeurs", set(), set()),
+    "compagnie": ("Grande Compagnie : grade, promotion, sceaux, escadron", set(), set()),
+    "chocobo": ("chocobo de compagnie : niveau, compétences, bardes", set(), set()),
+    "compagnons": ("compagnons de mission (Ishgard, Cristarium…) et alliés de l’Écho", set(), set()),
+    "mirage": ("prisme mirage, bahut, planches et apparences", set(), {"manquants"}),
+    "reliques": ("armes reliques : progression par job et étapes restantes", set(), set()),
+    "inventaire": ("cherche un objet dans tous les espaces lus (sacs, arsenal, sacoche, servants…)", set(), set()),
+    "eureka": ("Eurêka : niveau élémentaire, zones, monnaies, reliques", set(), set()),
+    "bozja": ("Bozja : rang de résistance, zones, actions oubliées, monnaies", set(), set()),
+    "croissant": ("Croissant occulté : progression, jobs fantômes, monnaies", set(), set()),
+    "ile": ("Île de félicité : rang, déblocages, ressources", set(), set()),
+    "cosmique": ("Exploration cosmique : progression, missions, monnaies", set(), set()),
+    "evenements": ("événements saisonniers et collaborations", set(), set()),
+    "logement": ("logement : loterie, prix des parcelles, conditions", set(), set()),
+    "prix": ("prix d’un objet sur ton monde et les autres mondes", set(), {"hq"}),
+    "liquidite": ("fréquence réelle des ventes et stabilité d’un objet", set(), {"hq"}),
+    "arbitrage": ("objets à acheter ailleurs pour revendre sur ton monde", {"budget", "marge"}, set()),
+    "investissement": ("objets à acheter pour revendre, selon un budget", set(), set()),
+    "vendeur": ("un objet est-il moins cher chez un PNJ ?", set(), set()),
+    "ventes": ("objets en vente chez tes servants et leur concurrence", set(), set()),
+    "farmgils": ("méthodes de gils filtrées (farm gils --solo …)", set(), {"sans-craft", "solo", "sans-luck", "desync"}),
+    "historique": ("relevés de progression enregistrés", set(), set()),
+    "progression": ("ce qui a changé depuis un relevé (aujourd'hui, semaine, mois)", set(), set()),
+    "suivi": ("objectifs et favoris persistants (ajoute, retire, liste)", set(), set()),
+    "alertes": ("alertes du moment (servants, plafonds, remises à zéro…)", set(), set()),
+}
+
+
+def module_request(argv):
+    """Parses a module command by hand: words go to the query, --name [value] to the options."""
+    as_json = False
+    words, options = [], {}
+    if argv and argv[0] == "--json":
+        as_json, argv = True, argv[1:]
+    mode, rest = argv[0], argv[1:]
+    if mode == "farm" and rest[:1] == ["gils"]:
+        mode, rest = "farmgils", rest[1:]
+    help_text, valued, flags = MODULE_COMMANDS[mode]
+    index = 0
+    while index < len(rest):
+        word = rest[index]
+        if word == "--json":
+            as_json = True
+        elif word in ("-h", "--help"):
+            names = sorted([f"--{name} VALEUR" for name in valued] + [f"--{name}" for name in flags])
+            print(f"ffxiv-guide {mode} [TEXTE] {' '.join(names)}\n\n{help_text}")
+            sys.exit(0)
+        elif word.startswith("--"):
+            name = word[2:]
+            if name in flags:
+                options[name] = "true"
+            elif name in valued and index + 1 < len(rest):
+                index += 1
+                options[name] = rest[index]
+            else:
+                print(f"ffxiv-guide {mode} : option inconnue ou sans valeur : {word}", file=sys.stderr)
+                sys.exit(2)
+        else:
+            words.append(word)
+        index += 1
+    query = " ".join(words).strip()
+    if len(query) > 250 or any(len(value) > 250 for value in options.values()):
+        print("ffxiv-guide : texte trop long (250 caractères au plus)", file=sys.stderr)
+        sys.exit(2)
+    message = {"version": 1, "mode": mode, "query": query, "fuseau": local_zone()}
+    if options:
+        message["options"] = options
+    return message, as_json
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    argv = sys.argv[1:]
+    first = next((word for word in argv if word != "--json"), None)
+    if first in MODULE_COMMANDS or (first == "farm" and "gils" in argv[argv.index("farm") + 1:argv.index("farm") + 2]):
+        message, as_json = module_request(argv)
+        return exchange(message, as_json, message["mode"])
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     epilog="Autres commandes : " + ", ".join(sorted(MODULE_COMMANDS)) + " (ffxiv-guide NOM --help).")
     parser.add_argument("--json", action="store_true", help="affiche la réponse JSON")
     commands = parser.add_subparsers(dest="mode", required=True)
     for mode, help_text in {
@@ -121,6 +207,10 @@ def main():
             parser.error("indique un nom de mission de 1 à 250 caractères")
         message["mission"] = mission
 
+    return exchange(message, args.json, args.mode)
+
+def exchange(message, as_json, mode):
+    """Sends one request to the plugin and prints its answer."""
     default = Path.home() / ".xlcore/pluginConfigs/GuideFFXIVTerminal/terminal"
     bridge = Path(os.environ.get("FFXIV_GUIDE_DIR") or default).expanduser()
     if not (bridge / "ready").is_file():
@@ -137,7 +227,7 @@ def main():
         temporary.replace(request)
 
         # Market commands wait for Universalis, and the first command of a session builds the indexes.
-        deadline = time.monotonic() + (90 if args.mode in {"vente", "transfo", "economie"} else 45)
+        deadline = time.monotonic() + (90 if mode in {"vente", "transfo", "economie", "prix", "liquidite", "arbitrage", "investissement", "vendeur", "ventes", "farmgils"} else 45)
         while not reply.is_file():
             if time.monotonic() >= deadline or not (bridge / "ready").is_file():
                 raise TimeoutError("Aucune réponse. Vérifie que GuideFFXIVTerminal est chargé dans le jeu.")
@@ -147,7 +237,7 @@ def main():
             raise ValueError("Réponse du plugin incompatible.")
         if not all(isinstance(line, str) for line in data["lines"]):
             raise ValueError("Réponse du plugin incompatible.")
-        if args.json:
+        if as_json:
             print(json.dumps(data, ensure_ascii=False, indent=2))
         else:
             print("\n".join(data["lines"]), file=sys.stdout if data["ok"] else sys.stderr)

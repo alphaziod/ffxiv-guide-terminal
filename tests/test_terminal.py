@@ -41,7 +41,7 @@ class TerminalTest(unittest.TestCase):
         self.assert_request(["carte", "efface"], {"version": 1, "mode": "carte", "query": "", "cible": "efface"})
 
     def test_terminal_sends_hunt(self):
-        self.assert_request(["chasse"], {"version": 1, "mode": "chasse", "query": ""})
+        self.assert_request(["chasse"], {"version": 1, "mode": "carte", "query": "", "cible": "chasse"})
 
     def test_terminal_sends_activity_commands(self):
         self.assert_request(["quotidien"], {"version": 1, "mode": "quotidien", "query": ""})

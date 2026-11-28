@@ -534,6 +534,9 @@ Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage 
             Console.WriteLine($"=== {mode}{Environment.NewLine}{string.Join(Environment.NewLine, Ask(mode).Lines)}");
     Console.WriteLine("Suivi des activités : remises à zéro, détection, notes manuelles et priorités vérifiés.");
 }
+// Module tests: every static class named *ModuleTests with a Run(GameCatalog) method (tests/offline/Modules/).
+foreach (var tests in typeof(TestCharacter).Assembly.GetTypes().Where(type => type.Name.EndsWith("ModuleTests", StringComparison.Ordinal)).OrderBy(type => type.Name))
+    tests.GetMethod("Run", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, [catalog]);
 Console.WriteLine("Données FFXIV FR : vérifications réussies.");
 
 static void Check(bool passed, string name)
@@ -627,4 +630,8 @@ sealed class TestCharacter : ICharacter
     public bool? ItemUnlocked(Item item) => null;
     public ActivitySnapshot? Snapshot { get; init; }
     public ActivitySnapshot? Activities => Snapshot;
+    public object? ModuleData { get; init; }
+    public object? ModuleSnapshot => ModuleData;
+    public string Key { get; init; } = "test0000test0000";
+    public string CharacterKey => Key;
 }

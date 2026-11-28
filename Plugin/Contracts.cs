@@ -16,8 +16,10 @@ namespace GuideFFXIVTerminal;
 /// <param name="Minimum">vente: minimum gain over the NPC price, in gil.</param>
 /// <param name="Fuseau">IANA time zone of the terminal (Europe/Paris…), used to show reset times.</param>
 /// <param name="Objectif">priorites: objective (gils, equipement, pgs…); economie: gil target.</param>
+/// <param name="Options">Module commands: "--name value" → ["name"] = "value", "--flag" → ["flag"] = "true".</param>
 internal sealed record GuideRequest(int Version, string Mode, string Query, string? Couleur = null, string? Etherite = null,
-    string? Mission = null, string? Cible = null, int? Minimum = null, string? Fuseau = null, string? Objectif = null);
+    string? Mission = null, string? Cible = null, int? Minimum = null, string? Fuseau = null, string? Objectif = null,
+    IReadOnlyDictionary<string, string>? Options = null);
 
 /// <summary>Answer sent back to the terminal: success flag, French text lines and optional structured data.</summary>
 internal sealed record GuideReply(bool Ok, IReadOnlyList<string> Lines)
@@ -85,4 +87,10 @@ internal interface ICharacter
 
     /// <summary>Recurring activities read from the game, or null when not read for this command.</summary>
     ActivitySnapshot? Activities => null;
+
+    /// <summary>Object read on the game thread by the module of this command (see GuideModule.cs), or null.</summary>
+    object? ModuleSnapshot => null;
+
+    /// <summary>Anonymous key of the character (hash of the content id) for local files, or "" when unknown.</summary>
+    string CharacterKey => "";
 }

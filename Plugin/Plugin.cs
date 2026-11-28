@@ -70,12 +70,14 @@ public sealed class Plugin : IDalamudPlugin
                 return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
 
             // Only read what the command needs: reading every quest flag is useless for a price check.
-            var needsQuests = request.Mode is not ("objet" or "butin" or "vente" or "transfo");
+            var module = GuideModules.For(request.Mode);
+            var moduleNeeds = module?.Needs(request) ?? ModuleNeeds.None;
+            var needsQuests = module is null ? request.Mode is not ("objet" or "butin" or "vente" or "transfo") : moduleNeeds.HasFlag(ModuleNeeds.Quests);
             // "perso" reports everything, including quests.
-            var needsTeleports = request.Mode is "zone" or "vol" or "carte";
-            var needsFlight = request.Mode is "vol" or "carte";
-            var needsActivities = Guide.ActivityModes.Contains(request.Mode);
-            var needsHunts = request.Mode is "chasse" or "carte" || needsActivities;
+            var needsTeleports = request.Mode is "zone" or "vol" or "carte" || moduleNeeds.HasFlag(ModuleNeeds.Teleports);
+            var needsFlight = request.Mode is "vol" or "carte" || moduleNeeds.HasFlag(ModuleNeeds.Flight);
+            var needsActivities = Guide.ActivityModes.Contains(request.Mode) || moduleNeeds.HasFlag(ModuleNeeds.Activities);
+            var needsHunts = request.Mode is "chasse" or "carte" || needsActivities || moduleNeeds.HasFlag(ModuleNeeds.Hunts);
             var jobs = catalog.Sheet<ClassJob>().Where(job => job.RowId > 0).ToArray();
             var huntOrderStarts = needsHunts
                 ? catalog.Sheet<MobHuntOrderType>().ToDictionary(row => row.RowId, row => row.OrderStart.RowId)
@@ -89,10 +91,11 @@ public sealed class Plugin : IDalamudPlugin
                     needsQuests ? catalog.QuestIds : [],
                     needsTeleports ? aetherytes : null,
                     needsFlight ? catalog.Flights : null,
-                    huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null);
+                    huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null,
+                    module is null ? null : key => module.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request));
             }).WaitAsync(stop).GetAwaiter().GetResult();
 
-            return new Guide(catalog, character, market, map, activityLog).Run(request);
+            return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
         }
     }
 

@@ -188,7 +188,7 @@ internal static class ActivityReader
     }
 
     /// <summary>Anonymous, stable key for the manual marks file: never the content id itself.</summary>
-    private static string Key(ulong contentId) => contentId == 0 ? ""
+    internal static string Key(ulong contentId) => contentId == 0 ? ""
         : Convert.ToHexString(SHA256.HashData(BitConverter.GetBytes(contentId)))[..16].ToLowerInvariant();
 
     private static DateTimeOffset? FromUnix(long seconds) => seconds > 0 ? DateTimeOffset.FromUnixTimeSeconds(seconds) : null;

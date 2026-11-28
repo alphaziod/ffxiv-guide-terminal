@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace GuideFFXIVTerminal;
 
 internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? market = null, IMapDisplay? map = null,
-    IActivityLog? activityLog = null, Func<DateTimeOffset>? clock = null)
+    IActivityLog? activityLog = null, Func<DateTimeOffset>? clock = null, string? storage = null)
 {
     /// <summary>Commands of the activity tracker.</summary>
     internal static readonly string[] ActivityModes = ["quotidien", "hebdo", "farm", "gils", "monnaies", "endgame", "reset", "priorites", "activite", "economie", "contenus"];
@@ -19,11 +19,15 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
     {
         if (request.Version != 1 || request.Mode is null || request.Query is null ||
             request.Query.Length > 250 || request.Etherite?.Length > 250 || request.Mission?.Length > 250 ||
-            (request.Mode is not ("journal" or "zone" or "vol" or "vente" or "transfo" or "chasse" or "carte" or "perso" or "quotidien" or "hebdo"
+            request.Options?.Count > 16 || request.Options?.Any(option => option.Key.Length > 40 || option.Value is null || option.Value.Length > 250) == true ||
+            (GuideModules.For(request.Mode) is null && request.Mode is not ("journal" or "zone" or "vol" or "vente" or "transfo" or "chasse" or "carte" or "perso" or "quotidien" or "hebdo"
                 or "farm" or "gils" or "monnaies" or "endgame" or "reset" or "priorites" or "economie" or "contenus") && Normalize(request.Query).Length == 0))
             return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
         if (!character.IsReady)
             return GuideReply.Error("Connecte ton personnage dans FFXIV avant de consulter sa progression.");
+        if (GuideModules.For(request.Mode) is { } module)
+            return module.Run(new ModuleContext(data, character, character.ModuleSnapshot, market, map,
+                activityLog ?? new MemoryActivityLog(), clock?.Invoke() ?? DateTimeOffset.UtcNow, ResetClock.Zone(request.Fuseau), storage), request);
 
         return request.Mode switch
         {
