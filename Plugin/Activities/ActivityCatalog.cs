@@ -149,7 +149,7 @@ internal static class ActivityCatalog
     // ── Duty roulettes ───────────────────────────────────────────────────────
 
     /// <summary>Which duties belong to each roulette (ContentFinderCondition columns).</summary>
-    private static readonly Dictionary<uint, Func<ContentFinderCondition, bool>> RouletteDuties = new()
+    internal static readonly Dictionary<uint, Func<ContentFinderCondition, bool>> RouletteDuties = new()
     {
         [1] = duty => duty.LevelingRoulette, [2] = duty => duty.HighLevelRoulette, [3] = duty => duty.MSQRoulette,
         [4] = duty => duty.GuildHestRoulette, [5] = duty => duty.ExpertRoulette, [6] = duty => duty.TrialRoulette,
