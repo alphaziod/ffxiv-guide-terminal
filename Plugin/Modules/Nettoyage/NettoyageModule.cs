@@ -22,7 +22,7 @@ internal sealed class NettoyageSettings
     public Dictionary<string, bool> Regles { get; set; } = new()
     {
         ["faible-valeur"] = true, ["doublons"] = true, ["obsoletes"] = true, ["garder-valeur"] = true,
-        ["coiffeuse"] = true, ["sceaux"] = true,
+        ["coiffeuse"] = true, ["sceaux"] = true, ["meilleur-ilvl"] = true,
     };
     /// <summary>Tint the plan in the game's inventory, armoury and saddlebag windows (read-only UI).</summary>
     public bool Surbrillance { get; set; } = true;
@@ -41,7 +41,7 @@ internal sealed class NettoyageSettings
 
 internal sealed partial class NettoyageModule : IGuideModule
 {
-    internal static readonly string[] RuleNames = ["faible-valeur", "doublons", "obsoletes", "garder-valeur", "coiffeuse", "sceaux"];
+    internal static readonly string[] RuleNames = ["meilleur-ilvl", "faible-valeur", "doublons", "obsoletes", "garder-valeur", "coiffeuse", "sceaux"];
 
     private const uint MountAction = 1322, MinionAction = 853, CardAction = 3357, OrnamentAction = 20086,
         BuddyEquipAction = 1013, UnlockLinkAction = 2633, GlassesAction = 37312, OrchestrionRollCategory = 94;
@@ -84,6 +84,12 @@ internal sealed partial class NettoyageModule : IGuideModule
             .GroupBy(stack => (stack.ItemId, stack.Hq)).ToArray();
         if (groups.Length == 0)
             return GuideReply.Error("Inventaire non lu : attends que le personnage soit chargé.");
+
+        // Gear: keep the highest item level per class and slot (two rings), everything else leaves (the player checks).
+        var best = Rule(settings, "meilleur-ilvl")
+            ? BestGear.Compute(data, groups.Select(group => (group.Key.ItemId, group.Key.Hq))
+                .Concat(worn.Select(id => (id, false))).Concat((snapshot?.GearsetItems ?? new HashSet<uint>()).Select(id => (id, false))))
+            : null;
 
         var tradable = groups.Select(group => group.Key.ItemId).Where(id => items.GetRowOrDefault(id) is { } row && TradeGuide.IsTradable(row)).Distinct().ToArray();
         IReadOnlyDictionary<(uint Item, bool Hq), MarketPrice>? prices = null;
@@ -147,7 +153,7 @@ internal sealed partial class NettoyageModule : IGuideModule
                 IsCollectionUnlock(data, row) ? CollectionState(character, row) :
                 row.ItemUICategory.RowId == dyeCategory && dyeCategory != 0 ? "teinture (jamais proposée)" :
                 null;
-            if (protection is null && isGear && Rule(settings, "coiffeuse") && row.PriceLow > 0
+            if (protection is null && best is null && isGear && Rule(settings, "coiffeuse") && row.PriceLow > 0
                 && (dresser?.Contains(row.RowId) == true || armoire?.Contains(row.RowId) == true)
                 && !(net is { } worth && worth - vendor >= settings.SeuilGarder))
             {
@@ -156,12 +162,13 @@ internal sealed partial class NettoyageModule : IGuideModule
                     : "déjà rangé dans l’armoire : cette copie peut partir"));
                 continue;
             }
+            var gearByLevel = isGear && best is not null;
             protection ??=
-                row.IsUnique ? "objet unique (à vérifier toi-même)" :
-                row.Rarity >= 4 ? "rareté élevée (à vérifier toi-même)" :
+                row.IsUnique && !gearByLevel ? "objet unique (à vérifier toi-même)" :
+                row.Rarity >= 4 && !gearByLevel ? "rareté élevée (à vérifier toi-même)" :
                 row.IsIndisposable ? "objet protégé par le jeu" :
                 row.PriceLow == 0 ? "aucun PNJ ne le rachète" :
-                TradeGuide.IsTradable(row) && net is null ? "valeur au marché inconnue" :
+                TradeGuide.IsTradable(row) && net is null && !gearByLevel ? "valeur au marché inconnue" :
                 null;
             if (protection is not null && !protection.StartsWith("objet de collection appris", StringComparison.Ordinal))
             {
@@ -172,6 +179,27 @@ internal sealed partial class NettoyageModule : IGuideModule
             if (settings.Vendre.Contains(row.RowId))
             {
                 proposals.Add(Make("vendre", $"dans ta liste « vendre » · PNJ {Gil.Format(vendor)}"));
+                continue;
+            }
+            if (gearByLevel)
+            {
+                var key = (row.RowId, group.Key.Hq);
+                if (best!.Kept.TryGetValue(key, out var forJobs))
+                {
+                    if (quantity > 1)
+                        proposals.Add(Leave("vendre", $"doublon de ta meilleure pièce ({forJobs}) : un exemplaire gardé", quantity - 1, quantity - 1));
+                    else
+                        proposals.Add(Make("proteges", $"meilleure pièce pour {forJobs} (iLvl {row.LevelItem.RowId})"));
+                    continue;
+                }
+                var stored = dresser?.Contains(row.RowId) == true ? " · déjà dans la coiffeuse mirage" : armoire?.Contains(row.RowId) == true ? " · déjà dans l’armoire" : "";
+                if (Rule(settings, "garder-valeur") && net is { } gearWorth && gearWorth - vendor >= settings.SeuilGarder && price!.Reliable && price.WorldVelocity >= 0.1)
+                {
+                    proposals.Add(Make("marche", $"pas ta meilleure pièce, mais vaut ≈ {Gil.Format(gearWorth)} au tableau des ventes contre {Gil.Format(vendor)} au PNJ{stored}"));
+                    continue;
+                }
+                var listed = net is { } shown && shown - vendor >= settings.SeuilGarder ? $" · annoncé ≈ {Gil.Format(shown)} sans vente récente" : "";
+                proposals.Add(Leave("vendre", $"pas ta meilleure pièce : {best.Better(key)} (iLvl {row.LevelItem.RowId}){stored}{listed}"));
                 continue;
             }
             // Market clearly better: keep for the market board.

@@ -49,6 +49,7 @@ internal static class NettoyageModuleTests
             ],
         };
 
+        Expect.That(Expect.Run(catalog, character, "nettoyage", "regle meilleur-ilvl non").Ok, "ancienne règle d’équipement (doublons, anciens)");
         var reply = Expect.Run(catalog, character, "nettoyage", market: market);
         var data = JsonSerializer.SerializeToElement(reply.Data);
         uint[] Ids(string group) => data.GetProperty(group).EnumerateArray().Select(entry => entry.GetProperty("id").GetUInt32()).ToArray();
@@ -96,7 +97,8 @@ internal static class NettoyageModuleTests
         var dressed = new TestCharacter { Key = "nett000000000003", Levels = new Dictionary<uint, int> { [24] = 100 },
             ModuleData = new NettoyageSnapshot(new HashSet<uint>(), new MirageSnapshot([oldGear.RowId], null)),
             Holdings = [new InventoryStack(oldGear.RowId, 1, false, "arsenal")] };
-        Expect.That(Expect.Run(catalog, dressed, "nettoyage", "regle sceaux non").Ok, "règle sceaux coupée");
+        Expect.That(Expect.Run(catalog, dressed, "nettoyage", "regle sceaux non").Ok && Expect.Run(catalog, dressed, "nettoyage", "regle meilleur-ilvl non").Ok,
+            "règles sceaux et meilleur-ilvl coupées (la coiffeuse seule décide)");
         var dressedData = JsonSerializer.SerializeToElement(Expect.Run(catalog, dressed, "nettoyage", market: market).Data);
         Expect.That(dressedData.GetProperty("vendre").GetArrayLength() == 1 && dressedData.GetProperty("vendre")[0].GetProperty("motif").GetString()!.Contains("coiffeuse"),
             "copie déjà dans la coiffeuse mirage : proposée à la vente");
@@ -108,6 +110,25 @@ internal static class NettoyageModuleTests
         // Profile « farm de montures » and highlight switch.
         Expect.That(Expect.Run(catalog, character, "nettoyage", "profil montures").Ok && Expect.Run(catalog, character, "nettoyage", "surbrillance non").Ok, "profil et surbrillance");
         Expect.That(Expect.Run(catalog, character, "nettoyage", market: market).Ok && HighlightPlan.Current is null, "surbrillance coupée : plus rien n’est coloré");
+
+        // Best item level per class and slot (default rule): the better piece is kept, the weaker one leaves,
+        // a spare copy of the best leaves too; unique gear is no longer hidden among the protected items.
+        var pair = items.Where(row => !row.Name.IsEmpty && row.EquipSlotCategory.RowId == 3 && row.ClassJobCategory.RowId > 0 && row.LevelItem.RowId > 0
+                                      && row.PriceLow > 0 && !row.IsIndisposable && row.Rarity < 4)
+            .GroupBy(row => row.ClassJobCategory.RowId).First(group => group.Select(row => row.LevelItem.RowId).Distinct().Count() >= 2)
+            .OrderBy(row => row.LevelItem.RowId).ToArray();
+        var (weak, strong) = (pair[0], pair[^1]);
+        var gearOwner = new TestCharacter { Key = "nett000000000005", ModuleData = new NettoyageSnapshot(new HashSet<uint>()),
+            Holdings = [new InventoryStack(weak.RowId, 1, false, "arsenal"), new InventoryStack(strong.RowId, 1, false, "arsenal"), new InventoryStack(strong.RowId, 1, false, "arsenal")] };
+        var best = JsonSerializer.SerializeToElement(Expect.Run(catalog, gearOwner, "nettoyage", market: new FixedMarket([])).Data);
+        uint[] In(string group) => best.GetProperty(group).EnumerateArray().Select(entry => entry.GetProperty("id").GetUInt32()).ToArray();
+        Expect.That(In("vendre").Concat(In("sceaux")).Contains(weak.RowId), $"pièce plus faible ({weak.Name.ExtractText()}, iLvl {weak.LevelItem.RowId}) : proposée");
+        Expect.That(best.GetProperty("proteges").EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == strong.RowId
+            && entry.GetProperty("motif").GetString()!.StartsWith("meilleure pièce")) || In("vendre").Concat(In("sceaux")).Contains(strong.RowId),
+            "meilleure pièce gardée (ou seule sa copie en trop part)");
+        Expect.That(best.GetProperty("vendre").EnumerateArray().Concat(best.GetProperty("sceaux").EnumerateArray())
+            .Any(entry => entry.GetProperty("id").GetUInt32() == strong.RowId && entry.GetProperty("motif").GetString()!.Contains("doublon de ta meilleure pièce")
+                          && entry.GetProperty("quantite").GetInt32() == 1), "copie en trop de la meilleure pièce : proposée, un exemplaire gardé");
 
         // Gear sets not read: every piece of gear stays protected.
         var blind = new TestCharacter { Key = "nett000000000002", Levels = new Dictionary<uint, int> { [24] = 100 }, ModuleData = new NettoyageSnapshot(null),

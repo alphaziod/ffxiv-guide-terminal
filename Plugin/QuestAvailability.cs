@@ -40,7 +40,7 @@ internal sealed class QuestAvailability
     private const int ClassUnlockLevel = 10;
     private const uint FirstQuestRowId = 65_536;
 
-    private static readonly Dictionary<string, PropertyInfo> CategoryColumns = typeof(ClassJobCategory).GetProperties()
+    internal static readonly Dictionary<string, PropertyInfo> CategoryColumns = typeof(ClassJobCategory).GetProperties()
         .Where(property => property.PropertyType == typeof(bool))
         .ToDictionary(property => property.Name, StringComparer.Ordinal);
 

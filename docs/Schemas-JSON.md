@@ -210,3 +210,7 @@ valeur au marché inconnue. Doublons et équipement ancien vont dans `verifier` 
 Réglages : `nettoyage regle NOM oui|non`, `nettoyage garder|vendre|retirer ID`, `nettoyage seuil GILS` (fichier
 `nettoyage/<personnage>.json` dans le dossier du plugin). `nettoyage auto` est refusé : le plugin ne vend jamais (restrictions
 Dalamud : aucune interaction automatique avec les serveurs du jeu).
+
+Règle `meilleur-ilvl` (par défaut) : pour chaque classe et chaque emplacement (deux bagues), seule la pièce au plus haut niveau
+d'objet est gardée ; l'équipement porté et celui des sets y participent et restent protégés. Tout autre équipement est proposé
+(sceaux de grande compagnie s'il est vert ou bleu), avec la pièce qui le remplace dans le motif. Le joueur vérifie avant de vendre.
