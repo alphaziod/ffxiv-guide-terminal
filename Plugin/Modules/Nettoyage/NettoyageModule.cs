@@ -287,7 +287,7 @@ internal sealed partial class NettoyageModule : IGuideModule
             lines.Add("Sets d’équipement non lus : tout l’équipement reste protégé.");
         lines.Add(dresserNote);
         lines.Add(settings.Surbrillance
-            ? "Surbrillance en jeu : rouge = à vendre, jaune = à vérifier, bleu = sceaux (inventaire, arsenal, sacoche). `nettoyage surbrillance non` pour l’enlever."
+            ? "Surbrillance en jeu : rouge = à virer (PNJ ou sceaux de grande compagnie, voir la liste), jaune = à vérifier (inventaire, arsenal, sacoche). `nettoyage surbrillance non` pour l’enlever."
             : "Surbrillance en jeu désactivée (`nettoyage surbrillance oui`).");
         if (mountFarm)
             lines.Add("Profil « farm de montures » : le butin des anciens contenus va dans « à vendre » (`nettoyage profil normal` pour revenir).");
@@ -420,6 +420,15 @@ internal sealed partial class NettoyageModule : IGuideModule
         {
             settings.Profil = QuestGraph.Normalize(words[1]);
             message = settings.Profil == "montures" ? "Profil « farm de montures » : le butin des anciens contenus est proposé à la vente." : "Profil normal.";
+        }
+        else if (action is "diagnostic")
+        {
+            var plan = HighlightPlan.Current;
+            var lines = new List<string> { $"Surbrillance : {(settings.Surbrillance ? "activée" : "coupée")} · plan en mémoire : {plan?.Count ?? 0} objet(s)." };
+            lines.AddRange(HighlightPlan.Seen.Count == 0
+                ? ["Aucune fenêtre d’inventaire dessinée depuis le chargement du plugin : ouvre l’inventaire ou l’arsenal, puis relance."]
+                : HighlightPlan.Seen.OrderBy(entry => entry.Key).Select(entry => $"  {entry.Key} : {entry.Value}"));
+            return new GuideReply(true, lines);
         }
         else if (action is "auto")
             return GuideReply.Error("Mode automatique indisponible : le plugin ne vend jamais à ta place (règles Dalamud). La simulation reste disponible.");

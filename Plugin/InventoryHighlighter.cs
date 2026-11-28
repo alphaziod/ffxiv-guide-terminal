@@ -1,5 +1,5 @@
 // In-game highlight of the `nettoyage` plan: slots of the inventory, armoury chest and saddlebag are tinted
-// (red = to sell, yellow = check, blue = Grand Company seals). Read-only UI: nothing is sent to the servers.
+// (red = to get rid of — NPC or Grand Company seals —, yellow = check). Read-only UI: nothing is sent to the servers.
 //
 // The windows do not say which bag page or armoury tab they show, so each window's displayed icons are matched
 // against the candidate containers; when no container clearly matches, nothing is tinted (never a wrong colour).
@@ -39,6 +39,7 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
     private readonly Lumina.Excel.ExcelSheet<Item> items;
     private readonly Dictionary<uint, uint> icons = [];
     private readonly HashSet<string> tinted = [];
+    private readonly Dictionary<string, (long Draws, long Next)> seen = [];
 
     internal InventoryHighlighter(IAddonLifecycle lifecycle, IGameInventory inventory, IGameGui gui, GameCatalog data)
     {
@@ -46,6 +47,8 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         this.inventory = inventory;
         this.gui = gui;
         items = data.Sheet<Item>();
+        // Before and after the draw: the game may reset node colours on its own update.
+        lifecycle.RegisterListener(AddonEvent.PreDraw, [.. GridNames, .. OtherNames], OnDraw);
         lifecycle.RegisterListener(AddonEvent.PostDraw, [.. GridNames, .. OtherNames], OnDraw);
     }
 
@@ -53,8 +56,11 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
     {
         var plan = Plan;
         var name = args.AddonName;
+        var (draws, next) = seen.GetValueOrDefault(name);
+        seen[name] = (draws + 1, next);
         if (plan is null || plan.Count == 0)
         {
+            HighlightPlan.Seen[name] = $"{draws + 1} dessin(s) · aucun plan à colorer (lance `nettoyage`)";
             if (tinted.Remove(name))
                 Paint(name, (AtkUnitBase*)args.Addon.Address, null);
             return;
@@ -71,7 +77,12 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         var count = Slots(name, addon, slots);
         if (count == 0)
             return;
-        var container = plan is null ? (GameInventoryType?)null : Match(name, slots[..count]);
+        GameInventoryType? container = null;
+        var score = 0.0;
+        var sample = "";
+        if (plan is not null)
+            container = Match(name, slots[..count], out score, out sample);
+        var coloured = 0;
         for (var index = 0; index < count; index++)
         {
             var slot = (AtkComponentDragDrop*)slots[index];
@@ -85,6 +96,19 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
                     colour = plan.GetValueOrDefault((content[index].BaseItemId, content[index].IsHq));
             }
             Tint(&slot->OwnerNode->AtkResNode, colour);
+            if (slot->AtkComponentIcon is not null && slot->AtkComponentIcon->IconImage is not null)
+                Tint(&slot->AtkComponentIcon->IconImage->AtkResNode, colour);
+            if (colour != Highlight.None)
+                coloured++;
+        }
+        if (plan is not null)
+        {
+            var (draws, next) = seen.GetValueOrDefault(name);
+            if (draws >= next)   // the text is rebuilt about once a second, not every frame
+            {
+                seen[name] = (draws, draws + 60);
+                HighlightPlan.Seen[name] = $"{draws} dessin(s) · {count} case(s) · page reconnue : {(container?.ToString() ?? "aucune")} (accord {score:P0}) · {coloured} colorée(s) · icônes vues/attendues : {sample}";
+            }
         }
     }
 
@@ -115,8 +139,9 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
     }
 
     /// <summary>The container whose slot icons match the window's icons (≥ 80 % of the filled slots), or null.</summary>
-    private GameInventoryType? Match(string name, ReadOnlySpan<nint> slots)
+    private GameInventoryType? Match(string name, ReadOnlySpan<nint> slots, out double bestScoreOut, out string sample)
     {
+        sample = "";
         ReadOnlySpan<GameInventoryType> candidates = name switch
         {
             "InventoryGrid0E" => Bags[..1], "InventoryGrid1E" => Bags[1..2], "InventoryGrid2E" => Bags[2..3], "InventoryGrid3E" => Bags[3..4],
@@ -145,11 +170,24 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
             if (filled == 0)
                 continue;
             var score = (double)same / filled;
+            if (sample.Length == 0 || score > bestScore)
+            {
+                var pairs = new List<string>();
+                for (var index = 0; index < slots.Length && index < content.Length && pairs.Count < 4; index++)
+                {
+                    var slot = (AtkComponentDragDrop*)slots[index];
+                    var shown = slot is null || slot->AtkComponentIcon is null ? 0u : slot->AtkComponentIcon->IconId;
+                    if (shown != 0 || content[index].BaseItemId != 0)
+                        pairs.Add($"{shown}/{(content[index].BaseItemId == 0 ? 0 : Icon(content[index].BaseItemId))}");
+                }
+                sample = $"{candidate}: " + string.Join(" ", pairs);
+            }
             if (score > bestScore)
                 (best, bestScore, tie) = (candidate, score, false);
             else if (Math.Abs(score - bestScore) < 1e-9)
                 tie = true;
         }
+        bestScoreOut = bestScore;
         return best is not null && bestScore >= 0.8 && !tie ? best : null;
     }
 
@@ -166,7 +204,8 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         {
             Highlight.Sell => ((short)90, (short)-40, (short)-40),
             Highlight.Check => ((short)70, (short)50, (short)-50),
-            Highlight.Seals => ((short)-30, (short)10, (short)90),
+            // Everything that should leave is red (seals or NPC: the list says which); seen in use: blue read as "keep".
+            Highlight.Seals => ((short)90, (short)-40, (short)-40),
             _ => ((short)0, (short)0, (short)0),
         };
         node->AddRed = r;
@@ -176,6 +215,7 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
 
     public void Dispose()
     {
+        lifecycle.UnregisterListener(AddonEvent.PreDraw, [.. GridNames, .. OtherNames], OnDraw);
         lifecycle.UnregisterListener(AddonEvent.PostDraw, [.. GridNames, .. OtherNames], OnDraw);
         HighlightPlan.Current = null;
         // Remove the colours from the windows still open (on the game thread: Dispose runs there).

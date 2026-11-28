@@ -714,7 +714,7 @@ def cleanup(reply) -> Presentation:
                    + f" · profil {data.get('profil', 'normal')} · {data.get('prix')}", style="#8d86a3")
     if data.get("coiffeuse"):
         summary.append("\n" + str(data["coiffeuse"]), style="#8d86a3")
-    summary.append("\n" + ("En jeu : rouge = à vendre, jaune = à vérifier, bleu = sceaux. " if data.get("surbrillance") else "Surbrillance en jeu coupée. ")
+    summary.append("\n" + ("En jeu : rouge = à virer (PNJ ou sceaux), jaune = à vérifier. " if data.get("surbrillance") else "Surbrillance en jeu coupée. ")
                    + "La liste se met à jour toute seule après tes ventes. Vente : à faire toi-même (le plugin ne vend jamais).", style="#8d86a3")
     return Presentation("table", summary, tables, default="vendre")
 
