@@ -179,3 +179,10 @@ sources: [{ type, texte }] }`.
 ## `liste` (terminal, sans le plugin)
 
 `{ objets: [{ id, nom, voulu }] }` — liste locale d'objets recherchés (`liste ajoute ID [QUANTITÉ] [NOM]`, `liste retire ID`, `liste vide`).
+
+## `perf` (mesure en jeu)
+
+`perf --debut` démarre l'enregistrement du temps de chaque image (2 min au plus) ; `perf` l'arrête et renvoie
+`{ images: { images, secondes, fpsMoyen, fps1PourCentBas, imageMaxMs, imageMoyenneMs } | null, fenetreSecondes,
+commandes: [{ mode, filDuJeuMs, pauseMaxMs, totalMs }], memoire: { processusMo, tasNetMo } }`. `pauseMaxMs` est la plus longue
+occupation d'un seul coup du fil du jeu ; `processusMo` couvre tout le jeu (Dalamud et tous les plugins compris).

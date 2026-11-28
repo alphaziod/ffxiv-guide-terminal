@@ -59,7 +59,7 @@ MAX_CACHE = 64
 CHECKLIST_MODES = {"quotidien", "hebdo", "priorites"}
 THEMES = {"violet": "Violet", "jade": "Jade", "rose": "Rose", "azur": "Azur"}
 DEFAULT_SETTINGS = {"theme": "violet", "densite": "compacte", "raccourci_marqueurs": "f8", "actualisation_minutes": 3,
-                    "anti_spoiler": False, "ascii": False, "accueil": None}
+                    "anti_spoiler": False, "ascii": False, "accueil": None, "accueil_connus": None}
 # Terminals without good Unicode: every glyph has a one-character ASCII twin (same width, styles kept).
 ASCII = str.maketrans({"●": "*", "✓": "v", "⧗": "~", "◐": "o", "⊘": "x", "∞": "8", "█": "#", "░": ".", "⌖": "+", "★": "*",
                        "☆": "*", "❋": "*", "✿": "*", "◉": "@", "⚙": "%", "⬆": "^", "⚠": "!", "¤": "$", "⌂": "H", "✦": "Q",
@@ -225,9 +225,10 @@ DASHBOARD = (
     ("reprendre", "Reprendre", ()),
     ("portefeuille", "Portefeuille", ("monnaies",)),
     ("autour", "Autour de moi", ("autour", "ici")),
+    ("equipement", "Équipement", ("equipement",)),
 )
 DASHBOARD_KEYS = [key for key, _, _ in DASHBOARD]
-DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "autour", "portefeuille", "alertes", "objectifs",
+DEFAULT_ORDER = ["reprendre", "echeances", "jour", "semaine", "evenements-ffxiv", "autour", "portefeuille", "equipement", "alertes", "objectifs",
                  "journal", "agenda"]
 LOCAL_CARDS = {"evenements-ffxiv", "agenda", "reprendre"}  # not read from the plugin
 # Pages worth resuming: fiches and progress views (not the dashboard, help or settings).
@@ -497,9 +498,18 @@ class Cockpit(App):
             return copy
         return str(value).translate(ASCII)
 
+    def home_order(self) -> list[str]:
+        """Visible home modules, in order. Modules added after the order was saved appear at the end
+        instead of staying hidden (those the player had hidden stay hidden)."""
+        order = [key for key in (self.options.get("accueil") or DEFAULT_ORDER) if key in DASHBOARD_KEYS]
+        if self.options.get("accueil"):
+            known = self.options.get("accueil_connus") or self.options["accueil"]
+            order += [key for key in DEFAULT_ORDER if key not in order and key not in known]
+        return order
+
     def arrange_dashboard(self):
         """Order and visibility of the home modules (Réglages → Accueil)."""
-        order = [key for key in (self.options.get("accueil") or DEFAULT_ORDER) if key in DASHBOARD_KEYS]
+        order = self.home_order()
         grid = self.find("cards", Grid)
         previous = None
         for key in DASHBOARD_KEYS:
@@ -1566,6 +1576,20 @@ class Cockpit(App):
                 body.append(f"  {item.get('nom')}\n")
             if not items:
                 body.append("Portefeuille non lu.", style="#8d86a3")
+        elif key == "equipement" and isinstance(data, dict) and "pieces" in data:
+            pieces = [piece for piece in data["pieces"] if isinstance(piece, dict)]
+            body.append(f"Niveau d’objet {data.get('niveauObjetMoyen')}", style="bold")
+            body.append(f" · {data.get('fiabilite')}\n", style="#8d86a3")
+            upgradable = [piece for piece in pieces if piece.get("ameliorationsTotal")]
+            ready = [piece for piece in upgradable if any(item.get("assez") for item in piece.get("ameliorations") or [] if isinstance(item, dict))]
+            free = sum(int(piece.get("emplacementsLibres") or 0) for piece in pieces)
+            if upgradable:
+                body.append(f"{len(upgradable)} pièce(s) améliorable(s)", style="#8fe3a9")
+                body.append(f" · {len(ready)} prête(s)\n" if ready else " · composants manquants\n", style="#8d86a3")
+            else:
+                body.append("Aucune amélioration connue pour tes pièces\n", style="#8d86a3")
+            if free:
+                body.append(f"{free} emplacement(s) de matéria libre(s)", style="#f6c96b")
         elif key == "autour" and isinstance(data, dict) and "categories" in data:
             cats = data["categories"]
             body.append(f"{data.get('zone')}", style="bold")
@@ -1734,7 +1758,7 @@ class Cockpit(App):
         self.notify("Favori retiré." if removed else "Favori ajouté à l’accueil.")
 
     def module_order(self) -> list[tuple[str, bool]]:
-        visible = [key for key in (self.options.get("accueil") or DEFAULT_ORDER) if key in DASHBOARD_KEYS]
+        visible = self.home_order()
         return [(key, True) for key in visible] + [(key, False) for key in DASHBOARD_KEYS if key not in visible]
 
     def paint_modules(self, order: list[tuple[str, bool]] | None = None, highlight: int | None = None):
@@ -1781,6 +1805,7 @@ class Cockpit(App):
             "anti_spoiler": self.find("set-spoiler", Switch).value,
             "ascii": self.find("set-ascii", Switch).value,
             "accueil": [key for key, shown in getattr(self, "module_draft", None) or self.module_order() if shown],
+            "accueil_connus": list(DASHBOARD_KEYS),
         })
         try:
             paths.save_settings(values)

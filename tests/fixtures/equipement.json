@@ -1,0 +1,105 @@
+{
+ "ok": true,
+ "lines": [
+  "Équipement porté — niveau d’objet moyen 660 (calculé) · jeu : 660 (détecté)."
+ ],
+ "data": {
+  "niveauObjetMoyen": 660,
+  "niveauObjetJeu": 660,
+  "regle": "somme des 12 emplacements ÷ 12",
+  "fiabilite": "calculé",
+  "emplacementsVides": [],
+  "pieces": [
+   {
+    "emplacement": "Arme principale",
+    "slot": 0,
+    "id": 40090,
+    "nom": "Épine de Polaris améliorée",
+    "niveauObjet": 660,
+    "hq": false,
+    "materias": [
+     "Matéria de la célérité XII"
+    ],
+    "materiasDetail": [],
+    "emplacementsLibres": 1,
+    "emplacementsTotal": 2,
+    "surchargePossible": false,
+    "etat": 95,
+    "lienSpirituel": 22,
+    "ameliorations": [
+     {
+      "resultat": {
+       "id": 41679,
+       "nom": "Épine de Polaris magnifiée",
+       "niveauObjet": 665
+      },
+      "cout": [
+       {
+        "id": 40090,
+        "nom": "Épine de Polaris améliorée",
+        "quantite": 1,
+        "possede": 1
+       },
+       {
+        "id": 41680,
+        "nom": "Agent renforçant du ciel ouvert",
+        "quantite": 1,
+        "possede": 0
+       }
+      ],
+      "manque": [
+       {
+        "id": 41680,
+        "nom": "Agent renforçant du ciel ouvert",
+        "quantite": 1
+       }
+      ],
+      "assez": false,
+      "boutique": "Amélioration",
+      "pnj": "Khaldeen",
+      "zone": null,
+      "x": null,
+      "y": null,
+      "etherite": null,
+      "saisonnier": false
+     }
+    ],
+    "ameliorationsTotal": 1
+   },
+   {
+    "emplacement": "Tête",
+    "slot": 2,
+    "id": 40095,
+    "nom": "Casque de test",
+    "niveauObjet": 660,
+    "hq": false,
+    "materias": [],
+    "materiasDetail": [],
+    "emplacementsLibres": 2,
+    "emplacementsTotal": 2,
+    "surchargePossible": false,
+    "etat": 95,
+    "lienSpirituel": null,
+    "ameliorations": [],
+    "ameliorationsTotal": 0
+   },
+   {
+    "emplacement": "Cristal d’âme",
+    "slot": 13,
+    "id": 4547,
+    "nom": "Cristal de mage blanc",
+    "niveauObjet": 30,
+    "hq": false,
+    "materias": [],
+    "materiasDetail": [],
+    "emplacementsLibres": 0,
+    "emplacementsTotal": 0,
+    "surchargePossible": false,
+    "etat": 100,
+    "lienSpirituel": null,
+    "ameliorations": [],
+    "ameliorationsTotal": 0
+   }
+  ]
+ }
+}

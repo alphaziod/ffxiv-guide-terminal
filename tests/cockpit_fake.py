@@ -90,6 +90,8 @@ class FakeGuide:
             return self.unpack("vol-kozamauka")
         if key == ("carte", "vents", "Kozama'uka"):
             return self.unpack("carte-vents")
+        if key == ("equipement",):
+            return self.unpack("equipement")
         if key in (("autour", "ici"), ("autour", "Kozama'uka")):
             return self.unpack("autour-kozamauka")
         if key in (("mission", "Sastasha"), ("mission", "4")):

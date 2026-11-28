@@ -567,5 +567,35 @@ class ItemRelationsJourney(Journey):
             self.assertTrue(app.rows and app.rows[0].actions[0][1][0] == "objet")
 
 
+class EquipmentJourney(Journey):
+    async def test_home_card_and_upgrade_path(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            body = app.query_one("#card-equipement").query_one(".card-body")
+            await self.wait(pilot, lambda: "Niveau d’objet 660" in str(body.render()), "la carte Équipement se remplit")
+            text = str(body.render())
+            self.assertIn("1 pièce(s) améliorable(s)", text)
+            self.assertIn("composants manquants", text)
+            self.assertIn("3 emplacement(s) de matéria libre(s)", text)
+            app.open_command(("equipement",))      # same command the card opens
+            await self.loaded(pilot, app, ("equipement",))
+            weapon = app.rows[0]
+            self.assertIn("Amélioration : Épine de Polaris magnifiée", " ".join(weapon.details))
+            self.assertTrue(any(argv == ("objet", "41679") for _, argv, _ in weapon.actions), weapon.actions)
+
+
+class HomeOrderJourney(Journey):
+    def test_new_modules_appear_after_a_saved_order_hidden_ones_stay_hidden(self):
+        app = Cockpit()
+        app.options["accueil"] = ["jour", "echeances"]
+        app.options["accueil_connus"] = ["jour", "echeances", "semaine"]          # "semaine" was hidden on purpose
+        order = app.home_order()
+        self.assertEqual(order[:2], ["jour", "echeances"])
+        self.assertNotIn("semaine", order)
+        self.assertIn("equipement", order, "un module ajouté après l’enregistrement apparaît")
+        app.options["accueil_connus"] = None                                       # older config: only the saved list
+        self.assertIn("semaine", app.home_order())
+
+
 if __name__ == "__main__":
     unittest.main()
