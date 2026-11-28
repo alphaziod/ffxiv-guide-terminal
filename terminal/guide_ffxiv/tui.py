@@ -20,7 +20,6 @@ import shlex
 import shutil
 import sys
 import time
-import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,8 +29,10 @@ from rich.text import Text
 
 try:
     from . import paths
+    from .commands import COMMANDS, normalize
 except ImportError:  # run as a plain script
     import paths
+    from commands import COMMANDS, normalize
 
 HERE = Path(__file__).resolve().parent
 CLAUDE_DIR = paths.data_dir() / "assistant"
@@ -43,17 +44,6 @@ def guide_command() -> list[str]:
         sibling = Path(sys.executable).with_name("ffxiv-guide.exe" if paths.is_windows() else "ffxiv-guide")
         return [str(sibling)]
     return [sys.executable, str(HERE / "cli.py")]
-
-# Guide commands typed as-is ("quete 65757", "vente --min 5000").
-COMMANDS = {
-    "journal", "zone", "vol", "quete", "suite", "objet", "objectif", "butin", "vente", "transfo",
-    "chasse", "perso", "carte", "quotidien", "hebdo", "reset", "farm", "endgame", "gils",
-    "priorites", "economie", "monnaies", "contenus", "activite",
-    "collection", "hauts-faits", "exploration", "peche", "mage-bleu", "triple-triade", "allies", "compagnie",
-    "chocobo", "compagnons", "mirage", "reliques", "inventaire", "eureka", "bozja", "croissant", "ile",
-    "cosmique", "evenements", "logement", "prix", "liquidite", "arbitrage", "investissement", "vendeur",
-    "ventes", "historique", "progression", "suivi", "alertes",
-}
 
 # Plain sentences, most specific first. Each rule: regex on the normalised sentence (lower case,
 # no accents), the guide commands to run (several = shown together), and a title.
@@ -119,12 +109,6 @@ INTENTS: list[tuple[str, list[list[str]], str]] = [
     (r"\bzone\b|\bici\b", [["zone"]], "Zone actuelle"),
 ]
 
-SHORTCUTS = [
-    ("Priorités", "priorites"), ("Quotidien", "quotidien"), ("Hebdo", "hebdo"), ("Chasse", "chasse"),
-    ("Vente", "vente"), ("Gils", "gils"), ("Monnaies", "monnaies"), ("Reset", "reset"),
-    ("Journal", "journal"), ("Effacer carte", "carte efface"),
-]
-
 CLAUDE_PROMPT = (
     "Tu es l'assistant intégré à « ff14 », un terminal qui accompagne Final Fantasy XIV. "
     "Réponds en français, court et clair, en Markdown simple (titres courts, listes). "
@@ -137,6 +121,7 @@ AGENT_PROMPT = (
     "`{guide} --json COMMANDE [ARGUMENTS]` (rien d'autre). Commandes : {commands}. "
     "Lis d'abord ce dont tu as besoin (souvent `perso`), combine plusieurs commandes si la question le demande, "
     "et ne demande jamais au joueur une information que le guide peut lire. "
+    "Consulte uniquement les données. N’utilise ni les marqueurs, ni les actions du cache ou du suivi,. "
     "N'invente rien : si une donnée est « non lu » ou absente, dis-le et explique comment la rendre lisible. "
     "Garde la provenance (détecté, calculé, estimé). Ne confonds pas existant, débloqué, accessible et terminé. "
     "Réponds en français, court, en Markdown simple, avec les noms exacts du jeu et les commandes utiles entre backticks. "
@@ -158,17 +143,37 @@ STATUS_STYLES = {
 # --------------------------------------------------------------------------- logic
 
 
-def normalize(text: str) -> str:
-    """Lower case without accents, for keyword matching."""
-    decomposed = unicodedata.normalize("NFKD", text.lower())
-    return "".join(char for char in decomposed if not unicodedata.combining(char))
-
-
 def split_words(text: str) -> list[str]:
+    """Accept shell quotes and unquoted French apostrophes within words."""
+    prepared = []
+    quote = ""
+    escaped = False
+    for index, char in enumerate(text):
+        if escaped:
+            escaped = False
+        elif char == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            if char == quote:
+                quote = ""
+        elif char in ('"', "'"):
+            if char == "'" and index and text[index - 1].isalnum() and text[index + 1:index + 2].isalnum():
+                prepared.append("\\")
+            else:
+                quote = char
+        prepared.append(char)
     try:
-        return shlex.split(text)
+        return shlex.split("".join(prepared))
     except ValueError:
         return text.split()
+
+
+def command_text(argv) -> str:
+    def quote(arg):
+        if arg and not any(char.isspace() or char in "\\'\"" for char in arg):
+            return arg
+        return '"' + arg.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return " ".join(quote(arg) for arg in argv)
 
 
 @dataclass
@@ -183,9 +188,9 @@ class Plan:
 
 def plan_for(text: str, claude_ready: bool = False) -> Plan:
     words = split_words(text)
-    if words and normalize(words[0]) in COMMANDS | {"farm"}:
+    if words and normalize(words[0]) in COMMANDS:
         words[0] = normalize(words[0])
-        if words[:2] == ["farm", "gils"]:
+        if words[0] == "farm" and len(words) > 1 and normalize(words[1]) == "gils":
             words = ["farmgils"] + words[2:]
         return Plan(" ".join(words), [words])
     key = normalize(text)
@@ -207,25 +212,42 @@ class Reply:
     lines: list[str]
     seconds: float
     command: str = ""
+    data: object = None
+    argv: tuple[str, ...] = ()
 
 
-async def ask_guide(args: list[str]) -> Reply:
+async def ask_guide(args: list[str], *, private_profile: bool = False) -> Reply:
     """Runs ffxiv-guide --json and returns its lines (or a readable error)."""
     start = time.monotonic()
-    process = await asyncio.create_subprocess_exec(
-        *guide_command(), "--json", *args,
-        stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-        env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
-    out, err = await process.communicate()
+    if private_profile:
+        # Claude only has the public ffxiv-guide command. The private cockpit status is read by ff14.
+        entry = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, str(HERE / "tui.py")]
+        command = [*entry, "--profil-local"]
+    else:
+        command = [*guide_command(), "--json", *args]
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"})
+        try:
+            out, err = await process.communicate()
+        except asyncio.CancelledError:
+            if process.returncode is None:
+                process.kill()
+            await process.communicate()
+            raise
+    except OSError as error:
+        return Reply(False, [f"Impossible de lancer le guide : {error}"], 0, " ".join(args), argv=tuple(args))
     seconds = time.monotonic() - start
     try:
         data = json.loads(out.decode("utf-8"))
-        return Reply(bool(data["ok"]), [str(line) for line in data["lines"]], seconds, " ".join(args))
+        return Reply(bool(data["ok"]), [str(line) for line in data["lines"]], seconds, " ".join(args), data.get("data"), tuple(args))
     except (ValueError, KeyError, TypeError):
         message = err.decode("utf-8", "replace").strip().splitlines()
         text = message[-1] if message else "Pas de réponse du guide."
         text = re.sub(r"^ffxiv-guide[^:]*: error: ", "", text)
-        return Reply(False, [text], seconds, " ".join(args))
+        return Reply(False, [text], seconds, " ".join(args), argv=tuple(args))
 
 
 def claude_ready() -> bool:
@@ -250,17 +272,22 @@ async def ask_claude(question: str, with_guide: bool = True) -> Reply:
     guide = guide_for_claude() if with_guide and plugin_online() else None
     if guide:
         prompt = AGENT_PROMPT.replace("{guide}", guide).replace("{commands}", ", ".join(sorted(COMMANDS)))
-        tools = ["--tools", "Bash", "--allowedTools", f"Bash({guide}:*)"]
+        tools = ["--tools", "Bash", "--allowedTools", f"Bash({guide} --json:*)"]
     else:
         prompt, tools = CLAUDE_PROMPT, ["--tools", ""]
     process = await asyncio.create_subprocess_exec(
         claude, "-p", "--model", model, *tools, "--no-session-persistence", "--strict-mcp-config",
         "--system-prompt", prompt, question,
-        cwd=CLAUDE_DIR, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        cwd=CLAUDE_DIR, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        env={**os.environ, "FFXIV_GUIDE_ASSISTANT_READ_ONLY": "1"})
     try:
         out, err = await asyncio.wait_for(process.communicate(), timeout=300)
-    except asyncio.TimeoutError:
-        process.kill()
+    except (asyncio.TimeoutError, asyncio.CancelledError) as error:
+        if process.returncode is None:
+            process.kill()
+        await process.communicate()
+        if isinstance(error, asyncio.CancelledError):
+            raise
         return Reply(False, ["Claude n’a pas répondu en 5 minutes."], time.monotonic() - start)
     text = out.decode("utf-8", "replace").strip() or err.decode("utf-8", "replace").strip()
     return Reply(process.returncode == 0 and bool(text), [text or "Réponse vide."], time.monotonic() - start,
@@ -296,7 +323,8 @@ def render(lines: list[str]) -> Text:
 async def answer(text: str, use_claude: bool = True) -> tuple[Plan, list[Reply], bool]:
     """Runs the plan for one input. Returns the plan, the replies and whether Claude answered."""
     plan = plan_for(text, use_claude and claude_ready())
-    if not plugin_online() and plan.attempts and plan.question is None:
+    if (plan.attempts and plan.question is None
+            and all(COMMANDS[args[0]].kind != "local" for args in plan.attempts) and not plugin_online()):
         return plan, [Reply(False, ["Le plugin Guide FFXIV n’est pas chargé.",
                                     "Lance le jeu, connecte ton perso et active le plugin dans /xlplugins."], 0)], False
     if plan.combine:
@@ -327,7 +355,7 @@ def card_title(plan: Plan, reply: Reply) -> str:
 
 def one_shot(argv: list[str]) -> int:
     console = Console()
-    text = argv[0] if len(argv) == 1 else " ".join(shlex.quote(arg) if " " in arg else arg for arg in argv)
+    text = argv[0] if len(argv) == 1 else command_text(argv)
     with console.status("[#cba6f7]Je demande au guide…", spinner="dots"):
         plan, replies, by_claude = asyncio.run(answer(text))
     for reply in replies:
@@ -338,7 +366,7 @@ def one_shot(argv: list[str]) -> int:
             body = render(reply.lines)
         colour = "#cba6f7" if by_claude else ("#89b4fa" if reply.ok else "#f38ba8")
         title = "Claude" + (f" · {reply.command}" if reply.command else "") if by_claude else card_title(plan, reply)
-        console.print(Panel(body, title=f"[bold]{title}", subtitle=f"{reply.seconds:.1f} s",
+        console.print(Panel(body, title=Text(title, style="bold"), subtitle=f"{reply.seconds:.1f} s",
                             border_style=colour, padding=(0, 1)))
     return 0 if all(reply.ok for reply in replies) else 1
 
@@ -347,218 +375,33 @@ def one_shot(argv: list[str]) -> int:
 
 
 def run_app() -> None:
-    from textual import on, work
-    from textual.app import App, ComposeResult
-    from textual.binding import Binding
-    from textual.containers import Horizontal, Vertical, VerticalScroll
-    from textual.suggester import SuggestFromList
-    from textual.widgets import Button, Footer, Input, LoadingIndicator, Markdown, Static
-
-    suggestions = sorted(COMMANDS | {"carte efface", "carte chasse", "zone toutes --bleues", "vente --min 5000",
-                                     "priorites --objectif gils", "monnaies toutes", "/aide", "/clear", "/ia off", "/ia on"})
-
-    welcome = (
-        "## Bienvenue dans **ff14**\n"
-        "Tape une commande du guide ou une phrase, puis **Entrée**.\n\n"
-        "- `chasse` : ouvre la carte du jeu sur tes cibles de chasse\n"
-        "- `priorites`, `quotidien`, `hebdo`, `vente`, `gils`\n"
-        "- `quete Hawthorne`, `objet Minerai de cuivre`\n"
-        "- une question libre (« c'est quoi le meilleur job tank ? ») : Claude répond\n\n"
-        "`↑` `↓` historique · `Ctrl+L` effacer · `Ctrl+B` raccourcis · `Ctrl+Q` quitter"
-    )
-
-    class Prompt(Input):
-        """Input with shell-like history on the up and down arrows."""
-
-        BINDINGS = [Binding("up", "older", show=False), Binding("down", "newer", show=False)]
-
-        def __init__(self, **kwargs):
-            super().__init__(**kwargs)
-            self.history: list[str] = []
-            self.position = 0
-
-        def remember(self, text: str) -> None:
-            if text and (not self.history or self.history[-1] != text):
-                self.history.append(text)
-            self.position = len(self.history)
-
-        def action_older(self) -> None:
-            if self.history and self.position > 0:
-                self.position -= 1
-                self.value = self.history[self.position]
-                self.cursor_position = len(self.value)
-
-        def action_newer(self) -> None:
-            if self.position < len(self.history) - 1:
-                self.position += 1
-                self.value = self.history[self.position]
-            else:
-                self.position = len(self.history)
-                self.value = ""
-            self.cursor_position = len(self.value)
-
-    class GuideApp(App):
-        TITLE = "ff14"
-        CSS = """
-        Screen { background: #11111b; }
-        #top { height: 1; padding: 0 2; background: #181825; color: #cdd6f4; }
-        #brand { width: 1fr; text-style: bold; color: #f5c2e7; }
-        #status { width: auto; color: #a6adc8; }
-        #body { height: 1fr; }
-        #side { width: 22; padding: 1 1; background: #181825; border-right: tall #313244; }
-        #side.hidden { display: none; }
-        #side Static { color: #6c7086; margin-bottom: 1; }
-        #side Button { width: 100%; min-width: 0; height: 1; border: none; margin-bottom: 1;
-                       background: #1e1e2e; color: #cdd6f4; }
-        #side Button:hover { background: #313244; color: #f5c2e7; }
-        #chat { padding: 1 2; }
-        .you { color: #89b4fa; margin: 1 0 0 0; text-style: bold; }
-        .card { border: round #45475a; padding: 0 1; margin: 0 0 0 2; background: #1e1e2e;
-                border-title-color: #f5c2e7; border-subtitle-color: #6c7086; height: auto; }
-        .card.ok { border: round #89b4fa; }
-        .card.error { border: round #f38ba8; border-title-color: #f38ba8; }
-        .card.claude { border: round #cba6f7; border-title-color: #cba6f7; }
-        .card Markdown { margin: 0; padding: 0; background: #1e1e2e; }
-        .wait { height: 1; margin: 0 0 0 2; color: #cba6f7; }
-        #prompt { margin: 0 1; border: round #45475a; background: #181825; }
-        #prompt:focus { border: round #cba6f7; }
-        """
-        BINDINGS = [
-            Binding("ctrl+l", "clear", "Effacer"),
-            Binding("ctrl+b", "toggle_side", "Raccourcis"),
-            Binding("f1", "help", "Aide"),
-            Binding("ctrl+q", "quit", "Quitter"),
-        ]
-
-        def __init__(self):
-            super().__init__()
-            self.use_claude = True
-
-        def compose(self) -> ComposeResult:
-            with Horizontal(id="top"):
-                yield Static("✦ ff14 · Guide FFXIV", id="brand")
-                yield Static("", id="status")
-            with Horizontal(id="body"):
-                with Vertical(id="side"):
-                    yield Static("RACCOURCIS")
-                    for label, command in SHORTCUTS:
-                        yield Button(label, name=command)
-                yield VerticalScroll(id="chat")
-            yield Prompt(placeholder="Demande quelque chose…  (chasse, vente, ou une question)", id="prompt",
-                         suggester=SuggestFromList(suggestions, case_sensitive=False))
-            yield Footer()
-
-        def on_mount(self) -> None:
-            self.show_markdown(welcome, "Aide", "claude")
-            self.query_one("#prompt").focus()
-            self.refresh_status()
-            self.set_interval(45, self.refresh_status)
-
-        # ---- status bar
-
-        @work(exclusive=True, group="status")
-        async def refresh_status(self) -> None:
-            status = self.query_one("#status", Static)
-            if not plugin_online():
-                status.update("[#f38ba8]●[/] plugin hors ligne")
-                return
-            reply = await ask_guide(["perso"])
-            if reply.ok and reply.lines:
-                who = reply.lines[0].removeprefix("Job actuel : ").rstrip(".")
-                status.update(f"[#a6e3a1]●[/] {who}" + ("" if self.use_claude else "  ·  IA coupée"))
-            else:
-                status.update("[#f9e2af]●[/] perso non connecté")
-
-        # ---- chat helpers
-
-        def chat(self) -> VerticalScroll:
-            return self.query_one("#chat", VerticalScroll)
-
-        def show_card(self, body, title: str, kind: str, subtitle: str = "") -> None:
-            card = Static(body, classes=f"card {kind}")
-            card.border_title = title
-            card.border_subtitle = subtitle
-            self.chat().mount(card)
-            self.chat().scroll_end(animate=False)
-
-        def show_markdown(self, text: str, title: str, kind: str, subtitle: str = "") -> None:
-            box = Vertical(Markdown(text), classes=f"card {kind}")
-            box.border_title = title
-            box.border_subtitle = subtitle
-            self.chat().mount(box)
-            self.chat().scroll_end(animate=False)
-
-        # ---- input
-
-        @on(Input.Submitted, "#prompt")
-        def submitted(self, event: Input.Submitted) -> None:
-            text = event.value.strip()
-            prompt = self.query_one("#prompt", Prompt)
-            prompt.value = ""
-            if not text:
-                return
-            prompt.remember(text)
-            self.handle(text)
-
-        @on(Button.Pressed)
-        def shortcut(self, event: Button.Pressed) -> None:
-            self.handle(event.button.name or "")
-            self.query_one("#prompt").focus()
-
-        def handle(self, text: str) -> None:
-            lowered = normalize(text)
-            if lowered in {"/aide", "/help", "aide", "help", "?"}:
-                return self.action_help()
-            if lowered in {"/clear", "clear", "/effacer"}:
-                return self.action_clear()
-            if lowered in {"/quit", "/exit", "exit", "quit"}:
-                return self.exit()
-            if lowered in {"/ia off", "/ia on"}:
-                self.use_claude = lowered.endswith("on")
-                self.show_card(Text("Questions libres envoyées à Claude : " + ("oui" if self.use_claude else "non")),
-                               "Réglage", "ok")
-                self.refresh_status()
-                return
-            self.chat().mount(Static(f"› {text}", classes="you"))
-            self.run_request(text)
-
-        @work(group="requests")
-        async def run_request(self, text: str) -> None:
-            waiting = Horizontal(LoadingIndicator(), classes="wait")
-            self.chat().mount(waiting)
-            self.chat().scroll_end(animate=False)
-            plan, replies, by_claude = await answer(text, self.use_claude)
-            await waiting.remove()
-            for reply in replies:
-                subtitle = f"{reply.seconds:.1f} s"
-                if by_claude:
-                    title = "Claude" + (f" · {reply.command}" if reply.command else "")
-                    self.show_markdown(reply.lines[0], title, "claude" if reply.ok else "error", subtitle)
-                else:
-                    self.show_card(render(reply.lines), card_title(plan, reply), "ok" if reply.ok else "error", subtitle)
-
-        # ---- actions
-
-        def action_clear(self) -> None:
-            self.chat().remove_children()
-
-        def action_toggle_side(self) -> None:
-            self.query_one("#side").toggle_class("hidden")
-
-        def action_help(self) -> None:
-            self.show_markdown(welcome, "Aide", "claude")
-
-    GuideApp().run()
+    if __package__:
+        from .cockpit import Cockpit
+    else:
+        from cockpit import Cockpit
+    Cockpit().run()
 
 
 def main() -> None:
     paths.setup_console()
+    if sys.argv[1:] == ["--profil-local"]:
+        if __package__:
+            from . import cli
+        else:
+            import cli
+        sys.exit(cli.exchange({"version": 1, "mode": "perso", "query": "", "fuseau": cli.local_zone(),
+                               "options": {"identite": "true"}}, True, "perso"))
     if "--veille" in sys.argv[1:]:
         try:
             from . import veille
         except ImportError:
             import veille
         sys.exit(veille.run(sys.argv[1:]))
+    if sys.argv[1:] in (["--help"], ["-h"]):
+        print("ff14 [COMMANDE ou QUESTION] · sans argument, ouvre le cockpit.\n"
+              "ff14 --veille · suit les alertes. Dans le cockpit, Ctrl+P ouvre la palette.\n"
+              "ffxiv-guide --help · documentation de la ligne de commande et du JSON.")
+        return
     if len(sys.argv) > 1:
         sys.exit(one_shot(sys.argv[1:]))
     run_app()

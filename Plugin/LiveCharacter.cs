@@ -70,7 +70,8 @@ internal sealed class LiveCharacter : ICharacter
     internal unsafe LiveCharacter(IFramework framework, IClientState client, IPlayerState player,
         IGameInventory inventory, IUnlockState unlocks, CancellationToken stop, uint[] questIds,
         IAetheryteList? aetherytes, FlightIndex? flight, Dictionary<uint, uint>? huntOrderStarts, ClassJob[] jobs,
-        ActivityInputs? activities = null, Func<string, object?>? readModule = null, string gameVersion = "")
+        ActivityInputs? activities = null, Func<string, object?>? readModule = null, string gameVersion = "",
+        bool includeIdentity = false)
     {
         this.framework = framework;
         this.client = client;
@@ -83,6 +84,7 @@ internal sealed class LiveCharacter : ICharacter
             return;
 
         IsReady = true;
+        CharacterName = includeIdentity ? player.CharacterName.ToString() : "";
         TerritoryId = client.TerritoryType;
         CurrentJobId = player.ClassJob.RowId;
         CurrentJobLevel = player.Level;
@@ -132,6 +134,7 @@ internal sealed class LiveCharacter : ICharacter
     public string ClientLanguage { get; } = "";
     public string GameVersion { get; } = "";
     public string CharacterKey { get; } = "";
+    public string CharacterName { get; } = "";
 
     public ActivitySnapshot? Activities { get; }
 

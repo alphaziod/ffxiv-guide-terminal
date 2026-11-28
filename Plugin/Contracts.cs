@@ -94,6 +94,9 @@ internal interface ICharacter
     /// <summary>Anonymous key of the character (hash of the content id) for local files, or "" when unknown.</summary>
     string CharacterKey => "";
 
+    /// <summary>Displayed character name, read only for an explicit identity request.</summary>
+    string CharacterName => "";
+
     /// <summary>World the character is on right now (differs from the home world while travelling), 0 when unknown.</summary>
     uint CurrentWorldId => 0;
 

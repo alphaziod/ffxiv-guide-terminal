@@ -390,6 +390,17 @@ Console.WriteLine("Version 0.7 : départ, extensions, carte, chasse et marché v
 
 character.IsReady = false;
 Check(!guide.Run(new(1, "journal", "")).Ok, "la progression exige un personnage connecté");
+character.IsReady = true;
+var legacyProfile = guide.Run(new(1, "perso", ""));
+var identityProfile = guide.Run(new(1, "perso", "", Options: new Dictionary<string, string> { ["identite"] = "true" }));
+Check(legacyProfile.Data is null, "perso sans option conserve une réponse JSON sans data");
+Check(identityProfile.Lines.SequenceEqual(legacyProfile.Lines), "perso --identite conserve exactement les lignes historiques");
+var identityJson = System.Text.Json.JsonSerializer.Serialize(identityProfile.Data, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+using var identityDocument = System.Text.Json.JsonDocument.Parse(identityJson);
+var identityFields = identityDocument.RootElement.EnumerateObject().Select(property => property.Name).Order().ToArray();
+Check(identityFields.SequenceEqual(new[] { "job", "niveau", "personnage", "quetesEnCours", "quetesTerminees", "zone" }.Order()) &&
+      identityJson.Contains("\"personnage\":\"Saya Test\"") && identityJson.Contains("\"niveau\":38"),
+    "perso --identite fournit seulement les champs utiles au cockpit : " + identityJson);
 
 // --- 0.8: activity tracker ---
 {
@@ -594,6 +605,7 @@ sealed class FixedMarket(Dictionary<(uint, bool), MarketPrice> prices, (double, 
 
 sealed class TestCharacter : ICharacter
 {
+    public string CharacterName { get; init; } = "Saya Test";
     public uint FirstClass { get; init; }
     public Dictionary<uint, int>? Levels { get; init; }
     public IReadOnlyDictionary<uint, int> JobLevels => Levels ?? new Dictionary<uint, int>();

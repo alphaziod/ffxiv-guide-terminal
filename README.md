@@ -4,8 +4,8 @@ Assistant **en lecture seule** pour **Final Fantasy XIV**, utilisable depuis un 
 Un plugin [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) lit l'état de ton personnage dans le jeu ; deux
 commandes y répondent dans le terminal :
 
-* `ff14` — une petite application de terminal : tu tapes une commande ou une phrase (« où est ma chasse ? »,
-  « une monture facile à obtenir »), la réponse s'affiche en couleur ;
+* `ff14` — cockpit de jeu dans le terminal, avec un tableau de bord, des menus et une barre qui accepte
+  les commandes et les questions en français ;
 * `ffxiv-guide` — la même chose, en ligne de commande, avec `--json` pour les scripts et les assistants IA.
 
 Le guide ne joue pas à ta place : il ne fait que lire et expliquer (seule la commande `carte` pose des marqueurs
@@ -66,6 +66,17 @@ ff14 priorites             # une réponse directe
 ffxiv-guide --json hebdo   # sortie structurée
 ff14 --veille              # notifications (servants, plafonds, remises à zéro, objectifs)
 ```
+
+Dans le cockpit, **Ctrl+P** ouvre la palette, **Ctrl+B** les menus et **F6** la barre de commande.
+Dans cette barre, **→** complète une suggestion et **↑** rappelle une saisie. Dans les tableaux,
+clique sur un en-tête pour trier ou utilise **Ctrl+S** sur la colonne active. **Ctrl+F** filtre, **F2** ouvre
+le détail, **Ctrl+D** garde la commande dans les favoris et **F4** ouvre l’historique de la session.
+**Alt+←** revient à la vue précédente. Un objet souligné ouvre sa fiche et une coordonnée soulignée
+propose d’ouvrir la carte du jeu. La vue **Texte** garde les lignes originales du guide.
+
+Les favoris sont stockés dans `favoris-tui.json`, dans le dossier de réglages. Le cockpit garde les derniers
+résultats en mémoire et indique leur âge quand il les réutilise hors ligne. Le cockpit lit localement le nom
+du personnage si le plugin le fournit. La sortie de `ffxiv-guide perso` garde son format historique.
 
 Le terminal trouve tout seul le dossier du plugin (XIVLauncher Windows, XIVLauncher.Core, Flatpak, Steam/Proton,
 XIV on Mac). Pour un autre emplacement : variable `FFXIV_GUIDE_DIR`, ou `"bridge"` dans le fichier de réglages

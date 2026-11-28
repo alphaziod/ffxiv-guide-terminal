@@ -1,0 +1,270 @@
+"""Guide commands and discoverable cockpit views. Requests keep their existing wire format."""
+
+from __future__ import annotations
+
+import unicodedata
+from dataclasses import dataclass
+
+
+GROUPS = (
+    "Activités", "Quêtes", "Combat", "Économie", "Collections", "Personnage",
+    "Contenus spéciaux", "Suivi", "Paramètres",
+)
+UI_COMMANDS = (
+    ("/accueil", "Tableau de bord"), ("/aide", "Aide et commandes"),
+    ("/historique", "Historique du terminal"), ("/favoris", "Favoris de commandes"),
+    ("/clear", "Effacer l’historique"), ("/ia on", "Activer Claude"),
+    ("/ia off", "Désactiver Claude"), ("/quit", "Quitter ff14"),
+)
+OBJECTIVES = ("gils", "equipement", "pgs", "experience", "montures", "completion", "deblocages")
+MAP_TARGETS = ("quete", "objet", "vents", "chasse", "efface")
+
+
+def normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(char for char in text if not unicodedata.combining(char))
+
+
+@dataclass(frozen=True)
+class Option:
+    key: str
+    label: str
+    value: str = ""
+    alias: str = ""
+    dest: str = ""
+    constant: str = ""
+    group: str = ""
+    default: int | None = None
+    choices: tuple[str, ...] = ()
+
+    @property
+    def flag(self) -> str:
+        return "--" + self.key
+
+
+@dataclass(frozen=True)
+class Command:
+    name: str
+    category: str
+    group: str
+    label: str
+    help: str
+    kind: str = "core"
+    query: str = ""
+    required: bool = False
+    options: tuple[Option, ...] = ()
+    fixed_choice: tuple[str, ...] = ()
+
+    @property
+    def usage(self) -> str:
+        parts = [self.name]
+        if self.fixed_choice:
+            parts.append("{" + "|".join(self.fixed_choice) + "}")
+        if self.query:
+            parts.append(self.query if self.required else f"[{self.query}]")
+        parts.extend(f"[{opt.flag}{' ' + opt.value if opt.value else ''}]" for opt in self.options)
+        return " ".join(parts)
+
+
+def core(name, category, group, label, help_text, query="", *, required=False, options=(), fixed_choice=()):
+    return Command(name, category, group, label, help_text, "core", query, required, options, fixed_choice)
+
+
+def module(name, category, group, label, help_text, query="TEXTE", *, required=False, options=()):
+    return Command(name, category, group, label, help_text, "module", query, required, options)
+
+
+MISSING = Option("manquants", "Seulement les éléments manquants")
+HQ = Option("hq", "Haute qualité")
+ON_MAP = Option("carte", "Ouvrir la carte du jeu")
+COMMANDS = {command.name: command for command in (
+    core("priorites", "Activités", "Échéances", "Priorités", "Activités à privilégier maintenant",
+         options=(Option("objectif", "Objectif", "CHOIX", choices=OBJECTIVES),)),
+    core("quotidien", "Activités", "Échéances", "Quotidiennes", "État des activités quotidiennes"),
+    core("hebdo", "Activités", "Échéances", "Hebdomadaires", "Khloé, livraisons, mémoquartz et autres activités"),
+    core("reset", "Activités", "Échéances", "Remises à zéro", "Prochaines remises à zéro à l’heure locale"),
+    core("farm", "Activités", "Répétables", "Farm illimité", "Contenus sans remise à zéro"),
+    core("activite", "Activités", "Répétables", "Fiche activité", "Consulter ou noter une activité", "NOM", required=True,
+         options=(Option("fait", "Noter faite", dest="note", constant="fait", group="note"),
+                  Option("annule", "Retirer les notes", dest="note", constant="annule", group="note"),
+                  Option("plus-un", "Ajouter une tentative", dest="note", constant="+1", group="note"))),
+    core("journal", "Quêtes", "Journal et recherche", "Journal", "Quêtes actuellement acceptées"),
+    core("quete", "Quêtes", "Journal et recherche", "Fiche quête", "État, lieu et prérequis d’une quête", "NOM OU ID", required=True),
+    core("suite", "Quêtes", "Journal et recherche", "Séries de quêtes", "Progression d’une suite ou catégorie", "NOM", required=True),
+    core("zone", "Quêtes", "Zones et vol", "Quêtes par zone", "Quêtes restantes et progression par zone ou éthérite", "ZONE",
+         options=(Option("bleues", "Déblocages", dest="couleur", constant="bleue", group="couleur"),
+                  Option("rouges", "Prérequis manquants", dest="couleur", constant="rouge", group="couleur"),
+                  Option("etherite", "Filtrer par éthérite", "NOM", alias="--éthérite"))),
+    core("vol", "Quêtes", "Zones et vol", "Vents éthérés", "Vol débloqué, vents et quêtes manquantes", "ZONE"),
+    core("carte", "Quêtes", "Marqueurs", "Carte du jeu", "Pose ou retire les marqueurs de Guide FFXIV", "NOM", fixed_choice=MAP_TARGETS),
+    core("chasse", "Combat", "Chasse et butin", "Cibles de chasse", "Ouvre la carte du jeu sur les cibles restantes"),
+    core("butin", "Combat", "Chasse et butin", "Butin de mission", "Objets par boss et disponibilité en désynchronisé", "BOSS OU MISSION",
+         required=True, options=(Option("mission", "Mission précise", "NOM"),)),
+    core("endgame", "Combat", "Missions et armes", "Fin de jeu", "Contenus de fin de jeu débloqués et terminés"),
+    core("contenus", "Combat", "Missions et armes", "Contenus à débloquer", "Missions avec les conditions et lieux connus", "TYPE"),
+    module("reliques", "Combat", "Missions et armes", "Reliques", "Progression des armes et étapes restantes", "JOB OU SÉRIE"),
+    core("gils", "Économie", "Soldes et conversions", "Gils", "Solde et pistes garanties, marché ou hasard"),
+    core("monnaies", "Économie", "Soldes et conversions", "Monnaies", "Monnaies et plafonds", "toutes"),
+    core("economie", "Économie", "Soldes et conversions", "Conversions", "Conversions, gains nets et objectif financier",
+         options=(Option("objectif", "Montant visé", "GILS"),)),
+    module("farmgils", "Économie", "Soldes et conversions", "Farm de gils", "Méthodes de gils filtrées. Alias : farm gils",
+           options=(Option("sans-craft", "Sans artisanat"), Option("solo", "Solo"), Option("sans-luck", "Sans hasard"),
+                    Option("desync", "Désynchronisé"))),
+    core("vente", "Économie", "Vendre", "À vendre", "Objets de l’inventaire rentables sur Universalis",
+         options=(Option("min", "Gain minimal sur le PNJ", "GILS", dest="minimum", default=2000),)),
+    module("ventes", "Économie", "Vendre", "Annonces des servants", "Objets en vente et concurrence", "SERVANT"),
+    core("transfo", "Économie", "Vendre", "Transformations", "Produits rentables et difficulté de fabrication", "OBJET"),
+    module("prix", "Économie", "Marché", "Prix par monde", "Relevés Universalis par monde", "OBJET", required=True, options=(HQ,)),
+    module("liquidite", "Économie", "Marché", "Liquidité", "Fréquence et stabilité des ventes", "OBJET", required=True, options=(HQ,)),
+    module("vendeur", "Économie", "Marché", "Vendeurs PNJ", "Prix et points de vente chez les PNJ", "OBJET", required=True),
+    module("arbitrage", "Économie", "Marché", "Arbitrage", "Objets à acheter ailleurs pour revendre sur son monde",
+           options=(Option("budget", "Budget", "GILS"), Option("marge", "Marge minimale", "GILS"))),
+    module("investissement", "Économie", "Marché", "Investissement", "Objets à revendre selon un budget", "BUDGET", required=True),
+    module("collection", "Collections", "Catalogues", "Collections", "Montures, mascottes, tenues, emotes et autres collections", "TYPE OU NOM",
+           options=(MISSING, Option("sans-chance", "Sans hasard"), Option("facile", "Faciles"))),
+    module("hauts-faits", "Collections", "Catalogues", "Hauts faits", "Progression, objectifs proches et récompenses", "FILTRE",
+           options=(Option("proches", "Proches de la fin"), Option("recompenses", "Avec récompenses"))),
+    module("mirage", "Collections", "Catalogues", "Mirages", "Prisme, bahut, planches et apparences", "NOM OU bahut", options=(MISSING,)),
+    module("triple-triade", "Collections", "Catalogues", "Triple Triade", "Cartes, adversaires et tournois", "NOM", options=(MISSING,)),
+    module("exploration", "Collections", "Carnets", "Panoramas", "Carnet d’exploration", "ZONE OU EXTENSION", options=(MISSING, ON_MAP)),
+    module("peche", "Collections", "Carnets", "Pêche", "Poissons, points et conditions de pêche", "POISSON OU ZONE", options=(MISSING, ON_MAP)),
+    module("mage-bleu", "Collections", "Carnets", "Mage bleu", "Sorts appris, manquants et sources", "SORT", options=(MISSING,)),
+    core("perso", "Personnage", "Profil et inventaire", "Profil et jobs", "Job, zone, niveaux et progression du personnage"),
+    core("objet", "Personnage", "Profil et inventaire", "Fiche objet", "Inventaire et sources d’obtention d’un objet", "NOM OU ID", required=True),
+    module("inventaire", "Personnage", "Profil et inventaire", "Inventaire et servants", "Objets dans les espaces lus, dont les servants ouverts", "OBJET"),
+    module("allies", "Personnage", "Réputation et compagnons", "Peuples alliés", "Rangs, réputation, quêtes et vendeurs", "PEUPLE"),
+    module("compagnie", "Personnage", "Réputation et compagnons", "Grande Compagnie", "Grade, promotion, sceaux et escadron"),
+    module("chocobo", "Personnage", "Réputation et compagnons", "Chocobo", "Niveau, compétences et bardes"),
+    module("compagnons", "Personnage", "Réputation et compagnons", "Compagnons de mission", "Compagnons et alliés de l’Écho", "MISSION"),
+    module("eureka", "Contenus spéciaux", "Explorations", "Eurêka", "Niveau élémentaire, zones, monnaies et reliques"),
+    module("bozja", "Contenus spéciaux", "Explorations", "Bozja", "Résistance, actions oubliées et monnaies"),
+    module("croissant", "Contenus spéciaux", "Explorations", "Croissant occulté", "Progression, jobs fantômes et monnaies"),
+    module("ile", "Contenus spéciaux", "Explorations", "Île de félicité", "Rang, ressources et déblocages"),
+    module("cosmique", "Contenus spéciaux", "Explorations", "Exploration cosmique", "Progression, missions et monnaies"),
+    module("evenements", "Contenus spéciaux", "Événements et logement", "Événements", "Événements saisonniers et collaborations"),
+    module("logement", "Contenus spéciaux", "Événements et logement", "Logement", "Loterie, prix et conditions", "QUARTIER"),
+    core("objectif", "Contenus spéciaux", "Événements et logement", "Recherche de déblocage", "Accéder à un contenu ou obtenir une récompense", "NOM", required=True),
+    module("historique", "Suivi", "Progression", "Relevés du personnage", "Relevés de progression enregistrés"),
+    module("progression", "Suivi", "Progression", "Bilan de progression", "Changements depuis un relevé", "PÉRIODE"),
+    module("suivi", "Suivi", "Objectifs et alertes", "Objectifs suivis", "Voir ou modifier les objectifs persistants", "ACTION"),
+    module("alertes", "Suivi", "Objectifs et alertes", "Alertes du moment", "Servants, plafonds et remises à zéro"),
+    module("cache", "Paramètres", "Maintenance", "Cache statique", "Construire, actualiser, reconstruire ou annuler le cache", "ACTION"),
+    Command("diagnostic", "Paramètres", "Maintenance", "Diagnostic", "Vérifie le plugin et la disponibilité des sources", "local"),
+    Command("version", "Paramètres", "Maintenance", "Versions", "Versions du terminal, du plugin et du jeu", "local"),
+)}
+
+
+@dataclass(frozen=True)
+class View:
+    argv: tuple[str, ...]
+    label: str
+    group: str = ""
+    form: bool = False
+
+    @property
+    def command(self) -> Command:
+        return COMMANDS[self.argv[0]]
+
+    @property
+    def key(self) -> str:
+        return " ".join(self.argv)
+
+    @property
+    def category(self) -> str:
+        return self.command.category
+
+    @property
+    def submenu(self) -> str:
+        return self.group or self.command.group
+
+    @property
+    def field(self) -> str:
+        if self.argv[0] == "carte":
+            return {"quete": "QUÊTE", "objet": "OBJET", "vents": "ZONE"}.get(self.argv[1], "")
+        if self.argv == ("suivi", "ajoute"):
+            return "TYPE ET CIBLE"
+        if self.argv == ("suivi", "retire"):
+            return "NUMÉRO"
+        return self.command.query if self.form else ""
+
+    @property
+    def required(self) -> bool:
+        return self.command.required or self.argv in (
+            ("carte", "quete"), ("carte", "objet"), ("suivi", "ajoute"), ("suivi", "retire"),
+        )
+
+    def build(self, value: str, options: tuple[str, ...] = ()) -> list[str]:
+        value = value.strip()
+        if self.required and not value:
+            raise ValueError("Renseigne " + self.field.lower() + ".")
+        return [*self.argv, *([value] if value else []), *options]
+
+
+def variants(name, rows, group="", *, form=False):
+    return tuple(View((name, *args.split()), label, group, form) for args, label in rows)
+
+
+VIEWS = (
+    *(View((cmd.name,), cmd.label, form=cmd.required) for cmd in COMMANDS.values() if cmd.name != "carte"),
+    *variants("zone", (("ici", "Zone actuelle"), ("toutes", "Bilan par zone et extension"),
+                       ("toutes --bleues", "Quêtes bleues globales"), ("ici --rouges", "Quêtes bloquées ici"))),
+    *variants("vol", (("ici", "Vents de la zone actuelle"),)),
+    *variants("carte", (("quete", "Marquer une quête"), ("objet", "Marquer un objet"), ("vents", "Marquer les vents")), form=True),
+    *variants("carte", (("chasse", "Marquer les cibles de chasse"), ("efface", "Effacer les marqueurs"))),
+    *variants("contenus", (("donjons", "Donjons"), ("defis", "Défis"), ("raids", "Raids"))),
+    *variants("contenus", (("donjons sans fond", "Donjons sans fond"),), "Missions et armes"),
+    *variants("monnaies", (("toutes", "Toutes les monnaies"),)),
+    *variants("collection", (("montures", "Montures"), ("mini-familiers", "Mini-familiers"),
+                             ("coiffures", "Coiffures"), ("emotes", "Emotes"), ("orchestrions", "Orchestrions"),
+                             ("accessoires", "Accessoires"), ("cartes", "Cartes de Triple Triade"),
+                             ("lunettes", "Lunettes"), ("bardes", "Bardes de chocobo"),
+                             ("souvenirs", "Souvenirs")), "Récompenses"),
+    *variants("progression", (("aujourd'hui", "Progression du jour"), ("semaine", "Progression de la semaine"), ("mois", "Progression du mois"))),
+    *variants("suivi", (("ajoute", "Ajouter un objectif"), ("retire", "Retirer un objectif")), form=True),
+    *variants("cache", (("statut", "État du cache"), ("construire", "Construire le cache"), ("actualiser", "Actualiser le cache"),
+                        ("reconstruire", "Reconstruire le cache"), ("annuler", "Annuler la construction"))),
+)
+VIEW_BY_KEY = {view.key: view for view in VIEWS}
+
+
+def view_for(argv) -> View | None:
+    exact = VIEW_BY_KEY.get(" ".join(argv))
+    if exact or not argv:
+        return exact
+    return next((VIEW_BY_KEY[" ".join(argv[:end])] for end in range(len(argv) - 1, 0, -1)
+                 if " ".join(argv[:end]) in VIEW_BY_KEY), None)
+
+
+def match_commands(query: str) -> list[View]:
+    terms = normalize(query).split()
+    return [view for view in VIEWS if all(term in normalize(
+        f"{view.key} {view.label} {view.category} {view.submenu} {view.command.help}"
+    ) for term in terms)]
+
+
+def sensitive(argv: tuple[str, ...] | list[str]) -> str:
+    mode, *args = argv
+    words = " ".join(args).split()
+    first = normalize(words[0]) if words else ""
+    if mode in {"peche", "exploration"} and any(word.removeprefix("--") == "carte" for word in words):
+        label = "les points de pêche correspondants" if mode == "peche" else "les panoramas manquants correspondants"
+        return f"Ouvre la carte sur {label} et remplace les marqueurs de Guide FFXIV."
+    if mode in {"carte", "chasse"}:
+        return ("Retire les marqueurs de Guide FFXIV." if mode == "carte" and first == "efface"
+                else "Ouvre la carte du jeu et remplace les marqueurs de Guide FFXIV.")
+    if mode == "cache" and first in {"construire", "actualiser", "reconstruire", "annuler", "stop", "arreter"}:
+        return "Modifie le cache statique local ou sa construction."
+    if mode == "suivi" and first not in {"", "liste", "list"}:
+        return "Modifie les objectifs locaux du personnage."
+    if mode == "activite" and (any(word in {"--fait", "--annule", "--plus-un"} for word in words)
+                              or len(words) > 1 and words[-1] in {"fait", "annule", "+1"}):
+        return "Modifie les notes locales de l’activité."
+    return ""
+
+
+def completions() -> list[str]:
+    values = {view.key for view in VIEWS} | {command for command, _ in UI_COMMANDS} | {"farm gils"}
+    values.update(f"{cmd.name} {option.flag}" for cmd in COMMANDS.values() for option in cmd.options)
+    values.update(f"{cmd.name} {option.flag} {choice}" for cmd in COMMANDS.values()
+                  for option in cmd.options for choice in option.choices)
+    return sorted(values)

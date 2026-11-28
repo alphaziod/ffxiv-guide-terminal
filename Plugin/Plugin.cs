@@ -81,6 +81,7 @@ public sealed class Plugin : IDalamudPlugin
             var needsFlight = request.Mode is "vol" or "carte" || moduleNeeds.HasFlag(ModuleNeeds.Flight);
             var needsActivities = Guide.ActivityModes.Contains(request.Mode) || moduleNeeds.HasFlag(ModuleNeeds.Activities);
             var needsHunts = request.Mode is "chasse" or "carte" || needsActivities || moduleNeeds.HasFlag(ModuleNeeds.Hunts);
+            var includeIdentity = request.Mode == "perso" && request.Flag("identite");
             var jobs = catalog.Sheet<ClassJob>().Where(job => job.RowId > 0).ToArray();
             var huntOrderStarts = needsHunts
                 ? catalog.Sheet<MobHuntOrderType>().ToDictionary(row => row.RowId, row => row.OrderStart.RowId)
@@ -96,7 +97,7 @@ public sealed class Plugin : IDalamudPlugin
                     needsFlight ? catalog.Flights : null,
                     huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null,
                     reader is null ? null : key => reader.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
-                    gameVersion);
+                    gameVersion, includeIdentity);
             }).WaitAsync(stop).GetAwaiter().GetResult();
 
             // One guide at a time: the background cache builder and terminal requests share the same indexes.

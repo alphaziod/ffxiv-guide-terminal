@@ -20,7 +20,7 @@ try:
     from . import __version__, paths
 except ImportError:  # run as a plain script
     import paths
-    __version__ = "?"
+    from __init__ import __version__
 
 
 def identity(bridge: Path) -> dict | None:

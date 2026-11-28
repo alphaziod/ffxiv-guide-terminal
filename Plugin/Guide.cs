@@ -42,7 +42,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "vente" => new TradeGuide(data, character, market).Sell(request.Minimum ?? 2000),
             "transfo" => new TradeGuide(data, character, market).Transform(request.Query),
             "chasse" => HuntWithMap(),
-            "perso" => Profile(),
+            "perso" => Profile(request),
             "carte" => new MapGuide(data, character, map).Run(request.Cible ?? "", request.Query),
             "quotidien" or "hebdo" or "farm" or "endgame" or "reset" or "priorites" or "activite" or "contenus" => Activities(request).Run(request),
             "gils" => Economy(request, null).Gils(Activities(request)),
@@ -95,7 +95,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         new(data, character, prices, clock?.Invoke() ?? DateTimeOffset.UtcNow, ResetClock.Zone(request.Fuseau));
 
     /// <summary>What the guide reads about the character: useful to understand a surprising status.</summary>
-    private GuideReply Profile()
+    private GuideReply Profile(GuideRequest request)
     {
         var jobs = data.Sheet<ClassJob>();
         List<string> lines =
@@ -116,8 +116,20 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
         if (levels.Length > 0)
             lines.Add($"Classes et jobs : {string.Join(" · ", levels.Select(entry => $"{entry.Name} {entry.Level}"))}.");
         var completed = data.Graph.Quests.Keys.Count(character.Completed);
-        lines.Add($"Quêtes terminées lues : {completed} · en cours : {data.Graph.Quests.Keys.Count(id => character.Sequence(id).HasValue)}.");
-        return new GuideReply(true, lines);
+        var active = data.Graph.Quests.Keys.Count(id => character.Sequence(id).HasValue);
+        lines.Add($"Quêtes terminées lues : {completed} · en cours : {active}.");
+        return new GuideReply(true, lines)
+        {
+            Data = request.Flag("identite") ? new
+            {
+                personnage = string.IsNullOrWhiteSpace(character.CharacterName) ? null : character.CharacterName,
+                job = jobs.GetRowOrDefault(character.CurrentJobId)?.Name.ExtractText(),
+                niveau = character.CurrentJobLevel,
+                zone = data.Zone(character.TerritoryId),
+                quetesTerminees = completed,
+                quetesEnCours = active,
+            } : null,
+        };
     }
 
     private GuideReply Journal()

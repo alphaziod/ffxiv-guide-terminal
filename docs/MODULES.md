@@ -36,8 +36,8 @@ requests with `Expect.Run(catalog, character, "xxx", "query", options)` (see `Te
 ## Request
 
 `GuideRequest.Query` = free words. `request.Option("budget")`, `request.Flag("solo")`,
-`request.Number("budget")` read `--options`. The terminal side table lives in `ffxiv-guide`
-(`MODULE_COMMANDS`); ask the main developer to add new options there.
+`request.Number("budget")` read `--options`. The shared terminal registry lives in `terminal/guide_ffxiv/commands.py` (`COMMANDS`).
+Add new options there so the CLI, the cockpit form and command help agree.
 
 ## Answer rules (mandatory)
 
