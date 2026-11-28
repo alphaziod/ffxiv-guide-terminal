@@ -41,7 +41,7 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
             "objectif" => Objective(request.Query),
             "vente" => new TradeGuide(data, character, market).Sell(request.Minimum ?? 2000),
             "transfo" => new TradeGuide(data, character, market).Transform(request.Query),
-            "chasse" => HuntWithMap(),
+            "chasse" => request.Flag("liste") ? new HuntGuide(data, character).Run() : HuntWithMap(),
             "perso" => Profile(request),
             "carte" => new MapGuide(data, character, map).Run(request.Cible ?? "", request.Query),
             "quotidien" or "hebdo" or "farm" or "endgame" or "reset" or "priorites" or "activite" or "contenus" => Activities(request).Run(request),

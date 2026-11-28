@@ -16,7 +16,8 @@
       "zone": "Nouvelle Gridania",
       "x": 13.6,
       "y": 14.1,
-      "etherite": null
+      "etherite": null,
+      "etheriteSecondaire": null
     },
     "prerequis": [],
     "alternatives": [],
@@ -24,7 +25,42 @@
     "objectifs": [],
     "blocages": [],
     "aVerifier": [],
+    "type": "annexe",
+    "genre": "Sombrelinceul",
+    "categorie": "Sombrelinceul",
+    "destination": {
+      "pnj": "Miounne",
+      "zone": "Nouvelle Gridania",
+      "x": 11.7,
+      "y": 13.6
+    },
     "recompenses": [],
-    "suite": []
+    "gils": 103,
+    "experienceFacteur": 400,
+    "suite": [
+      {
+        "id": 65621,
+        "nom": "Une visite s\u0027impose",
+        "etat": "bloqu\u00E9e"
+      },
+      {
+        "id": 65659,
+        "nom": "Une visite s\u0027impose",
+        "etat": "bloqu\u00E9e"
+      },
+      {
+        "id": 65660,
+        "nom": "Une visite s\u0027impose",
+        "etat": "bloqu\u00E9e"
+      },
+      {
+        "id": 65537,
+        "nom": "Savoir tendre la main",
+        "etat": "bloqu\u00E9e"
+      }
+    ],
+    "suiteTotal": 4,
+    "debloque": [],
+    "principaleNonTerminee": false
   }
 }

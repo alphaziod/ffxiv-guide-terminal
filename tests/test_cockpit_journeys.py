@@ -457,5 +457,47 @@ class ClaudeJourney(Journey):
                 self.assertIn("fonctions locales", " ".join(app.page.replies[0].lines))
 
 
+class QuestFicheJourney(Journey):
+    async def test_quest_fiche_destination_rewards_unlocks_and_anti_spoiler(self):
+        app = Cockpit()
+        async with app.run_test(size=(150, 44)) as pilot:
+            app.open_command(("quete", "68911"))
+            await self.loaded(pilot, app, ("quete", "68911"))
+            body = app.pres.body.plain
+            self.assertIn("Le Mord qui travaillait trop", body)
+            self.assertNotIn("\ue0be", body, "les icônes privées du jeu sont retirées")
+            self.assertIn("Fin : Ghun Gun — Amh Araeng (X 33.1 · Y 7.8)", body)
+            self.assertIn("Débloque :", body)
+            self.assertIn("Vol · Amh Araeng", body)
+            # Main scenario quest not finished: shown normally, then masked with the anti-spoiler setting.
+            app.open_command(("quete", "68067"))
+            await self.loaded(pilot, app, ("quete", "68067"))
+            self.assertIn("Deux tribus, une déesse", app.pres.body.plain)
+            self.assertIn("Récompenses :", app.pres.body.plain)
+            self.assertIn("(au choix)", app.pres.body.plain)
+            app.options["anti_spoiler"] = True
+            app.apply_options()
+            app.open_command(("quete", "68067"))
+            await self.wait(pilot, lambda: not app.page.loading and app.page.replies, "fiche relue")
+            self.assertNotIn("Deux tribus", app.pres.body.plain)
+            self.assertIn("masquée", app.page.title)
+            self.assertTrue(all("Lakshmi" not in label for label in self.option_texts(app, "fiche-links")))
+            await pilot.press("alt+left")
+            self.assertEqual(app.page.argv, ("quete", "68067"))
+
+    async def test_hunt_bills_rewards_currency_vendor_and_possible_points(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.open_command(("chasse", "--liste"))
+            await self.loaded(pilot, app, ("chasse", "--liste"))
+            self.assertEqual(app.rows[0].title, "Diacre")
+            self.assertIn("25 Centurio", str(app.rows[0].cells[4]))
+            details = " ".join(app.rows[0].details)
+            self.assertIn("apparitions possibles, pas une position en direct", details)
+            labels = [label for label, _, _ in app.rows[0].actions]
+            self.assertTrue(any(label.startswith("Marchand : Gadfrid") for label in labels), labels)
+            self.assertNotIn(("carte", "efface"), self.guide.sent)
+
+
 if __name__ == "__main__":
     unittest.main()

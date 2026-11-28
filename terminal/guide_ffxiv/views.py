@@ -62,6 +62,7 @@ class Presentation:
     tables: list[Table] = field(default_factory=list)
     links: list[tuple[str, tuple[str, ...], str]] = field(default_factory=list)
     default: str = ""                           # table shown first
+    body: Text | None = None                    # composed fiche (else the guide's text lines are shown)
 
 
 # --------------------------------------------------------------------------- helpers
@@ -218,14 +219,23 @@ def points(reply, page_argv) -> Presentation | None:
         summary.append(f"⌖ {shown} point(s) marqué(s) sur la carte du jeu · confirmé par le plugin", style="bold #8fe3a9")
     rows = []
     replace_argv = tuple(page_argv) if page_argv and page_argv[0] in {"carte", "chasse"} else ()
-    for item in table.rows:
+    natures = [point.get("nature") for point in data.get("points") or [] if isinstance(point, dict)]
+    with_nature = any(natures) and len(natures) == len(table.rows)
+    for position, item in enumerate(table.rows):
         name, zone, place = item.cells
         actions = [action for action in (copy_action("", f"{name} — {zone} ({place})"),) if action]
         if replace_argv:
             actions.append(("Marquer à nouveau ces points", replace_argv, "map"))
         actions.append(("Effacer les marqueurs du guide", ("carte", "efface"), "map"))
-        rows.append(row([name, zone, place], name, [f"{name} — {zone} ({place})"], actions))
-    tables = [Table("points", f"Points marqués ({shown})", ["Point", "Zone", "Coordonnées"], rows, drop=(1,))]
+        cells, details = [name, zone, place], [f"{name} — {zone} ({place})"]
+        if with_nature:
+            nature = natures[position] or "—"
+            cells.append(Text(nature, style="#8fe3a9" if nature == "observé" else "#8d86a3"))
+            details.append("Point d’apparition possible : la cible n’y est pas forcément." if nature == "possible"
+                           else "Position relevée par des joueurs (Allagan Tools) : pas une position en direct." if nature == "observé" else "")
+        rows.append(row(cells, name, details, actions))
+    tables = [Table("points", f"Points marqués ({shown})", ["Point", "Zone", "Coordonnées"] + (["Nature"] if with_nature else []),
+                    rows, drop=(1,))]
     elsewhere = [point for point in data.get("ailleurs") or [] if isinstance(point, dict)]
     if elsewhere:
         tables.append(Table("ailleurs", f"Sur d’autres cartes ({len(elsewhere)})", ["Point", "Zone", "Coordonnées"],
@@ -381,6 +391,101 @@ def news(reply, follows: dict | None = None) -> Presentation:
     return Presentation("table", summary, tables, default=default)
 
 
+def masked(quest: dict) -> bool:
+    return ANTI_SPOILER and bool(quest.get("principaleNonTerminee"))
+
+
+def quest_fiche(reply, page_argv) -> Presentation:
+    """A quest at a glance: state, type, where it starts and ends, what it needs, gives and unlocks."""
+    data = reply.data
+    hidden = masked(data)
+    name = "Quête de l’épopée (masquée : anti-spoiler)" if hidden else str(data.get("nom") or "—")
+    state = str(data.get("etat") or "")
+    colour = "#8fe3a9" if state.startswith("terminée") else "#ff8f8f" if "bloquée" in state else "#f6c96b"
+    body = Text(name, style="bold #e6e1f2")
+    body.append(f"  [{state}]\n", style=f"bold {colour}")
+    body.append(" · ".join(part for part in (str(data.get("type") or ""), str(data.get("genre") or "") if not hidden else "",
+                                             f"niveau {data['niveau']}" if data.get("niveau") else "", str(data.get("extension") or "")) if part) + "\n",
+                style="#8d86a3")
+
+    def place(label, where):
+        if isinstance(where, dict) and where.get("pnj"):
+            body.append(f"\n{label} : ", style="bold")
+            body.append(f"{where.get('pnj')} — {where.get('zone')} ")
+            body.append(f"({coords(where)})", style="#7fd9e8")
+            aetherytes = [where.get("etherite"), where.get("etheriteSecondaire")]
+            if any(aetherytes):
+                body.append(" · éthérite " + " / ".join(item for item in aetherytes if item), style="#8d86a3")
+    place("Départ", data.get("depart"))
+    place("Fin", data.get("destination"))
+    for key, title in (("blocages", "Ce qui bloque"), ("objectifs", "Objectifs"), ("aVerifier", "À vérifier en jeu")):
+        values = [str(item) for item in data.get(key) or [] if item]
+        if values:
+            body.append(f"\n\n{title} :", style="bold #f6c96b" if key == "blocages" else "bold")
+            for item in values[:8]:
+                body.append(f"\n  • {item}")
+    rewards = [item for item in data.get("recompenses") or [] if isinstance(item, dict)]
+    extras = [f"{display(data['gils'])} gils" if data.get("gils") else ""]
+    if rewards or any(extras):
+        body.append("\n\nRécompenses :", style="bold")
+        for item in rewards[:8]:
+            body.append(f"\n  • {item.get('nom')}" + (f" ×{item['quantite']}" if (item.get("quantite") or 1) > 1 else "")
+                        + (" (au choix)" if item.get("optionnel") else ""))
+        for extra in extras:
+            if extra:
+                body.append(f"\n  • {extra}")
+    unlocks = [item for item in data.get("debloque") or [] if isinstance(item, dict)]
+    if unlocks:
+        body.append("\n\nDébloque :", style="bold #8fe3a9")
+        for item in unlocks[:8]:
+            body.append(f"\n  • {item.get('nom')} ({item.get('type')})")
+    if data.get("suiteTotal"):
+        body.append(f"\n\nSuite : {data['suiteTotal']} quête(s) — voir les liens.", style="#8d86a3")
+    links = fiche_links(reply, page_argv)
+    if hidden:
+        links = [(label if not label.startswith(("Suite :", "Prérequis :")) else label.split(" : ")[0] + " : (masqué)", argv, kind)
+                 for label, argv, kind in links]
+    return Presentation("fiche", Text(), links=links, body=body)
+
+
+def hunt_bills(reply) -> Presentation:
+    """Mark bills: targets left, rewards, currency and where to spend it."""
+    data = reply.data
+    rows = []
+    for bill in data.get("billets") or []:
+        if not isinstance(bill, dict):
+            continue
+        for target in bill.get("cibles") or []:
+            if not isinstance(target, dict):
+                continue
+            done = (target.get("tues") or 0) >= (target.get("requis") or 1)
+            reward = target.get("recompenses") or {}
+            currency = target.get("monnaie") or bill.get("monnaie") or {}
+            gain = " · ".join(part for part in (f"{display(reward.get('quantiteMonnaie'))} {currency.get('nom', '')}".strip()
+                                                if reward.get("quantiteMonnaie") else "",
+                                                f"{display(reward.get('gils'))} gils" if reward.get("gils") else "") if part)
+            actions = [("Marquer les cibles restantes", ("chasse",), "map")]
+            for vendor in (target.get("marchands") or bill.get("marchands") or [])[:3]:
+                if isinstance(vendor, dict):
+                    actions.append((f"Marchand : {vendor.get('pnj')} — {vendor.get('zone')} ({coords(vendor)})",
+                                    ("copy", f"{vendor.get('pnj')} — {vendor.get('zone')} ({coords(vendor)})"), "copy"))
+            if currency.get("id"):
+                actions.append((f"Monnaie : {currency.get('nom')}", ("objet", str(currency["id"])), "open"))
+            points = [point for point in target.get("points") or [] if isinstance(point, dict)]
+            natures = {point.get("nature") for point in points}
+            details = [f"Billet : {bill.get('nom')}", f"{target.get('tues')}/{target.get('requis')} vaincue(s)",
+                       f"Zone : {target.get('zone')}" + (f" · ALÉA « {target['alea']} »" if target.get("alea") else ""),
+                       f"Points : {len(points)}" + (" (apparitions possibles, pas une position en direct)" if natures == {"possible"} else "")]
+            if gain:
+                details.append(f"Récompense : {gain}")
+            rows.append(row([DONE if done else TODO, str(target.get("nom") or "—"), f"{target.get('tues')}/{target.get('requis')}",
+                             str(target.get("zone") or "—"), gain], str(target.get("nom") or "—"), details, actions))
+    rows.sort(key=lambda item: item.cells[0] is DONE)
+    summary = Text(first_line(reply), style="bold")
+    return Presentation("table", summary, [Table("cibles", "Cibles des contrats", ["", "Cible", "Vaincues", "Zone", "Récompense"], rows,
+                                                 drop=(4, 3))])
+
+
 def generic(replies) -> Presentation:
     """Any other answer: the sections found by cockpit_data (JSON first, text otherwise)."""
     tables = []
@@ -500,6 +605,10 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return zone_quests(reply)
         if mode == "journal" and isinstance(data, list) and data:
             return journal(reply)
+        if mode == "quete" and isinstance(data, dict) and data.get("id"):
+            return quest_fiche(reply, page_argv)
+        if mode == "chasse" and isinstance(data, dict) and "billets" in data and "--liste" in tuple(page_argv):
+            return hunt_bills(reply)
         if mode == "actualites" and isinstance(data, dict) and "toutes" in data:
             try:
                 from . import lodestone

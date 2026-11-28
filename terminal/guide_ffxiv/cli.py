@@ -142,7 +142,10 @@ def main():
     if args.mode == "carte" and args.cible in {"quete", "objet"} and not query:
         parser.error(f"indique le nom pour « carte {args.cible} »")
     message = {"version": 1, "mode": args.mode, "query": query, "fuseau": local_zone()}
-    if args.mode == "chasse":
+    if args.mode == "chasse" and getattr(args, "liste", False):
+        # The bills themselves (rewards, currency, vendors), without touching the game map.
+        message["options"] = {"liste": "true"}
+    elif args.mode == "chasse":
         # "chasse" always opens the game map on the remaining targets (same as "carte chasse").
         message.update({"mode": "carte", "cible": "chasse"})
     if args.mode == "carte":
@@ -209,7 +212,8 @@ def send(message, mode):
 def assistant_read_only(message):
     mode = message["mode"]
     words = re.findall(r"[^\W_]+", normalize(message["query"]))
-    if mode in {"carte", "chasse"} or (mode == "activite" and message.get("cible")):
+    if mode == "carte" or (mode == "chasse" and (message.get("options") or {}).get("liste") != "true") \
+            or (mode == "activite" and message.get("cible")):
         return False
     if mode == "suivi" and words[:1] not in ([], ["liste"], ["list"]):
         return False

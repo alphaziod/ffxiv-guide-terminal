@@ -17,7 +17,8 @@
       "zone": "Forêt centrale",
       "x": 21.7,
       "y": 21.9,
-      "etherite": "Ranch de Brancharquée"
+      "etherite": "Ranch de Brancharquée",
+      "etheriteSecondaire": "Forêt centrale est via la porte du Blaireau bleu"
     },
     "prerequis": [
       {
@@ -38,7 +39,21 @@
     "objectifs": [],
     "blocages": [],
     "aVerifier": [],
+    "type": "bleue",
+    "genre": "Sombrelinceul",
+    "categorie": "Sombrelinceul",
+    "destination": {
+      "pnj": "Margeria",
+      "zone": "Forêt centrale",
+      "x": 21.7,
+      "y": 21.9
+    },
     "recompenses": [],
-    "suite": []
+    "gils": 167,
+    "experienceFacteur": 50,
+    "suite": [],
+    "suiteTotal": 0,
+    "debloque": [],
+    "principaleNonTerminee": false
   }
 }

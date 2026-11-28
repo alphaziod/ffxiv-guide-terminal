@@ -168,6 +168,20 @@ def split_words(text: str) -> list[str]:
         return text.split()
 
 
+PRIVATE_USE = re.compile("[\ue000-\uf8ff]")
+
+
+def clean(value):
+    """Game names may hold private-use icon glyphs (shown as boxes in a terminal): they are removed everywhere."""
+    if isinstance(value, str):
+        return PRIVATE_USE.sub("", value).strip() if PRIVATE_USE.search(value) else value
+    if isinstance(value, list):
+        return [clean(item) for item in value]
+    if isinstance(value, dict):
+        return {key: clean(item) for key, item in value.items()}
+    return value
+
+
 def command_text(argv) -> str:
     def quote(arg):
         if arg and not any(char.isspace() or char in "\\'\"" for char in arg):
@@ -242,7 +256,8 @@ async def ask_guide(args: list[str], *, private_profile: bool = False) -> Reply:
     seconds = time.monotonic() - start
     try:
         data = json.loads(out.decode("utf-8"))
-        return Reply(bool(data["ok"]), [str(line) for line in data["lines"]], seconds, " ".join(args), data.get("data"), tuple(args))
+        return Reply(bool(data["ok"]), [clean(str(line)) for line in data["lines"]], seconds, " ".join(args),
+                     clean(data.get("data")), tuple(args))
     except (ValueError, KeyError, TypeError):
         message = err.decode("utf-8", "replace").strip().splitlines()
         text = message[-1] if message else "Pas de réponse du guide."

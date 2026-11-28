@@ -16,7 +16,8 @@
       "zone": "For\u00EAt centrale",
       "x": 21.7,
       "y": 21.9,
-      "etherite": "Ranch de Brancharqu\u00E9e"
+      "etherite": "Ranch de Brancharqu\u00E9e",
+      "etheriteSecondaire": "For\u00EAt centrale est via la porte du Blaireau bleu"
     },
     "prerequis": [],
     "alternatives": [],
@@ -24,7 +25,21 @@
     "objectifs": [],
     "blocages": [],
     "aVerifier": [],
+    "type": "bleue",
+    "genre": "Sombrelinceul",
+    "categorie": "Sombrelinceul",
+    "destination": {
+      "pnj": "Margeria",
+      "zone": "For\u00EAt centrale",
+      "x": 21.7,
+      "y": 21.9
+    },
     "recompenses": [],
-    "suite": []
+    "gils": 167,
+    "experienceFacteur": 50,
+    "suite": [],
+    "suiteTotal": 0,
+    "debloque": [],
+    "principaleNonTerminee": false
   }
 }

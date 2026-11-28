@@ -908,7 +908,8 @@ class Cockpit(App):
                 page.stamp = time.time()
                 data = replies[0].data if replies and isinstance(replies[0].data, dict) else {}
                 if page.argv[:1] in (("quete",), ("objet",)) and data.get("nom"):
-                    page.title = str(data["nom"])
+                    hidden = self.options.get("anti_spoiler") and data.get("principaleNonTerminee")
+                    page.title = "Quête de l’épopée (masquée)" if hidden else str(data["nom"])
                 page.cached = False
                 page.link = link
                 first = page.replies[0] if page.replies else None
@@ -1357,6 +1358,9 @@ class Cockpit(App):
                 markdown.update("\n".join(page.replies[0].lines) or "Réponse vide.")
             else:
                 text.update(Text(page.replies[0].lines[0], style="#f6c96b"))
+        elif self.pres.body is not None:
+            text.display, markdown.display = True, False
+            text.update(self.tx(self.pres.body))
         else:
             text.display, markdown.display = True, False
             body = Text()

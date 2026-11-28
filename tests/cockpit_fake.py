@@ -96,8 +96,15 @@ class FakeGuide:
             return self.unpack("zone-foret-centrale")
         if key in (("quete", "66748"), ("quete", "La maison de mes rêves à Lavandière")):
             return self.unpack("quete-avec-objet")
-        if key == ("quete", "65575"):
-            return self.unpack("quete-65575")
+        if key[0] == "quete" and len(key) == 2 and (FIXTURES / f"quete-{key[1]}.json").exists() and key[1] != "66748":
+            return self.unpack(f"quete-{key[1]}")
+        if key == ("chasse", "--liste"):
+            return True, ["Chasse en cours · 1 billet(s)"], {"billets": [{"nom": "Contrat d'élite du clan", "cibles": [{
+                "nom": "Diacre", "zone": "La Tempête", "tues": 0, "requis": 1, "alea": None,
+                "recompenses": {"experience": 0, "gils": 0, "quantiteMonnaie": 25},
+                "monnaie": {"id": 10307, "nom": "Centurio"},
+                "marchands": [{"pnj": "Gadfrid", "zone": "Le Cristarium", "x": 9.0, "y": 9.8, "etherite": "Le Cristarium"}],
+                "points": [{"nom": "Diacre", "zone": "La Tempête", "x": 30.5, "y": 10.5, "nature": "possible"}]}]}], "carte": None}
         if key == ("objet", "5106"):
             return self.unpack("objet-5106")
         if key[0] == "activite":
@@ -146,4 +153,5 @@ class FakeGuide:
         args = ["perso"] if private_profile else list(args)
         self.sent.append(tuple(args))
         ok, lines, data = self.answer(args)
-        return tui.Reply(ok, lines, 0.01, " ".join(args), data, tuple(args))
+        # Same cleaning as the real path (tui.ask_guide).
+        return tui.Reply(ok, [tui.clean(line) for line in lines], 0.01, " ".join(args), tui.clean(data), tuple(args))
