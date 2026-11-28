@@ -215,15 +215,16 @@ class CommandForm(ModalScreen):
 class ConfirmCommand(ModalScreen):
     BINDINGS = [Binding("escape", "cancel", show=False)]
 
-    def __init__(self, argv, text):
+    def __init__(self, argv, text, warning=None):
         super().__init__()
         self.argv = argv
         self.text = text
+        self.warning = warning if warning is not None else sensitive(argv)
 
     def compose(self):
         with Vertical(classes="dialog"):
             yield Static("Confirmer l’action", classes="dialog-title")
-            yield Static(Text(self.text + "\n" + sensitive(self.argv)), classes="dialog-copy")
+            yield Static(Text(self.text + "\n" + self.warning), classes="dialog-copy")
             with Horizontal(classes="dialog-buttons"):
                 yield Button("Annuler", id="cancel-command")
                 yield Button("Confirmer", variant="warning", id="confirm-command")

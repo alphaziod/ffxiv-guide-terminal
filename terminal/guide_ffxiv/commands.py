@@ -268,3 +268,114 @@ def completions() -> list[str]:
     values.update(f"{cmd.name} {option.flag} {choice}" for cmd in COMMANDS.values()
                   for option in cmd.options for choice in option.choices)
     return sorted(values)
+
+
+# --------------------------------------------------------------------------- cockpit navigation
+# The cockpit shows a short rail of player spaces; each space has a few tabs (views of the registry).
+# Everything else stays one search away (Ctrl+K) or appears as an action on a fiche.
+
+
+@dataclass(frozen=True)
+class Space:
+    key: str
+    glyph: str
+    label: str
+    tabs: tuple[str, ...]  # view keys, in order
+
+
+SPACES = (
+    Space("accueil", "⌂", "Accueil", ()),
+    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "evenements", "farm")),
+    Space("quetes", "✦", "Quêtes", ("journal", "zone ici", "zone toutes --bleues", "zone ici --rouges", "vol", "exploration", "contenus")),
+    Space("combat", "⚔", "Combat", ("chasse", "endgame", "contenus donjons", "contenus defis", "contenus raids",
+                                    "contenus donjons sans fond", "reliques")),
+    Space("economie", "¤", "Économie", ("vente", "transfo", "gils", "monnaies", "economie", "arbitrage", "farmgils", "ventes")),
+    Space("collections", "◆", "Collections", ("collection", "collection montures", "collection mini-familiers", "collection coiffures",
+                                              "collection emotes", "collection orchestrions", "triple-triade", "hauts-faits", "mirage")),
+    Space("personnage", "☺", "Personnage", ("perso", "allies", "compagnie", "chocobo", "compagnons", "inventaire")),
+    Space("special", "✧", "Spécial", ("eureka", "bozja", "croissant", "ile", "cosmique", "mage-bleu", "peche", "logement")),
+    Space("suivi", "◷", "Suivi", ("suivi", "progression", "historique", "alertes")),
+    Space("reglages", "⚙", "Réglages", ("cache statut", "diagnostic", "version")),
+)
+SPACE_BY_KEY = {space.key: space for space in SPACES}
+
+# Short tab titles (the view label stays the long, descriptive one used by search and help).
+TAB_LABELS = {
+    "zone ici": "Zone actuelle", "zone toutes --bleues": "Quêtes bleues", "zone ici --rouges": "Bloquées ici",
+    "vol": "Vol", "contenus": "À débloquer", "contenus donjons": "Donjons", "contenus defis": "Défis",
+    "contenus raids": "Raids", "contenus donjons sans fond": "Sans fond", "endgame": "Fin de jeu", "chasse": "Chasse",
+    "collection": "Vue d’ensemble", "collection montures": "Montures", "collection mini-familiers": "Mini-familiers",
+    "collection coiffures": "Coiffures", "collection emotes": "Emotes", "collection orchestrions": "Orchestrions",
+    "economie": "Conversions", "farmgils": "Farm de gils", "ventes": "Mes annonces", "vente": "À vendre",
+    "perso": "Profil", "cache statut": "Cache", "suivi": "Objectifs", "historique": "Relevés",
+    "evenements": "Événements", "farm": "Farm", "reset": "Échéances",
+}
+
+
+def tab_label(key: str) -> str:
+    view = VIEW_BY_KEY.get(key)
+    return TAB_LABELS.get(key) or (view.label if view else key)
+
+
+def space_of(argv) -> Space | None:
+    """The space whose tab shows this command (exact view first, then the command itself)."""
+    key = " ".join(argv)
+    for space in SPACES:
+        if key in space.tabs:
+            return space
+    view = view_for(argv)
+    if view:
+        for space in SPACES:
+            if view.key in space.tabs:
+                return space
+        for space in SPACES:
+            if any(VIEW_BY_KEY[tab].argv[0] == view.argv[0] for tab in space.tabs if tab in VIEW_BY_KEY):
+                return space
+    return None
+
+
+# Actions offered on a fiche, by kind of thing shown. "{id}" and "{name}" are filled from the fiche.
+# label, argv template, kind: "open" (navigates) or "map" (changes the game map) or "note" (local change).
+FICHE_ACTIONS = {
+    "quete": (("Marquer le départ", ("carte", "quete", "{id}"), "map"),
+              ("Série de quêtes", ("suite", "{name}"), "open")),
+    "objet": (("Marquer", ("carte", "objet", "{id}"), "map"),
+              ("Prix par monde", ("prix", "{id}"), "open"),
+              ("Liquidité", ("liquidite", "{id}"), "open"),
+              ("Vendeurs PNJ", ("vendeur", "{id}"), "open"),
+              ("Dans mes inventaires", ("inventaire", "{id}"), "open"),
+              ("Transformer", ("transfo", "{id}"), "open")),
+    "activite": (("Noter faite", ("activite", "{id}", "--fait"), "note"),
+                 ("+1 tentative", ("activite", "{id}", "--plus-un"), "note"),
+                 ("Retirer la note", ("activite", "{id}", "--annule"), "note"),
+                 ("Fiche", ("activite", "{id}"), "open")),
+    "zone": (("Marquer les vents", ("carte", "vents", "{name}"), "map"),
+             ("Vents et quêtes de vol", ("vol", "{name}"), "open"),
+             ("Quêtes de la zone", ("zone", "{name}"), "open"),
+             ("Panoramas", ("exploration", "{name}"), "open")),
+}
+
+
+def fiche_actions(kind: str, identifier: str = "", name: str = "") -> list[tuple[str, tuple[str, ...], str]]:
+    """Concrete actions for one thing; templates needing a missing value are skipped."""
+    result = []
+    for label, template, action_kind in FICHE_ACTIONS.get(kind, ()):
+        if ("{id}" in template and not identifier) or ("{name}" in template and not name):
+            continue
+        argv = tuple(part.replace("{id}", identifier).replace("{name}", name) for part in template)
+        if argv[0] in COMMANDS:
+            result.append((label, argv, action_kind))
+    return result
+
+
+def needs_confirmation(argv) -> str:
+    """Only destructive or hard-to-undo actions ask first; explicit marker buttons do not."""
+    mode, *args = argv
+    first = normalize(args[0]) if args else ""
+    if mode == "cache" and first == "reconstruire":
+        return "Efface puis reconstruit tout le cache statique (quelques minutes en arrière-plan)."
+    if mode == "suivi" and first in {"retire", "retirer", "supprime", "remove", "-"}:
+        return "Retire définitivement cet objectif."
+    if mode == "activite" and ("--annule" in args or (args and args[-1] == "annule")):
+        return "Retire la note manuelle de cette activité pour la période en cours."
+    return ""
