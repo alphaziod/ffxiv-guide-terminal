@@ -109,3 +109,20 @@ internal sealed partial class ExplorationModule
         }
     }
 }
+
+internal sealed partial class BlueMageModule
+{
+    public object? ReadGame(GameReadContext context, GuideRequest request)
+    {
+        try
+        {
+            var sheet = context.Data.Sheet<AozAction>();
+            return new BlueMageSnapshot(BlueSpellCatalog.For(context.Data).All
+                .Where(spell => sheet.GetRowOrDefault(spell.Id) is { } row && context.Unlocks.IsAozActionUnlocked(row)).Select(spell => spell.Id).ToHashSet());
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            return new BlueMageSnapshot(null);
+        }
+    }
+}
