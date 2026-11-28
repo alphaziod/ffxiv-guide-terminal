@@ -1,88 +1,125 @@
 # Guide FFXIV Terminal
 
-> **Sauvegarde personnelle.** Ce dépôt sert à garder une copie du code. Il n'y a pas de support, pas de release, et le projet n'accepte pas de contributions. Tu peux t'en inspirer librement.
+Assistant **en lecture seule** pour **Final Fantasy XIV**, utilisable depuis un terminal sous **Windows** ou **Linux**.
+Un plugin [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) lit l'état de ton personnage dans le jeu ; deux
+commandes y répondent dans le terminal :
 
-Plugin [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) pour **Final Fantasy XIV**, piloté depuis un terminal Linux. On tape une commande, le plugin lit l'état du personnage connecté et répond en texte (français), ou en JSON pour un assistant IA.
+* `ff14` — une petite application de terminal : tu tapes une commande ou une phrase (« où est ma chasse ? »,
+  « une monture facile à obtenir »), la réponse s'affiche en couleur ;
+* `ffxiv-guide` — la même chose, en ligne de commande, avec `--json` pour les scripts et les assistants IA.
 
-```text
-$ ./ffxiv-guide zone toutes --bleues
-Progression — 120/1698 terminées (7,1 %).
-Par extension
-A Realm Reborn — 95/511 faites (18,6 %) · 40 accessibles · 370 bloquées …
-Heavensward    — 25/299 faites (8,4 %) · 30 accessibles · 240 bloquées …   (exemple)
-```
+Le guide ne joue pas à ta place : il ne fait que lire et expliquer (seule la commande `carte` pose des marqueurs
+sur la carte du jeu). Les réponses sont en français.
+
+> *English: read-only FFXIV assistant for the terminal (Windows and Linux). Install the plugin from the custom
+> Dalamud repository below, then the `ff14` / `ffxiv-guide` commands. Answers are in French for now; item and quest
+> names follow your game data.*
 
 ## Ce que ça fait
 
-| Commande | Rôle |
+| Domaine | Commandes |
 | --- | --- |
-| `zone [ZONE\|toutes] [--bleues\|--rouges] [--etherite NOM]` | Progression des quêtes par zone, éthérite, extension et au total. Quêtes accessibles, bloquées (avec la raison), à confirmer. |
-| `quete NOM\|ID` · `suite NOM` · `journal` | Une quête, une série, ou le journal : prérequis manquants, étape en cours, lieu de départ. |
-| `vol [ZONE\|ici]` | Vents éthérés et quêtes de vol qui manquent. |
-| `objet NOM` · `objectif NOM` · `butin BOSS\|MISSION` | Où trouver un objet, comment débloquer un contenu, butin par boss. |
-| `vente [--min GILS]` | Ce qui vaut le coup d'être vendu au tableau des ventes (prix [Universalis](https://universalis.app), taxe de la semaine déduite). |
-| `transfo [OBJET]` | Ce qu'on peut fabriquer de plus cher avec son inventaire, avec la difficulté (prêt, 1-3 achats, récolte, instance). |
-| `chasse` | Cibles des contrats de chasse en cours et où elles peuvent être. |
-| `carte quete\|objet\|vents\|chasse\|efface …` | Pose des marqueurs (petites icônes du jeu) sur la carte, un seul jeu à la fois. |
-| `perso` | Ce que le guide lit du personnage, pour comprendre un statut surprenant. |
-| `quotidien` · `hebdo` · `priorites` | Suivi des activités du jour et de la semaine (missions aléatoires, peuples alliés, Khloé, livraisons, mémoquartz…), avec la fiabilité de chaque état et ce qu'il vaut le plus la peine de faire. |
-| `reset` · `farm` · `endgame` · `contenus` | Remises à zéro à l'heure locale, contenus à farmer, fin de jeu, contenus à débloquer avec la quête et le lieu. |
-| `gils` · `monnaies` · `economie` | Portefeuille, toutes les monnaies, conversions en objets revendables, gils par heure et objectif financier. |
-| `activite NOM [fait\|annule]` | Détail d'une activité, ou la noter faite à la main quand le jeu ne la rend pas lisible. |
+| Quêtes et déblocages | `zone`, `quete`, `suite`, `journal`, `vol`, `objectif`, `contenus` |
+| Activités | `quotidien`, `hebdo`, `priorites`, `reset`, `farm`, `endgame`, `activite` |
+| Collections | `collection [montures\|mini-familiers\|emotes\|coiffures\|orchestrions\|cartes\|accessoires\|lunettes\|bardes\|souvenirs]` avec `--manquants`, `--sans-chance`, `--facile` ; `hauts-faits`, `exploration`, `peche`, `mage-bleu`, `triple-triade` |
+| Personnage | `perso`, `allies`, `compagnie`, `chocobo`, `compagnons`, `mirage`, `reliques`, `inventaire` |
+| Contenus spéciaux | `eureka`, `bozja`, `croissant`, `ile`, `cosmique`, `evenements`, `logement` |
+| Économie (Universalis) | `vente`, `transfo`, `prix`, `liquidite`, `arbitrage`, `investissement`, `vendeur`, `ventes`, `farm gils`, `economie`, `gils`, `monnaies` |
+| Suivi | `historique`, `progression [aujourd'hui\|semaine\|mois]`, `suivi` (objectifs), `alertes`, `ff14 --veille` (notifications) |
+| Carte du jeu | `chasse`, `carte quete\|objet\|vents\|efface`, `exploration --carte`, `peche --carte` |
 
-Ajoute `--json` avant la commande pour une sortie structurée. Le détail de chaque commande est dans [docs/UTILISATION.md](docs/UTILISATION.md). [docs/Guide-FFXIV-ChatGPT.md](docs/Guide-FFXIV-ChatGPT.md) explique à un assistant IA comment s'en servir.
-
-## Comment ça marche
-
-```
-terminal (ffxiv-guide, Python)  ──requests/<id>.json──▶  plugin dans le jeu (C#)
-                                ◀──replies/<id>.json───  lit le personnage, répond
-```
-
-Le plugin n'a pas de fenêtre. Ses calculs tournent sur un fil de basse priorité qui dort entre deux commandes. Il ne modifie rien dans le jeu, sauf la commande `carte`, qui pose des marqueurs et ouvre la carte. Le plan du code (en anglais) est dans [ARCHITECTURE.md](ARCHITECTURE.md).
+Chaque valeur dit d'où elle vient : **détecté** (lu dans le jeu), **calculé**, **estimé** (avec l'hypothèse),
+**manuel**, **en cache** (avec la date du relevé) ou **non lu** (avec la façon de le rendre lisible).
+Le détail est dans [docs/UTILISATION.md](docs/UTILISATION.md).
 
 ## Installer
 
-Prérequis : FFXIV avec [XIVLauncher](https://goatcorp.github.io/) et Dalamud 15, le SDK .NET 10, Python 3.
+### 1. Le plugin (Windows et Linux)
+
+1. En jeu : `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, ajoute
+   `https://raw.githubusercontent.com/alphaziod/guide-ffxiv-terminal/main/repo.json`, coche-le, enregistre.
+2. `/xlplugins` → cherche **Guide FFXIV Terminal** → installer.
+
+### 2. Les commandes `ff14` et `ffxiv-guide`
+
+**Windows** (CMD, PowerShell 5.1 ou 7, Windows Terminal) — au choix :
+
+* archive portable `ffxiv-guide-windows-x64.zip` de la [dernière release](https://github.com/alphaziod/guide-ffxiv-terminal/releases/latest) :
+  décompresse, puis lance `ff14.exe` (aucune dépendance) ;
+* ou avec Python 3.10+ : télécharge le dépôt, puis
+  `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -AddToPath` (installation pour ton seul compte, sans droits
+  administrateur ; `-Uninstall` pour retirer).
+
+**Linux** (bash, zsh, fish…) — au choix :
+
+* archive portable `ffxiv-guide-linux-x64.tar.gz` de la dernière release ;
+* ou `sh scripts/install.sh` depuis le dépôt (utilise `uv`, `pipx` ou un environnement privé ; sans root ;
+  `--uninstall` pour retirer). Python 3.10+ requis.
+
+Mise à jour : relance l'installateur (ou remplace l'archive). Les réglages, objectifs et historiques sont conservés.
+
+### 3. Essayer
+
+```text
+ff14                       # l'application
+ff14 priorites             # une réponse directe
+ffxiv-guide --json hebdo   # sortie structurée
+ff14 --veille              # notifications (servants, plafonds, remises à zéro, objectifs)
+```
+
+Le terminal trouve tout seul le dossier du plugin (XIVLauncher Windows, XIVLauncher.Core, Flatpak, Steam/Proton,
+XIV on Mac). Pour un autre emplacement : variable `FFXIV_GUIDE_DIR`, ou `"bridge"` dans le fichier de réglages
+(`%APPDATA%\ffxiv-guide\config.json` sous Windows, `~/.config/ffxiv-guide/config.json` sous Linux).
+
+## Plusieurs personnages, mondes et régions
+
+* Chaque personnage a ses propres objectifs, historiques, caches et notes, rangés sous une clé anonyme (empreinte de
+  l'identifiant du personnage, jamais son nom). Changer de personnage ne mélange rien.
+* Le monde d'origine, le monde actuel (voyage), le centre de données et la région sont détectés ; l'économie cherche
+  sur ton monde, ton centre de données et ta région, quels qu'ils soient (Europe, Amérique du Nord, Japon, Océanie).
+* `perso` affiche aussi la langue et la version du client.
+
+## Vie privée
+
+* Les données du personnage restent sur ta machine : le dialogue terminal ↔ plugin passe par des fichiers locaux.
+* Seuls des identifiants d'objets ou de mondes sont envoyés aux services publics utilisés pour les prix (Universalis)
+  et le logement (PaissaDB). Aucun nom de personnage.
+* Les questions libres dans `ff14` passent par [Claude Code](https://claude.com/claude-code) **s'il est installé** ;
+  sinon elles sont simplement désactivées. `/ia off` les coupe.
+
+## Développement
+
+Prérequis : SDK .NET 10, Python 3.10+, les DLL de Dalamud.
 
 ```bash
-dalamud_dir="$HOME/.xlcore/dalamud/Hooks/15.0.4.1"      # dossier des DLL de Dalamud
+dalamud_dir=/chemin/vers/dalamud/Hooks/<version>          # ou l'archive dalamud-distrib
 dotnet build Plugin/GuideFFXIVTerminal.csproj -c Release -p:DalamudPath="$dalamud_dir"
+python3 -m unittest discover -s tests                     # terminal
+dotnet run --project tests/offline -c Release -p:DalamudPath="$dalamud_dir" -- "/chemin/vers/game/sqpack"
+python3 scripts/tester_en_jeu.py                          # jeu lancé : chaque commande → resultats-tests/
+python3 scripts/check_privacy.py                          # avant chaque push
 ```
 
-1. Copie `Plugin/bin/Release/net10.0-windows/GuideFFXIVTerminal.dll` et `GuideFFXIVTerminal.json` dans un dossier, avec le script `ffxiv-guide`.
-2. En jeu : `/xlsettings` → **Experimental** → **Dev Plugin Locations**, ajoute le chemin de la DLL. Sous Wine, `/home/…` s'écrit `Z:\home\…`.
-3. Active **Guide FFXIV Terminal** dans `/xlplugins`, connecte un personnage, puis :
-
-```bash
-./ffxiv-guide perso
-./ffxiv-guide zone toutes --bleues
-```
-
-Le plugin trouve automatiquement les tables d'[Allagan Tools](https://github.com/Critical-Impact/InventoryTools) s'il est installé (butin, monstres, positions). Sans lui, la base fonctionne avec les seules données du jeu.
-
-## Tester
-
-```bash
-python3 -m unittest discover -s tests -v
-dotnet run --project tests/offline -p:DalamudPath="$dalamud_dir" -- "/chemin/vers/game/sqpack"
-dotnet run --project tests/probe   -p:DalamudPath="$dalamud_dir" -- "/chemin/vers/game/sqpack" sweep
-./tester-en-jeu.sh   # jeu lancé : chaque commande enregistrée dans resultats-tests/
-```
-
-Les tests hors jeu utilisent les vrais fichiers du jeu avec un personnage simulé.
+Plan du code : [ARCHITECTURE.md](ARCHITECTURE.md). Écrire une commande : [docs/MODULES.md](docs/MODULES.md).
+La CI GitHub compile le plugin, teste le terminal sous Linux, Windows et macOS (bash, zsh, fish, CMD, PowerShell 5.1 et 7)
+et refuse tout fichier contenant un chemin ou une donnée personnelle. Une étiquette `vX.Y.Z` publie une release avec les
+archives, les exécutables et les sommes de contrôle.
 
 ## Limites connues
 
-- Les conditions de quête scriptées (sélection des quotidiennes, certaines étapes) ne sont pas lisibles côté client : le guide les marque « à confirmer ».
-- Les prix Universalis viennent des relevés des joueurs. Une annonce sans vente récente est classée « prix douteux ».
-- Plusieurs marqueurs sur la carte utilisent les marqueurs temporaires du journal de récolte : ce comportement n'est pas documenté par le jeu.
+* Certaines données ne sont lisibles qu'à certains moments : inventaires des servants (après les avoir ouverts),
+  prisme mirage et bahut (après ouverture), contenus spéciaux (dans la zone), hauts faits (fenêtre ouverte une fois).
+  Le guide garde alors un cache daté et le dit.
+* Le client ne contient ni les dates de fin des événements, ni les fenêtres horaires et météo de la pêche : le guide
+  ne les invente pas.
+* Les prix Universalis viennent des relevés des joueurs : une annonce sans ventes récentes n'est jamais recommandée.
+* Les réponses sont en français ; la recherche par nom utilise les données du client.
 
 ## Crédits et données tierces
 
-- [Dalamud](https://github.com/goatcorp/Dalamud), [FFXIVClientStructs](https://github.com/aers/FFXIVClientStructs) et [Lumina](https://github.com/NotAdam/Lumina) pour l'accès au jeu.
-- Points d'apparition des marques de chasse : [HuntHelper](https://github.com/imaginary-png/HuntHelper), licence MIT (`Plugin/Data/HuntSpawnPoints.LICENSE`).
-- Tables communautaires lues à l'exécution depuis l'installation d'[Allagan Tools](https://github.com/Critical-Impact/InventoryTools) (LuminaSupplemental, GPLv3). Elles ne sont pas incluses dans ce dépôt.
-- Prix : API publique [Universalis](https://universalis.app).
+* [Dalamud](https://github.com/goatcorp/Dalamud), [FFXIVClientStructs](https://github.com/aers/FFXIVClientStructs), [Lumina](https://github.com/NotAdam/Lumina).
+* Points d'apparition des marques de chasse : [HuntHelper](https://github.com/imaginary-png/HuntHelper), MIT (`Plugin/Data/HuntSpawnPoints.LICENSE`).
+* Tables d'[Allagan Tools](https://github.com/Critical-Impact/InventoryTools) (LuminaSupplemental, GPLv3) lues à l'exécution si Allagan Tools est installé ; non incluses.
+* Prix : [Universalis](https://universalis.app). Logement : [PaissaDB](https://zhu.codes/paissa).
 
 FINAL FANTASY XIV © SQUARE ENIX CO., LTD. Projet non officiel, sans lien avec Square Enix.
