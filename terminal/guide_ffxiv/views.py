@@ -553,7 +553,8 @@ def item_fiche(reply, page_argv) -> Presentation:
     seen = {argv for _, argv, _ in links}
     for item in exchanges + upgrades:
         for cost in item.get("cout") or []:
-            if isinstance(cost, dict) and cost.get("id") and ("objet", str(cost["id"])) not in seen and str(cost["id"]) != str(data.get("id")):
+            if isinstance(cost, dict) and cost.get("id") and str(cost["id"]) != "1" and ("objet", str(cost["id"])) not in seen \
+                    and str(cost["id"]) != str(data.get("id")):
                 seen.add(("objet", str(cost["id"])))
                 links.append((f"Composant : {cost.get('nom')} — où l’obtenir", ("objet", str(cost["id"])), "open"))
     for item in upgrades:
