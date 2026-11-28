@@ -6,6 +6,8 @@ namespace GuideFFXIVTerminal;
 
 internal sealed partial class AutourModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = VistaCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request)
     {
         try

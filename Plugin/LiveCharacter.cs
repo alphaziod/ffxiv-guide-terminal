@@ -267,11 +267,11 @@ internal sealed class LiveCharacter : ICharacter
     }
 
     /// <summary>Reads a live value on the game thread, refusing if another character logged in meanwhile.</summary>
-    private T ReadLive<T>(Func<T> read) => framework.RunOnFrameworkThread(() =>
+    private T ReadLive<T>(Func<T> read) => framework.RunOnFrameworkThread(() => Perf.OnGameThread(() =>
     {
         stop.ThrowIfCancellationRequested();
         if (!client.IsLoggedIn || !player.IsLoaded || player.ContentId != contentId)
             throw new InvalidOperationException("Le personnage a changé pendant la consultation.");
         return read();
-    }).WaitAsync(stop).GetAwaiter().GetResult();
+    })).WaitAsync(stop).GetAwaiter().GetResult();
 }

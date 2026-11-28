@@ -18,6 +18,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly UniversalisMarket market = new();
     private readonly CancellationTokenSource stopping = new();
     private readonly Thread listener;
+    private readonly Perf perf;
 
     public Plugin(IDalamudPluginInterface pluginInterface, IFramework framework, IClientState client,
         IPlayerState player, IDataManager data, IGameInventory inventory, IUnlockState unlocks,
@@ -27,6 +28,7 @@ public sealed class Plugin : IDalamudPlugin
         var catalog = new GameCatalog(data.GameData, SupplementalCatalog.FindInstalled(configDirectory),
             error => log.Warning(error, "Les données complémentaires d’Allagan Tools sont indisponibles."));
         var map = new GameMap(framework);
+        perf = new Perf(framework);
         var activityLog = new FileActivityLog(Path.Combine(configDirectory, "activites.json"));
         // Sheet data of the activity tracker, prepared once on the first activity command.
         var activityInputs = new Lazy<ActivityInputs>(() => PrepareActivities(catalog));
@@ -69,6 +71,10 @@ public sealed class Plugin : IDalamudPlugin
         {
             if (request.Version != 1 || request.Query is null || request.Query.Length > 250)
                 return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
+            if (request.Mode == "perf")
+                return perf.Run(request);
+            var total = System.Diagnostics.Stopwatch.StartNew();
+            var heldBefore = Perf.Held;
 
             // Only read what the command needs: reading every quest flag is useless for a price check.
             var module = GuideModules.For(request.Mode);
@@ -83,6 +89,11 @@ public sealed class Plugin : IDalamudPlugin
             var needsHunts = request.Mode is "chasse" or "carte" || needsActivities || moduleNeeds.HasFlag(ModuleNeeds.Hunts);
             var includeIdentity = request.Mode == "perso" && request.Flag("identite");
             var jobs = catalog.Sheet<ClassJob>().Where(job => job.RowId > 0).ToArray();
+            // Indexes are built here, on this low-priority thread, never on the game thread.
+            reader?.Prepare(catalog, request);
+            var questIds = needsQuests ? catalog.QuestIds : [];
+            var flights = needsFlight ? catalog.Flights : null;
+            var activities = needsActivities ? activityInputs.Value : null;
             var huntOrderStarts = needsHunts
                 ? catalog.Sheet<MobHuntOrderType>().ToDictionary(row => row.RowId, row => row.OrderStart.RowId)
                 : null;
@@ -91,18 +102,25 @@ public sealed class Plugin : IDalamudPlugin
             var character = framework.RunOnFrameworkThread(() =>
             {
                 stop.ThrowIfCancellationRequested();
-                return new LiveCharacter(framework, client, player, inventory, unlocks, stop,
-                    needsQuests ? catalog.QuestIds : [],
+                return Perf.OnGameThread(() => new LiveCharacter(framework, client, player, inventory, unlocks, stop,
+                    questIds,
                     needsTeleports ? aetherytes : null,
-                    needsFlight ? catalog.Flights : null,
-                    huntOrderStarts, jobs, needsActivities ? activityInputs.Value : null,
+                    flights,
+                    huntOrderStarts, jobs, activities,
                     reader is null ? null : key => reader.ReadGame(new GameReadContext(catalog, unlocks, player, client, inventory, key, configDirectory), request),
-                    gameVersion, includeIdentity);
+                    gameVersion, includeIdentity));
             }).WaitAsync(stop).GetAwaiter().GetResult();
 
             // One guide at a time: the background cache builder and terminal requests share the same indexes.
-            lock (GuideModules.RunLock)
-                return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
+            try
+            {
+                lock (GuideModules.RunLock)
+                    return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
+            }
+            finally
+            {
+                perf.Record(request.Mode, (Perf.Held - heldBefore).TotalMilliseconds, total.Elapsed.TotalMilliseconds);
+            }
         }
     }
 
@@ -114,11 +132,18 @@ public sealed class Plugin : IDalamudPlugin
         {
             version = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "",
             dll = dll.FullName,
-            dllTime = dll.Exists ? new DateTimeOffset(dll.LastWriteTimeUtc).ToUnixTimeSeconds() : 0,
+            // FileInfo caches its attributes: Dalamud keeps the one from the first scan, so refresh it.
+            dllTime = Refreshed(dll).Exists ? new DateTimeOffset(dll.LastWriteTimeUtc).ToUnixTimeSeconds() : 0,
             started = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             game = gameVersion,
             dev = pluginInterface.IsDev,
         });
+    }
+
+    private static FileInfo Refreshed(FileInfo file)
+    {
+        file.Refresh();
+        return file;
     }
 
     private static ActivityInputs PrepareActivities(GameCatalog catalog)
@@ -142,6 +167,7 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         stopping.Cancel();
+        perf.Dispose();
         try
         {
             bridge.Dispose();

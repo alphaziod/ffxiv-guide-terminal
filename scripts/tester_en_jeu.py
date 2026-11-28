@@ -39,6 +39,9 @@ COMMANDS: list[tuple[str, list[str]]] = [
     ("64-mirage", ["mirage"]), ("65-reliques", ["reliques"]), ("66-inventaire", ["inventaire", "Minerai de cuivre"]), ("67-ventes", ["ventes"]),
     ("70-eureka", ["eureka"]), ("71-bozja", ["bozja"]), ("72-croissant", ["croissant"]), ("73-ile", ["ile"]),
     ("74-cosmique", ["cosmique"]), ("75-evenements", ["evenements"]), ("76-logement", ["logement"]),
+    ("77-equipement", ["equipement"]), ("78-monnaie-poetique", ["monnaie", "Mémoquartz allagois poétique"]),
+    ("79-autour-ici", ["autour", "ici"]), ("84-mission", ["mission", "Sastasha"]), ("85-chasse-liste", ["chasse", "--liste"]),
+    ("86-objet-arme", ["objet", "40090"]),
     ("80-historique", ["historique"]), ("81-progression", ["progression"]), ("82-suivi", ["suivi"]), ("83-alertes", ["alertes"]),
 ]
 MAP_COMMANDS: list[tuple[str, list[str]]] = [

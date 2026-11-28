@@ -8,11 +8,15 @@ namespace GuideFFXIVTerminal;
 
 internal sealed partial class CollectionModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = CollectionCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request) => CollectionsReader.ReadCollections(context, null);
 }
 
 internal sealed partial class TripleTriadModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = CollectionCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request) => CollectionsReader.ReadCollections(context, "cartes");
 }
 
@@ -63,6 +67,8 @@ internal static class CollectionsReader
 
 internal sealed partial class AchievementsModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = AchievementCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request)
     {
         var unlocks = context.Unlocks;
@@ -95,21 +101,28 @@ internal sealed partial class AchievementsModule
 
 internal sealed partial class ExplorationModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = VistaCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request)
     {
         try
         {
             var sheet = context.Data.Sheet<Adventure>();
             byte? logState = null;
+            int? direct = null;
+            var first = sheet.First().RowId;
             unsafe
             {
                 var state = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState.Instance();
-                if (state is not null)
+                if (state is not null && state->IsLoaded)
+                {
                     logState = state->SightseeingLogUnlockState;
+                    direct = VistaCatalog.For(context.Data).All.Count(vista => vista.Id >= first && state->IsAdventureComplete(vista.Id - first));
+                }
             }
             return new ExplorationSnapshot(VistaCatalog.For(context.Data).All
                 .Where(vista => sheet.GetRowOrDefault(vista.Id) is { } row && context.Unlocks.IsAdventureComplete(row)).Select(vista => vista.Id).ToHashSet(),
-                logState);
+                logState, direct);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -120,6 +133,8 @@ internal sealed partial class ExplorationModule
 
 internal sealed partial class BlueMageModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = BlueSpellCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request)
     {
         try
@@ -137,6 +152,8 @@ internal sealed partial class BlueMageModule
 
 internal sealed partial class FishingModule
 {
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = FishCatalog.For(data);
+
     public object? ReadGame(GameReadContext context, GuideRequest request) => ReadLog(context);
 
     // PlayerState is native memory: read it here on the game thread, only once the log is loaded.

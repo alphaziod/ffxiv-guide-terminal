@@ -59,6 +59,10 @@ internal interface IGuideModule
     /// <summary>Character data the plugin must load for this request.</summary>
     ModuleNeeds Needs(GuideRequest request) => ModuleNeeds.None;
 
+    /// <summary>Background thread, before <see cref="ReadGame"/>: build the indexes ReadGame uses, so the game thread
+    /// only reads game memory (measured: a first `collection` held the game thread 123 ms while building its catalog).</summary>
+    void Prepare(GameCatalog data, GuideRequest request) { }
+
     /// <summary>Game thread. Copy what the module needs into a plain object. Default: nothing.</summary>
     object? ReadGame(GameReadContext context, GuideRequest request) => null;
 
