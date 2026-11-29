@@ -74,6 +74,34 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
     /// <summary>Number of temporary markers the game map can hold.</summary>
     internal const int MaxPins = 12;
 
+    /// <summary>"Solution Neuf 22.3 16.7", "Solution Neuf X 22,3 Y 16,7": a flag at map coordinates of a zone.</summary>
+    private static readonly System.Text.RegularExpressions.Regex ZoneAndCoordinates = new(
+        @"^(?<name>.*?)\s+(?:X\s*)?(?<x>\d{1,2}(?:[.,]\d+)?)\s*[·,;/]?\s*(?:Y\s*)?(?<y>\d{1,2}(?:[.,]\d+)?)\s*$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private (string Title, MapPin[] Pins, string? Error) Coordinates(string query)
+    {
+        var match = ZoneAndCoordinates.Match(query.Trim());
+        if (!match.Success || string.IsNullOrWhiteSpace(match.Groups["name"].Value))
+            return ("", [], Loc.T("Indique la zone puis les coordonnées, par exemple : carte zone \"Solution Neuf\" 22.3 16.7"));
+        static float Number(string text) => float.Parse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture);
+        var point = new Vector2(Number(match.Groups["x"].Value), Number(match.Groups["y"].Value));
+        if (point.X is < 1 or > 45 || point.Y is < 1 or > 45)
+            return ("", [], Loc.T("Les coordonnées d'une carte vont de 1 à 45."));
+        var name = match.Groups["name"].Value.Trim().Trim('"', '\'', '«', '»').Trim();
+        var zones = data.Zones.TerritoryIds.Select(id => (Id: id, Name: data.Zone(id) ?? "")).Where(zone => zone.Name.Length > 0).Distinct().ToArray();
+        var choices = Guide.Matches(zones, zone => zone.Name, name).ToArray();
+        if (choices.Length == 0)
+            return ("", [], Loc.F("Zone introuvable pour « {0} ».", name));
+        if (choices.Select(zone => zone.Name).Distinct().Skip(1).Any())
+            return ("", [], Loc.F("Précise le nom de la zone : {0}", string.Join(", ", choices.Select(zone => zone.Name).Distinct().Take(8))));
+        var territory = choices[0].Id;
+        if (data.MapToWorld(territory, point) is not { } world || data.Pin(territory, world,
+                Loc.F("Point X {0} · Y {1}", point.X.ToString("0.0", CultureInfo.InvariantCulture), point.Y.ToString("0.0", CultureInfo.InvariantCulture))) is not { } pin)
+            return ("", [], Loc.F("{0} : cette zone n'a pas de carte.", choices[0].Name));
+        return (choices[0].Name, [pin], null);
+    }
+
     /// <summary>FishingSpot.Radius is not in world units; Allagan Tools divides it by 7.</summary>
     private const int FishingRadiusScale = 7;
 
@@ -92,7 +120,8 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             "objet" => Item(query),
             "vents" or "vent" or "vol" => Currents(query),
             "chasse" => Hunt(),
-            _ => ("", Array.Empty<MapPin>(), Loc.T("Indique quoi marquer : quete, objet, vents, chasse ou efface.")),
+            "zone" or "coord" or "coordonnees" => Coordinates(query),
+            _ => ("", Array.Empty<MapPin>(), Loc.T("Indique quoi marquer : quete, objet, vents, chasse, zone ou efface.")),
         };
         if (error is not null)
             return GuideReply.Error(error);

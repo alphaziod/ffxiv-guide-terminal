@@ -26,7 +26,7 @@ map). Answers and command names are in French; item and quest names follow your 
 | Game news | `actualites` (official Lodestone: events, maintenance, letters from the producer, world status; works without the game) |
 | Economy (Universalis) | `vente`, `transfo`, `prix`, `liquidite`, `arbitrage`, `investissement`, `vendeur`, `ventes`, `farm gils`, `economie`, `gils`, `monnaies` |
 | Tracking | `historique`, `progression [aujourd'hui\|semaine\|mois]`, `suivi` (goals), `alertes`, `ff14 --veille` (notifications) |
-| Game map | `chasse`, `carte quete\|objet\|vents\|efface`, `exploration --carte`, `peche --carte` |
+| Game map | `chasse`, `carte quete\|objet\|vents\|zone\|efface` (`carte zone "Solution Neuf" 22.3 16.7`), `exploration --carte`, `peche --carte` |
 
 Every value says where it comes from: **detected** (read in the game), **computed**, **estimated** (with the
 assumption), **manual**, **cached** (with the date it was read) or **not read** (with how to make it readable).

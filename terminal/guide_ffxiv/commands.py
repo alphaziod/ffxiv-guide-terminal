@@ -24,7 +24,7 @@ UI_COMMANDS = (
     ("/ia off", "Désactiver Claude"), ("/quit", "Quitter ff14"),
 )
 OBJECTIVES = ("gils", "equipement", "pgs", "experience", "montures", "completion", "deblocages")
-MAP_TARGETS = ("quete", "objet", "vents", "chasse", "efface")
+MAP_TARGETS = ("quete", "objet", "vents", "chasse", "zone", "efface")
 
 
 def normalize(text: str) -> str:

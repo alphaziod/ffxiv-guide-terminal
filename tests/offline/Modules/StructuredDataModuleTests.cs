@@ -114,6 +114,17 @@ internal static class StructuredDataModuleTests
         var copper = Json(Ask(catalog, player, "carte", "Minerai de cuivre", "objet", new RecordingMap()));
         Expect.That(P(copper, "ailleurs").GetArrayLength() == 5 && P(copper, "points")[0].GetProperty("x").GetDouble() == 19.2
             && P(copper, "points")[0].GetProperty("zone").GetString() == "Thanalan central", "carte cuivre : point d’extraction et 5 points d’autres cartes");
+        // carte zone NOM X Y: one flag at those map coordinates (the terminal folds --coord X Y into the query).
+        foreach (var asked in new[] { "Solution Neuf 22.3 16.7", "\"Solution Neuf\" X 22,3 Y 16,7" })
+        {
+            var flag = Json(Ask(catalog, player, "carte", asked, "zone", new RecordingMap()));
+            Expect.That(P(flag, "points").GetArrayLength() == 1
+                && Math.Abs(P(flag, "points")[0].GetProperty("x").GetDouble() - 22.3) < 0.15
+                && Math.Abs(P(flag, "points")[0].GetProperty("y").GetDouble() - 16.7) < 0.15
+                && P(flag, "points")[0].GetProperty("zone").GetString() == "Solution Neuf", "carte zone coordonnées : " + asked);
+        }
+        Expect.That(!Ask(catalog, player, "carte", "Solution Neuf", "zone", new RecordingMap()).Ok, "carte zone sans coordonnées : erreur claire");
+        Expect.That(!Ask(catalog, player, "carte", "Solution Neuf 60 2", "zone", new RecordingMap()).Ok, "carte zone hors carte : erreur claire");
         var welcome = Json(Ask(catalog, player, "carte", "65575", "quete", new RecordingMap()));
         Expect.That(P(welcome, "points")[0].GetProperty("x").GetDouble() == 13.6 && P(welcome, "points")[0].GetProperty("y").GetDouble() == 14.1
             && P(welcome, "points")[0].GetProperty("zone").GetString() == "Nouvelle Gridania", "carte quête 65575 : X 13,6 · Y 14,1 à Nouvelle Gridania");

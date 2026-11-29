@@ -125,6 +125,12 @@ def main():
     if (command and command.kind == "module") or (first == "farm" and argv[argv.index("farm") + 1:][:1] == ["gils"]):
         message, as_json = module_request(argv)
         return exchange(message, as_json, message["mode"])
+    if "--coord" in sys.argv:
+        # carte zone "Solution Neuf" --coord 22.3 16.7 → the two numbers end the name: "Solution Neuf 22.3 16.7".
+        at = sys.argv.index("--coord")
+        values = sys.argv[at + 1:at + 3]
+        del sys.argv[at:at + 3]
+        sys.argv.extend(values)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="affiche la réponse JSON")
     commands = parser.add_subparsers(dest="mode", required=True)
@@ -141,7 +147,7 @@ def main():
     query = " ".join(words).strip()
     if len(query) > 250 or (COMMANDS[args.mode].required and not query):
         parser.error("indique un nom de 1 à 250 caractères")
-    if args.mode == "carte" and args.cible in {"quete", "objet"} and not query:
+    if args.mode == "carte" and args.cible in {"quete", "objet", "zone"} and not query:
         parser.error(f"indique le nom pour « carte {args.cible} »")
     message = {"version": 1, "mode": args.mode, "query": query, "fuseau": local_zone()}
     if args.mode == "chasse" and getattr(args, "liste", False):

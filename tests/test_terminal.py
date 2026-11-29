@@ -46,6 +46,11 @@ class TerminalTest(unittest.TestCase):
     def test_terminal_sends_map_target(self):
         self.assert_request(["carte", "vents", "ici"], {"version": 1, "mode": "carte", "query": "ici", "cible": "vents"})
         self.assert_request(["carte", "efface"], {"version": 1, "mode": "carte", "query": "", "cible": "efface"})
+        # A flag at map coordinates: --coord X Y ends the zone name.
+        self.assert_request(["carte", "zone", "Solution Neuf", "--coord", "22.3", "16.7"],
+                            {"version": 1, "mode": "carte", "query": "Solution Neuf 22.3 16.7", "cible": "zone"})
+        self.assert_request(["carte", "zone", "Solution Neuf", "22.3", "16.7"],
+                            {"version": 1, "mode": "carte", "query": "Solution Neuf 22.3 16.7", "cible": "zone"})
 
     def test_terminal_sends_hunt(self):
         self.assert_request(["chasse"], {"version": 1, "mode": "carte", "query": "", "cible": "chasse"})

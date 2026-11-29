@@ -26,7 +26,7 @@ sur la carte du jeu). Les réponses sont en français.
 | Vie du jeu | `actualites` (Lodestone officiel : événements, maintenances, lettres du producteur, état des mondes ; sans le jeu) |
 | Économie (Universalis) | `vente`, `transfo`, `prix`, `liquidite`, `arbitrage`, `investissement`, `vendeur`, `ventes`, `farm gils`, `economie`, `gils`, `monnaies` |
 | Suivi | `historique`, `progression [aujourd'hui\|semaine\|mois]`, `suivi` (objectifs), `alertes`, `ff14 --veille` (notifications) |
-| Carte du jeu | `chasse`, `carte quete\|objet\|vents\|efface`, `exploration --carte`, `peche --carte` |
+| Carte du jeu | `chasse`, `carte quete\|objet\|vents\|zone\|efface` (`carte zone "Solution Neuf" 22.3 16.7`), `exploration --carte`, `peche --carte` |
 
 Chaque valeur dit d'où elle vient : **détecté** (lu dans le jeu), **calculé**, **estimé** (avec l'hypothèse),
 **manuel**, **en cache** (avec la date du relevé) ou **non lu** (avec la façon de le rendre lisible).
