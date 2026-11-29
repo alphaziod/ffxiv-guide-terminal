@@ -8,11 +8,23 @@ internal static class CollectionsText
 {
     internal static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
-    /// <summary>"33,8 %" (one decimal at most, French decimal comma).</summary>
-    internal static string Percent(int part, int total) =>
-        total <= 0 ? "0 %" : $"{(100d * part / total).ToString("0.#", French)} %";
+    /// <summary>Number format of the answer language (French by default).</summary>
+    private static CultureInfo Culture => Loc.Lang switch
+    {
+        "en" => CultureInfo.GetCultureInfo("en-US"),
+        "de" => CultureInfo.GetCultureInfo("de-DE"),
+        "ja" => CultureInfo.GetCultureInfo("ja-JP"),
+        _ => French,
+    };
 
-    internal static string Count(long value) => value.ToString("N0", French).Replace('\u202f', '\u00a0');
+    /// <summary>"33,8 %" in French (one decimal at most, decimal comma), "33.8%" in English and Japanese, "33,8 %" in German.</summary>
+    internal static string Percent(int part, int total)
+    {
+        var text = (total <= 0 ? 0d : 100d * part / total).ToString("0.#", Culture);
+        return Loc.Lang is "en" or "ja" ? $"{text}%" : $"{text} %";
+    }
+
+    internal static string Count(long value) => value.ToString("N0", Culture).Replace('\u202f', '\u00a0');
 
     /// <summary>Lower case, no accents, single spaces: the form used to compare player input with game names.</summary>
     internal static string Key(string text) => QuestGraph.Normalize(text);
@@ -29,7 +41,7 @@ internal static class CollectionsText
     {
         lines.AddRange(items.Take(max));
         if (items.Count > max)
-            lines.Add($"  … et {items.Count - max} autres : {more}");
+            lines.Add(Loc.F("  … et {0} autres : {1}", items.Count - max, more));
     }
 
     /// <summary>First word(s) of the query that equal a keyword (the keyword may also be given as a flag).</summary>
@@ -41,5 +53,22 @@ internal static class CollectionsText
     {
         var skip = words.Select(Key).ToHashSet();
         return string.Join(' ', query.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(word => !skip.Contains(Key(word))));
+    }
+}
+
+/// <summary>Cache of one object per game catalog and per answer language (names come from the game data of that language).</summary>
+internal sealed class LanguageCache<T> where T : class
+{
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameCatalog, Dictionary<string, T>> table = new();
+
+    internal T Get(GameCatalog data, Func<GameCatalog, T> build)
+    {
+        var perLanguage = table.GetOrCreateValue(data);
+        lock (perLanguage)
+        {
+            if (!perLanguage.TryGetValue(Loc.Lang, out var known))
+                perLanguage[Loc.Lang] = known = build(data);
+            return known;
+        }
     }
 }

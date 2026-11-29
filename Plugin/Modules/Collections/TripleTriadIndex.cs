@@ -13,8 +13,8 @@ internal sealed record TriadOpponent(uint Id, uint Npc, string Name, int Fee, ui
 internal sealed class TripleTriadIndex
 {
     private const uint CardActionType = 3357;
-    private static readonly ConditionalWeakTable<GameCatalog, TripleTriadIndex> Cache = new();
-    internal static TripleTriadIndex For(GameCatalog data) => Cache.GetValue(data, static key => new TripleTriadIndex(key));
+    private static readonly LanguageCache<TripleTriadIndex> Cache = new();
+    internal static TripleTriadIndex For(GameCatalog data) => Cache.Get(data, static key => new TripleTriadIndex(key));
 
     private readonly GameCatalog data;
     internal IReadOnlyList<TriadOpponent> Opponents { get; }
@@ -57,11 +57,11 @@ internal sealed class TripleTriadIndex
 
     internal IEnumerable<TriadOpponent> OpponentsRewarding(uint cardId) => rewardOpponents[cardId];
 
-    internal string CardName(uint id) => data.Sheet<TripleTriadCard>().GetRowOrDefault(id)?.Name.ExtractText() ?? $"carte #{id}";
+    internal string CardName(uint id) => data.Sheet<TripleTriadCard>().GetRowOrDefault(id)?.Name.ExtractText() ?? Loc.F("carte #{0}", id);
 
     /// <summary>"Roger — Forêt de l'est (X 21.0 · Y 18.5) · éthérite …" (the opponent's position, when known).</summary>
     internal string Where(Locator locator, TriadOpponent opponent) =>
-        opponent.Level.RowId > 0 ? locator.Describe(opponent.Level, opponent.Name) ?? opponent.Name : $"{opponent.Name} (position non répertoriée)";
+        opponent.Level.RowId > 0 ? locator.Describe(opponent.Level, opponent.Name) ?? opponent.Name : Loc.F("{0} (position non répertoriée)", opponent.Name);
 
     /// <summary>How a card can be obtained, apart from the item that unlocks it: matches, packs, quests.</summary>
     internal IEnumerable<Origin> CardOrigins(uint cardId)
@@ -69,10 +69,10 @@ internal sealed class TripleTriadIndex
         var locator = new Locator(data);
         foreach (var opponent in OpponentsRewarding(cardId).Take(4))
             yield return new Origin(Ease.Luck, false,
-                $"victoire contre {Where(locator, opponent)} (la carte fait partie des {opponent.Rewards.Length} récompenses possibles, tirage au sort)");
+                Loc.F("victoire contre {0} (la carte fait partie des {1} récompenses possibles, tirage au sort)", Where(locator, opponent), opponent.Rewards.Length));
         var resident = data.Sheet<TripleTriadCardResident>().GetRowOrDefault(cardId);
         if (resident is { Quest.RowId: > 0 } && data.Sheet<Quest>().GetRowOrDefault(resident.Value.Quest.RowId) is { } quest && quest.RowId >= 65_536
             && quest.Reward.Any(reward => reward.RowId > 0 && cardOfItem.TryGetValue(reward.RowId, out var card) && card == cardId))
-            yield return new Origin(Ease.Reward, false, $"récompense de {locator.Quest(quest.RowId)}");
+            yield return new Origin(Ease.Reward, false, Loc.F("récompense de {0}", locator.Quest(quest.RowId)));
     }
 }

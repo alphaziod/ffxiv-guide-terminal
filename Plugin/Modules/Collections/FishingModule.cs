@@ -20,8 +20,8 @@ internal sealed record FishInfo(uint LogId, uint ItemId, string Name, bool Spear
 
 internal sealed class FishCatalog
 {
-    private static readonly ConditionalWeakTable<GameCatalog, FishCatalog> Cache = new();
-    internal static FishCatalog For(GameCatalog data) => Cache.GetValue(data, static key => new FishCatalog(key));
+    private static readonly LanguageCache<FishCatalog> Cache = new();
+    internal static FishCatalog For(GameCatalog data) => Cache.Get(data, static key => new FishCatalog(key));
 
     internal IReadOnlyList<FishInfo> All { get; }
 
@@ -93,7 +93,7 @@ internal sealed partial class FishingModule : IGuideModule
 {
     private const int MaxListed = 25;
     private const int MaxPins = 12;
-    private const string NoConditions = "non disponible dans les données du jeu";
+    private static string NoConditions => Loc.T("non disponible dans les données du jeu");
 
     public IReadOnlyCollection<string> Modes => ["peche"];
 
@@ -108,11 +108,13 @@ internal sealed partial class FishingModule : IGuideModule
         bool? Caught(FishInfo info) => info.Spear ? snapshot?.Speared?.Contains(info.LogId) : snapshot?.Caught?.Contains(info.LogId);
         var line = new List<string>();
         int? Count(bool spear) => (spear ? snapshot?.Speared : snapshot?.Caught) is null ? null : fish.Count(info => info.Spear == spear && Caught(info) == true);
-        var line1 = new[] { (Spear: false, Label: "poissons du carnet de pêche"), (Spear: true, Label: "poissons à la foëne") }
+        var line1 = new[] { (Spear: false, Label: Loc.T("poissons du carnet de pêche")), (Spear: true, Label: Loc.T("poissons à la foëne")) }
             .Select(entry => Count(entry.Spear) is { } n
-                ? $"{n}/{fish.Count(info => info.Spear == entry.Spear)} {entry.Label} ({CollectionsText.Percent(n, fish.Count(info => info.Spear == entry.Spear))})"
-                : $"{entry.Label} : non lu ({fish.Count(info => info.Spear == entry.Spear)} dans les données)");
-        line.Add($"Pêche — {string.Join(" · ", line1)}{(snapshot is { Caught: not null } || snapshot is { Speared: not null } ? ", détecté" : " — ouvre le carnet de pêche une fois pour le lire")}.");
+                ? Loc.F("{0}/{1} {2} ({3})", n, fish.Count(info => info.Spear == entry.Spear), entry.Label, CollectionsText.Percent(n, fish.Count(info => info.Spear == entry.Spear)))
+                : Loc.F("{0} : non lu ({1} dans les données)", entry.Label, fish.Count(info => info.Spear == entry.Spear)));
+        line.Add(snapshot is { Caught: not null } || snapshot is { Speared: not null }
+            ? Loc.F("Pêche — {0}, détecté.", string.Join(" · ", line1))
+            : Loc.F("Pêche — {0} — ouvre le carnet de pêche une fois pour le lire.", string.Join(" · ", line1)));
 
         IEnumerable<FishInfo> scope = fish;
         string? label = null;
@@ -123,61 +125,63 @@ internal sealed partial class FishingModule : IGuideModule
                 || CollectionsText.Contains(info.Expansion, query)).ToArray();
             scope = byFish.Length > 0 && (byZone.Length == 0 || byFish.Any(info => CollectionsText.Key(info.Name) == CollectionsText.Key(query))) ? byFish : byZone;
             if (!scope.Any())
-                return GuideReply.Error($"Aucun poisson ni aucun point de pêche ne correspond à « {query} » (nom, zone, région ou extension).");
+                return GuideReply.Error(Loc.F("Aucun poisson ni aucun point de pêche ne correspond à « {0} » (nom, zone, région ou extension).", query));
             label = query;
         }
         else if (wantMap)
         {
             var here = fish.Where(info => info.Spots.Any(spot => spot.Territory == context.Character.TerritoryId)).ToArray();
             if (here.Length == 0)
-                return GuideReply.Error("Aucun point de pêche dans la zone actuelle. Précise une zone : `peche Noscea orientale --carte`.");
+                return GuideReply.Error(Loc.T("Aucun point de pêche dans la zone actuelle. Précise une zone : `peche Noscea orientale --carte`."));
             scope = here;
-            label = context.Data.Zone(context.Character.TerritoryId) ?? "zone actuelle";
+            label = context.Data.Zone(context.Character.TerritoryId) ?? Loc.T("zone actuelle");
         }
 
         var scoped = scope.ToArray();
         var show = onlyMissing && snapshot is not null ? scoped.Where(info => Caught(info) != true).ToArray() : scoped;
         if (onlyMissing && snapshot is null)
-            line.Add("Impossible de dire ce qui manque sans lecture ; voici les poissons (calculé).");
+            line.Add(Loc.T("Impossible de dire ce qui manque sans lecture ; voici les poissons (calculé)."));
         if (label is null && !onlyMissing)
         {
             foreach (var group in fish.GroupBy(info => (info.ExpansionOrder, info.Expansion)).OrderBy(group => group.Key.ExpansionOrder))
             {
                 var done = snapshot is null ? (int?)null : group.Count(info => Caught(info) == true);
-                line.Add(done is { } n ? $"  {group.Key.Expansion} : {n}/{group.Count()} ({CollectionsText.Percent(n, group.Count())})" : $"  {group.Key.Expansion} : {group.Count()} poissons (non lu)");
+                line.Add(done is { } n ? Loc.F("  {0} : {1}/{2} ({3})", Loc.T(group.Key.Expansion), n, group.Count(), CollectionsText.Percent(n, group.Count())) : Loc.F("  {0} : {1} poissons (non lu)", Loc.T(group.Key.Expansion), group.Count()));
             }
-            line.Add("Détail : `peche ZONE`, `peche NOM_DU_POISSON`, `peche --manquants`, `peche ZONE --carte`. Conditions horaires et météo : " + NoConditions + ".");
+            line.Add(Loc.F("Détail : `peche ZONE`, `peche NOM_DU_POISSON`, `peche --manquants`, `peche ZONE --carte`. Conditions horaires et météo : {0}.", NoConditions));
         }
         else
         {
             if (label is not null)
             {
                 var done = snapshot is null ? (int?)null : scoped.Count(info => Caught(info) == true);
-                line.Add(done is { } n ? $"« {label} » : {n}/{scoped.Length} ({CollectionsText.Percent(n, scoped.Length)}), détecté." : $"« {label} » : {scoped.Length} poissons (état non lu).");
+                line.Add(done is { } n ? Loc.F("« {0} » : {1}/{2} ({3}), détecté.", label, n, scoped.Length, CollectionsText.Percent(n, scoped.Length)) : Loc.F("« {0} » : {1} poissons (état non lu).", label, scoped.Length));
             }
             var detailed = show.Length <= 5;
             if (show.Length == 0)
-                line.Add("Aucun poisson à afficher : tout est pêché.");
+                line.Add(Loc.T("Aucun poisson à afficher : tout est pêché."));
             else
-                CollectionsText.AddCapped(line, [.. show.SelectMany(info => Describe(info, Caught(info), detailed))], detailed ? MaxListed * 2 : MaxListed, "précise la zone ou le poisson, ou `--json`");
+                CollectionsText.AddCapped(line, [.. show.SelectMany(info => Describe(info, Caught(info), detailed))], detailed ? MaxListed * 2 : MaxListed, Loc.T("précise la zone ou le poisson, ou `--json`"));
             if (detailed && show.Length > 0)
-                line.Add($"Conditions horaires et météo : {NoConditions}.");
+                line.Add(Loc.F("Conditions horaires et météo : {0}.", NoConditions));
         }
 
         if (wantMap)
         {
             var spots = show.SelectMany(info => info.Spots.Where(spot => spot.World is not null && (label is null || spot.Territory == (query.Length > 0 ? spot.Territory : context.Character.TerritoryId)))
                     .Select(spot => (Spot: spot, Fish: info.Name))).GroupBy(pair => (pair.Spot.Territory, pair.Spot.World)).Take(MaxPins).ToArray();
-            var pins = spots.Select(group => context.Data.Pin(group.Key.Territory, group.Key.World!.Value, $"{group.First().Spot.Name} ({string.Join(", ", group.Select(pair => pair.Fish).Distinct().Take(3))})")).OfType<MapPin>().ToList();
+            var pins = spots.Select(group => context.Data.Pin(group.Key.Territory, group.Key.World!.Value, $"{Loc.T(group.First().Spot.Name)} ({string.Join(", ", group.Select(pair => pair.Fish).Distinct().Take(3))})")).OfType<MapPin>().ToList();
             if (pins.Count == 0)
-                line.Add("Carte : aucun point de pêche localisé pour ces poissons.");
+                line.Add(Loc.T("Carte : aucun point de pêche localisé pour ces poissons."));
             else if (context.Map is null)
-                line.Add("Carte : indisponible dans ce contexte.");
+                line.Add(Loc.T("Carte : indisponible dans ce contexte."));
             else
             {
                 var sameMap = pins.GroupBy(pin => pin.MapId).OrderByDescending(group => group.Count()).First().ToList();
-                var error = context.Map.Show(sameMap, $"Pêche — {label ?? "poissons manquants"}");
-                line.Add(error ?? $"Carte : {sameMap.Count} point{(sameMap.Count > 1 ? "s" : "")} de pêche marqué{(sameMap.Count > 1 ? "s" : "")}{(sameMap.Count < pins.Count ? " (une seule carte à la fois : précise la zone pour les autres)" : "")}.");
+                var error = context.Map.Show(sameMap, Loc.F("Pêche — {0}", label ?? Loc.T("poissons manquants")));
+                line.Add(error ?? (sameMap.Count > 1
+                    ? Loc.F("Carte : {0} points de pêche marqués{1}.", sameMap.Count, OtherMaps(sameMap.Count, pins.Count))
+                    : Loc.F("Carte : {0} point de pêche marqué{1}.", sameMap.Count, OtherMaps(sameMap.Count, pins.Count))));
             }
         }
 
@@ -197,22 +201,27 @@ internal sealed partial class FishingModule : IGuideModule
         };
     }
 
+    private static string OtherMaps(int shown, int total) => shown < total
+        ? Loc.T(" (une seule carte à la fois : précise la zone pour les autres)")
+        : "";
+
     private static IEnumerable<string> Describe(FishInfo info, bool? caught, bool detailed)
     {
-        var state = caught switch { true => "pêché", false => "manquant", _ => "état non lu" };
-        var kind = info.Spear ? "foëne" : "ligne";
+        var state = caught switch { true => Loc.T("pêché"), false => Loc.T("manquant"), _ => Loc.T("état non lu") };
+        var kind = info.Spear ? Loc.T("foëne") : Loc.T("ligne");
+        var expansion = Loc.T(info.Expansion);
         var first = info.Spots.FirstOrDefault();
         if (!detailed)
         {
-            yield return $"  - {info.Name} [{state}] ({kind}) — {(first is null ? "point non répertorié" : $"{first.Zone}, {first.Name}{(first.Coordinates is null ? "" : $" ({first.Coordinates})")}")}{(info.Spots.Count > 1 ? $" +{info.Spots.Count - 1}" : "")}";
+            yield return $"  - {info.Name} [{state}] ({kind}) — {(first is null ? Loc.T("point non répertorié") : $"{first.Zone}, {Loc.T(first.Name)}{(first.Coordinates is null ? "" : $" ({first.Coordinates})")}")}{(info.Spots.Count > 1 ? $" +{info.Spots.Count - 1}" : "")}";
             yield break;
         }
-        yield return $"  - {info.Name} [{state}] ({kind}, {info.Expansion})";
+        yield return $"  - {info.Name} [{state}] ({kind}, {expansion})";
         if (info.Spots.Count == 0)
-            yield return "      Point de pêche : non répertorié dans les données du jeu (pêche en mer ou lieu non lié à une zone).";
+            yield return Loc.T("      Point de pêche : non répertorié dans les données du jeu (pêche en mer ou lieu non lié à une zone).");
         foreach (var spot in info.Spots.Take(6))
-            yield return $"      {(spot.Shadow ? "Ombre" : "Point")} : {spot.Zone} — {spot.Name}{(spot.Coordinates is null ? "" : $" ({spot.Coordinates})")} · niveau {spot.Level}{(spot.Rare ? " · point rare" : "")}";
+            yield return Loc.F("      {0} : {1} — {2}{3} · niveau {4}{5}", spot.Shadow ? Loc.T("Ombre") : Loc.T("Point"), spot.Zone, Loc.T(spot.Name), spot.Coordinates is null ? "" : $" ({spot.Coordinates})", spot.Level, spot.Rare ? Loc.T(" · point rare") : "");
         if (info.Spots.Count > 6)
-            yield return $"      … et {info.Spots.Count - 6} autres points.";
+            yield return Loc.F("      … et {0} autres points.", info.Spots.Count - 6);
     }
 }

@@ -19,10 +19,10 @@ internal sealed record AchievementInfo(uint Id, string Name, string Description,
 internal sealed class AchievementCatalog
 {
     /// <summary>Kind of achievements that new characters can no longer earn.</summary>
-    internal const string LegacyKind = "Legacy";
+    internal const uint LegacyKindId = 13;
 
-    private static readonly ConditionalWeakTable<GameCatalog, AchievementCatalog> Cache = new();
-    internal static AchievementCatalog For(GameCatalog data) => Cache.GetValue(data, static key => new AchievementCatalog(key));
+    private static readonly LanguageCache<AchievementCatalog> Cache = new();
+    internal static AchievementCatalog For(GameCatalog data) => Cache.Get(data, static key => new AchievementCatalog(key));
 
     internal IReadOnlyList<AchievementInfo> All { get; }
     internal int Unused { get; }
@@ -43,21 +43,22 @@ internal sealed class AchievementCatalog
                 found.RowId, found.Name.ExtractText(), row.Points, row.Type, [.. row.Data.Select(entry => entry.RowId)], row.Title.RowId, row.Item.RowId));
         }
         Unused = rows.Length - list.Count;
-        Legacy = list.Count(info => info.KindName == LegacyKind);
+        Legacy = list.Count(info => info.Kind == LegacyKindId);
         All = list;
     }
 
     /// <summary>Achievements counted in the totals: everything but the Legacy kind.</summary>
-    internal IEnumerable<AchievementInfo> Obtainable => All.Where(info => info.KindName != LegacyKind);
+    internal IEnumerable<AchievementInfo> Obtainable => All.Where(info => info.Kind != LegacyKindId);
 }
 
 internal sealed partial class AchievementsModule : IGuideModule
 {
     private const int MaxListed = 25;
-    private static readonly Regex MinionCount = new(@"^Obtenir (\d+) mascottes différentes\.$", RegexOptions.Compiled);
-    private static readonly Regex CardCount = new(@"^Obtenir (\d+) cartes de Triple Triade différentes\.$", RegexOptions.Compiled);
-    private static readonly Regex OrchestrionCount = new(@"^Ajouter (\d+) rouleaux différents à votre liste de morceaux pour orchestrion\.$", RegexOptions.Compiled);
-    private static readonly Regex MountCount = new(@"^Obtenir (\d+) montures( différentes)?\.$", RegexOptions.Compiled);
+    // The wording of the achievement is in the game language: one alternative per language (fr, en, de, ja).
+    private static readonly Regex MinionCount = new(@"^(?:Obtenir (\d+) mascottes différentes\.|Obtain (\d+) minions\.|(\d+) verschiedene Begleiter erworben\.|ミニオンを(\d+)種類集める)$", RegexOptions.Compiled);
+    private static readonly Regex CardCount = new(@"^(?:Obtenir (\d+) cartes de Triple Triade différentes\.|Obtain (\d+) unique Triple Triad cards\.|(\d+) verschiedene Triple Triad-Karten erhalten\.|トリプルトライアドのカードを(\d+)種類入手する)$", RegexOptions.Compiled);
+    private static readonly Regex OrchestrionCount = new(@"^(?:Ajouter (\d+) rouleaux différents à votre liste de morceaux pour orchestrion\.|Add (\d+) unique music rolls to your orchestrion\.|Dem Orchestrion (\d+) Musikstücke hinzugefügt\.|オーケストリオン譜面帳に、(\d+)種類の楽曲を登録する)$", RegexOptions.Compiled);
+    private static readonly Regex MountCount = new(@"^(?:Obtenir (\d+) montures(?: différentes)?\.|Obtain (\d+) (?:different )?mounts\.)$", RegexOptions.Compiled);
 
     public IReadOnlyCollection<string> Modes => ["hauts-faits"];
 
@@ -73,17 +74,19 @@ internal sealed partial class AchievementsModule : IGuideModule
         if (scope.Count == 0)
             scope = [.. all.Where(info => CollectionsText.Contains(info.Name, filter))];
         if (scope.Count == 0)
-            return GuideReply.Error($"Aucune catégorie ni aucun haut fait ne correspond à « {filter} ». Types : {string.Join(", ", all.Select(info => info.KindName).Distinct())}.");
+            return GuideReply.Error(Loc.F("Aucune catégorie ni aucun haut fait ne correspond à « {0} ». Types : {1}.", filter, string.Join(", ", all.Select(info => info.KindName).Distinct())));
 
         if (snapshot is not { ListLoaded: true, Complete: { } complete })
         {
             var lines = new List<string>
             {
-                $"Hauts faits — non lu : ouvre la fenêtre des hauts faits une fois (le jeu ne charge la liste qu’à ce moment-là), puis relance la commande.",
-                $"{CollectionsText.Count(scope.Count)} hauts faits obtenables dans les données du jeu{(filter.Length > 0 ? $" pour « {filter} »" : "")} (calculé).",
+                Loc.T("Hauts faits — non lu : ouvre la fenêtre des hauts faits une fois (le jeu ne charge la liste qu’à ce moment-là), puis relance la commande."),
+                filter.Length > 0
+                    ? Loc.F("{0} hauts faits obtenables dans les données du jeu pour « {1} » (calculé).", CollectionsText.Count(scope.Count), filter)
+                    : Loc.F("{0} hauts faits obtenables dans les données du jeu (calculé).", CollectionsText.Count(scope.Count)),
             };
             if (wantNear)
-                lines.Add("« proches » demande la liste lue : impossible sans elle.");
+                lines.Add(Loc.T("« proches » demande la liste lue : impossible sans elle."));
             return new GuideReply(true, lines) { Data = new { lu = false, total = scope.Count } };
         }
 
@@ -91,10 +94,12 @@ internal sealed partial class AchievementsModule : IGuideModule
         var points = scope.Where(info => complete.Contains(info.Id)).Sum(info => info.Points);
         var output = new List<string>
         {
-            $"Hauts faits{(filter.Length > 0 ? $" « {filter} »" : "")} — {CollectionsText.Count(done)}/{CollectionsText.Count(scope.Count)} ({CollectionsText.Percent(done, scope.Count)}), détecté ; {CollectionsText.Count(points)} points (calculé).",
+            filter.Length > 0
+                ? Loc.F("Hauts faits « {0} » — {1}/{2} ({3}), détecté ; {4} points (calculé).", filter, CollectionsText.Count(done), CollectionsText.Count(scope.Count), CollectionsText.Percent(done, scope.Count), CollectionsText.Count(points))
+                : Loc.F("Hauts faits — {0}/{1} ({2}), détecté ; {3} points (calculé).", CollectionsText.Count(done), CollectionsText.Count(scope.Count), CollectionsText.Percent(done, scope.Count), CollectionsText.Count(points)),
         };
         if (catalog.Legacy > 0 && filter.Length == 0)
-            output.Add($"{catalog.Legacy} hauts faits Legacy (plus obtenables) et {catalog.Unused} lignes sans catégorie sont exclus des totaux.");
+            output.Add(Loc.F("{0} hauts faits Legacy (plus obtenables) et {1} lignes sans catégorie sont exclus des totaux.", catalog.Legacy, catalog.Unused));
 
         object? extra = null;
         if (wantNear)
@@ -107,19 +112,19 @@ internal sealed partial class AchievementsModule : IGuideModule
             foreach (var group in groups)
             {
                 var finished = group.Count(info => complete.Contains(info.Id));
-                output.Add($"  {group.Key} : {finished}/{group.Count()} ({CollectionsText.Percent(finished, group.Count())})");
+                output.Add(Loc.F("  {0} : {1}/{2} ({3})", group.Key, finished, group.Count(), CollectionsText.Percent(finished, group.Count())));
             }
             if (filter.Length > 0)
             {
                 var open = scope.Where(info => !complete.Contains(info.Id)).ToList();
                 if (open.Count > 0)
                 {
-                    output.Add($"À faire ({open.Count}) :");
-                    CollectionsText.AddCapped(output, [.. open.Select(info => $"  - {info.Name} — {info.Description}")], MaxListed, "précise la catégorie ou le nom");
+                    output.Add(Loc.F("À faire ({0}) :", open.Count));
+                    CollectionsText.AddCapped(output, [.. open.Select(info => $"  - {info.Name} — {info.Description}")], MaxListed, Loc.T("précise la catégorie ou le nom"));
                 }
             }
             else
-                output.Add("Détail : `hauts-faits NOM_DE_CATÉGORIE`, `hauts-faits proches`, `hauts-faits recompenses`.");
+                output.Add(Loc.T("Détail : `hauts-faits NOM_DE_CATÉGORIE`, `hauts-faits proches`, `hauts-faits recompenses`."));
         }
         return new GuideReply(true, output)
         {
@@ -164,15 +169,15 @@ internal sealed partial class AchievementsModule : IGuideModule
             ];
             foreach (var (key, unit, pattern) in templates)
                 if (pattern.Match(info.Description) is { Success: true } match && counts.TryGetValue(key, out var have))
-                    rows.Add(new NearRow(info, have, int.Parse(match.Groups[1].Value), unit));
+                    rows.Add(new NearRow(info, have, int.Parse(match.Groups.Cast<Group>().Skip(1).First(group => group.Success).Value), unit));
         }
         var near = rows.Where(row => row.Done < row.Target).OrderBy(row => row.Target - row.Done).ThenBy(row => row.Info.Name, StringComparer.OrdinalIgnoreCase).ToList();
         if (near.Count == 0)
-            output.Add("Aucun haut fait « proche » calculable : le jeu ne donne pas les compteurs (ennemis vaincus, PGS gagnés…). Seuls les hauts faits de collection lus ou composés d’autres hauts faits sont calculables.");
+            output.Add(Loc.T("Aucun haut fait « proche » calculable : le jeu ne donne pas les compteurs (ennemis vaincus, PGS gagnés…). Seuls les hauts faits de collection lus ou composés d’autres hauts faits sont calculables."));
         else
         {
-            output.Add($"Proches de la fin ({near.Count}, calculé à partir des collections et hauts faits détectés ; les autres compteurs ne sont pas lisibles) :");
-            CollectionsText.AddCapped(output, [.. near.Select(row => $"  - {row.Info.Name} ({row.Info.CategoryName}) — {row.Done}/{row.Target} {row.Unit}, reste {row.Target - row.Done}")], MaxListed, "`--json`");
+            output.Add(Loc.F("Proches de la fin ({0}, calculé à partir des collections et hauts faits détectés ; les autres compteurs ne sont pas lisibles) :", near.Count));
+            CollectionsText.AddCapped(output, [.. near.Select(row => Loc.F("  - {0} ({1}) — {2}/{3} {4}, reste {5}", row.Info.Name, row.Info.CategoryName, row.Done, row.Target, Loc.T(row.Unit), row.Target - row.Done))], MaxListed, "`--json`");
         }
         return near.Select(row => new { id = row.Info.Id, nom = row.Info.Name, actuel = row.Done, objectif = row.Target, unite = row.Unit }).ToArray();
     }
@@ -192,17 +197,17 @@ internal sealed partial class AchievementsModule : IGuideModule
                 var masculine = title.Masculine.ExtractText();
                 var feminine = title.Feminine.ExtractText();
                 var name = masculine == feminine || feminine.Length == 0 ? masculine : $"{masculine} / {feminine}";
-                var state = snapshot.TitleListLoaded && snapshot.Titles is { } owned ? (owned.Contains(info.TitleId) ? "titre obtenu, détecté" : "titre non obtenu, détecté") : "état du titre non lu : ouvre la fenêtre des titres une fois";
-                parts.Add($"titre « {name} » ({state})");
+                var state = snapshot.TitleListLoaded && snapshot.Titles is { } owned ? (owned.Contains(info.TitleId) ? Loc.T("titre obtenu, détecté") : Loc.T("titre non obtenu, détecté")) : Loc.T("état du titre non lu : ouvre la fenêtre des titres une fois");
+                parts.Add(Loc.F("titre « {0} » ({1})", name, state));
             }
             if (info.ItemId > 0 && items.GetRowOrDefault(info.ItemId)?.Name.ExtractText() is { Length: > 0 } itemName)
-                parts.Add($"objet « {itemName} »");
+                parts.Add(Loc.F("objet « {0} »", itemName));
             if (parts.Count > 0)
                 rows.Add((info, string.Join(" + ", parts), complete.Contains(info.Id)));
         }
         var open = rows.Where(row => !row.Done).ToList();
-        output.Add($"Récompenses : {rows.Count} hauts faits donnent un titre ou un objet, dont {open.Count} pas encore terminés.");
-        CollectionsText.AddCapped(output, [.. open.Select(row => $"  - {row.Info.Name} — {row.Reward}")], MaxListed, "`hauts-faits recompenses CATÉGORIE`");
+        output.Add(Loc.F("Récompenses : {0} hauts faits donnent un titre ou un objet, dont {1} pas encore terminés.", rows.Count, open.Count));
+        CollectionsText.AddCapped(output, [.. open.Select(row => $"  - {row.Info.Name} — {row.Reward}")], MaxListed, Loc.T("`hauts-faits recompenses CATÉGORIE`"));
         return rows.Take(300).Select(row => new { id = row.Info.Id, nom = row.Info.Name, termine = row.Done, recompense = row.Reward }).ToArray();
     }
 }
