@@ -16,7 +16,12 @@ internal sealed record CollectionEntry(uint Id, uint Probe, string Name, uint[] 
 
 /// <param name="Key">Stable key used in the snapshot and in --json ("montures").</param>
 /// <param name="Excluded">Sheet rows left out of the totals (empty or unused lines).</param>
-internal sealed record CollectionKind(string Key, string Label, string[] Aliases, IReadOnlyList<CollectionEntry> Entries, int Excluded, string ExclusionReason);
+internal sealed record CollectionKind(string Key, string Label, string[] Aliases, IReadOnlyList<CollectionEntry> Entries, int Excluded, string ExclusionReason)
+{
+    /// <summary>Label and exclusion reason in the answer language (the stored texts are French, like the keys on disk).</summary>
+    internal string Display => Loc.T(Label);
+    internal string ExclusionDisplay => Loc.T(ExclusionReason);
+}
 
 internal sealed class CollectionCatalog
 {
@@ -25,9 +30,9 @@ internal sealed class CollectionCatalog
         BuddyEquipAction = 1013, UnlockLinkAction = 2633, GlassesAction = 37312;
     private const uint OrchestrionRollCategory = 94;
 
-    private static readonly ConditionalWeakTable<GameCatalog, CollectionCatalog> Cache = new();
+    private static readonly LanguageCache<CollectionCatalog> Cache = new();
 
-    internal static CollectionCatalog For(GameCatalog data) => Cache.GetValue(data, static key => new CollectionCatalog(key));
+    internal static CollectionCatalog For(GameCatalog data) => Cache.Get(data, static key => new CollectionCatalog(key));
 
     internal IReadOnlyList<CollectionKind> Kinds { get; }
 
@@ -35,7 +40,7 @@ internal sealed class CollectionCatalog
     internal ILookup<uint, string> TitleAchievements { get; private set; } = Array.Empty<string>().ToLookup(_ => 0u);
 
     /// <summary>Item (unlock object) name by id, from the French sheet.</summary>
-    internal string ItemName(uint id) => items.GetValueOrDefault(id).Name ?? $"objet #{id}";
+    internal string ItemName(uint id) => items.GetValueOrDefault(id).Name ?? Loc.F("objet #{0}", id);
 
     private readonly Dictionary<uint, (string Name, uint ItemAction)> items = [];
 

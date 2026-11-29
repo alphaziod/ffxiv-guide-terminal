@@ -18,19 +18,28 @@ internal enum Ease { Buy, Reward, Luck, Unknown }
 /// content (duty drops). Null: depends on how the currency or achievement is earned, so never counted as solo.</param>
 internal sealed record Origin(Ease Ease, bool Easy, string Text, MapPin? Pin = null, bool? Solo = null)
 {
-    internal static string Label(Ease ease) => ease switch
+    /// <summary>The category in French: it stays French in the data of the answer (the terminal compares it).</summary>
+    internal static string FrenchLabel(Ease ease) => ease switch
     {
         Ease.Buy => "garanti à l’achat",
         Ease.Reward => "récompense garantie",
         Ease.Luck => "dépend de la chance",
         _ => "inconnue",
     };
+
+    internal static string Label(Ease ease) => ease switch
+    {
+        Ease.Buy => Loc.T("garanti à l’achat"),
+        Ease.Reward => Loc.T("récompense garantie"),
+        Ease.Luck => Loc.T("dépend de la chance"),
+        _ => Loc.T("inconnue"),
+    };
 }
 
 internal sealed class OriginIndex
 {
-    private static readonly ConditionalWeakTable<GameCatalog, OriginIndex> Cache = new();
-    internal static OriginIndex For(GameCatalog data) => Cache.GetValue(data, static key => new OriginIndex(key));
+    private static readonly LanguageCache<OriginIndex> Cache = new();
+    internal static OriginIndex For(GameCatalog data) => Cache.Get(data, static key => new OriginIndex(key));
 
     private const byte TomestoneCurrency = 16;
     private readonly GameCatalog data;
@@ -104,11 +113,11 @@ internal sealed class OriginIndex
                         continue;
                     var level = index.NpcLevels[npc].FirstOrDefault();
                     vendors.Add(level.RowId > 0 ? locator.Describe(level, name) ?? name : name);
-                    pin ??= level.RowId > 0 ? data.Pin(level, $"Vendeur {name}") with { Icon = MapIcons.Vendor } : null;
+                    pin ??= level.RowId > 0 ? data.Pin(level, Loc.F("Vendeur {0}", name)) with { Icon = MapIcons.Vendor } : null;
                 }
             }
-            var where = vendors.Count == 0 ? "vendeur non localisé dans les données" : string.Join(" ; ", vendors.Distinct().Take(2));
-            origins.Add(new Origin(Ease.Buy, openNow, $"achat {price} gils — {where}{(openNow ? "" : " (quête de déblocage de la boutique à faire)")}", pin, Solo: true));
+            var where = vendors.Count == 0 ? Loc.T("vendeur non localisé dans les données") : string.Join(" ; ", vendors.Distinct().Take(2));
+            origins.Add(new Origin(Ease.Buy, openNow, openNow ? Loc.F("achat {0} gils — {1}", price, where) : Loc.F("achat {0} gils — {1} (quête de déblocage de la boutique à faire)", price, where), pin, Solo: true));
         }
 
         // Currency exchanges.
@@ -117,7 +126,7 @@ internal sealed class OriginIndex
             var offer = group.First();
             var shopRow = data.Sheet<SpecialShop>().GetRowOrDefault(group.Key);
             var shopName = shopRow?.Name.ExtractText();
-            var seasonal = shopRow is { RequiredFestival.RowId: > 0 } ? " (boutique d’événement saisonnier : disponibilité actuelle non lue)" : "";
+            var seasonal = shopRow is { RequiredFestival.RowId: > 0 } ? Loc.T(" (boutique d’événement saisonnier : disponibilité actuelle non lue)") : "";
             var npc = npcsBySpecialShop[group.Key].Select(id => (Id: id, Name: npcNames.GetRowOrDefault(id)?.Singular.ExtractText()))
                 .FirstOrDefault(entry => !string.IsNullOrWhiteSpace(entry.Name));
             var where = "";
@@ -128,8 +137,8 @@ internal sealed class OriginIndex
             }
             else if (!string.IsNullOrWhiteSpace(shopName))
                 where = $" — {shopName}";
-            var locked = offer.Quest > 0 && !character.Completed(offer.Quest) ? " (déblocage par une quête)" : "";
-            origins.Add(new Origin(Ease.Buy, false, $"échange {offer.Cost}{where}{locked}{seasonal}"));
+            var locked = offer.Quest > 0 && !character.Completed(offer.Quest) ? Loc.T(" (déblocage par une quête)") : "";
+            origins.Add(new Origin(Ease.Buy, false, Loc.F("échange {0}", offer.Cost) + where + locked + seasonal));
         }
 
         // Quest and achievement rewards.
@@ -142,24 +151,24 @@ internal sealed class OriginIndex
                 continue;
             var done = character.Completed(quest);
             var easy = !done && access.Blockers.Length == 0 && access.Unknowns.Length == 0;
-            origins.Add(new Origin(Ease.Reward, easy, $"récompense de {locator.Quest(quest)}{(done ? " (déjà faite)" : easy ? " (accessible)" : "")}", Solo: true));
+            origins.Add(new Origin(Ease.Reward, easy, Loc.F("récompense de {0}", locator.Quest(quest)) + (done ? Loc.T(" (déjà faite)") : easy ? Loc.T(" (accessible)") : ""), Solo: true));
         }
         foreach (var achievement in index.AchievementRewards[itemId].Distinct().Take(3))
             if (data.Sheet<Achievement>().GetRowOrDefault(achievement)?.Name.ExtractText() is { Length: > 0 } name)
-                origins.Add(new Origin(Ease.Reward, false, $"récompense du haut fait « {name} »"));
+                origins.Add(new Origin(Ease.Reward, false, Loc.F("récompense du haut fait « {0} »", name)));
 
         // Random sources.
         var supplemental = data.Supplemental;
         if (supplemental.HasDutySource(itemId))
-            foreach (var line in supplemental.ItemSources(data, itemId).Where(line => !line.StartsWith("Source de ces données", StringComparison.Ordinal)).Take(2))
+            foreach (var line in supplemental.ItemSources(data, itemId).Where(line => !line.StartsWith(Loc.T("Source de ces données"), StringComparison.Ordinal)).Take(2))
                 origins.Add(new Origin(Ease.Luck, false, line, Solo: false));
         foreach (var spot in index.FishingSpots[itemId].Take(2))
-            origins.Add(new Origin(Ease.Luck, false, $"pêche : {GameCatalog.Join(data.Zone(spot.TerritoryType.RowId), data.Place(spot.PlaceName.RowId))}", Solo: true));
+            origins.Add(new Origin(Ease.Luck, false, Loc.F("pêche : {0}", GameCatalog.Join(data.Zone(spot.TerritoryType.RowId), data.Place(spot.PlaceName.RowId))), Solo: true));
         if (index.BasesByItem.Contains(itemId))
-            origins.Add(new Origin(Ease.Luck, false, "récolte (voir `objet` pour les points)", Solo: true));
+            origins.Add(new Origin(Ease.Luck, false, Loc.T("récolte (voir `objet` pour les points)"), Solo: true));
 
         if (item is { IsUntradable: false, ItemSearchCategory.RowId: > 0 })
-            origins.Add(new Origin(Ease.Buy, false, "tableau des ventes (prix non lu)", Solo: true));
+            origins.Add(new Origin(Ease.Buy, false, Loc.T("tableau des ventes (prix non lu)"), Solo: true));
         return [.. origins.OrderBy(origin => origin.Ease).ThenByDescending(origin => origin.Easy)];
     }
 }

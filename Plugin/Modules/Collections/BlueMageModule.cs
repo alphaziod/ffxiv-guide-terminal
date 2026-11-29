@@ -17,8 +17,8 @@ internal sealed record BlueSpell(uint Id, int Number, string Name, int Rank, str
 internal sealed class BlueSpellCatalog
 {
     private const byte KeyZone = 1, KeyDuty = 4;
-    private static readonly ConditionalWeakTable<GameCatalog, BlueSpellCatalog> Cache = new();
-    internal static BlueSpellCatalog For(GameCatalog data) => Cache.GetValue(data, static key => new BlueSpellCatalog(key));
+    private static readonly LanguageCache<BlueSpellCatalog> Cache = new();
+    internal static BlueSpellCatalog For(GameCatalog data) => Cache.Get(data, static key => new BlueSpellCatalog(key));
 
     internal IReadOnlyList<BlueSpell> All { get; }
 
@@ -69,8 +69,8 @@ internal sealed partial class BlueMageModule : IGuideModule
         var lines = new List<string>
         {
             count is { } n
-                ? $"Mage bleu — {n}/{spells.Count} sorts appris ({CollectionsText.Percent(n, spells.Count)}), détecté."
-                : $"Mage bleu — non lu : le jeu n’a pas donné la liste des sorts appris ({spells.Count} sorts dans les données, calculé ; ouvre le carnet des sorts de mage bleu une fois).",
+                ? Loc.F("Mage bleu — {0}/{1} sorts appris ({2}), détecté.", n, spells.Count, CollectionsText.Percent(n, spells.Count))
+                : Loc.F("Mage bleu — non lu : le jeu n’a pas donné la liste des sorts appris ({0} sorts dans les données, calculé ; ouvre le carnet des sorts de mage bleu une fois).", spells.Count),
         };
 
         IEnumerable<BlueSpell> scope = spells;
@@ -79,27 +79,27 @@ internal sealed partial class BlueMageModule : IGuideModule
             var found = spells.Where(spell => CollectionsText.Contains(spell.Name, query) || CollectionsText.Contains(spell.Monster, query)
                 || spell.Duty is not null && CollectionsText.Contains(spell.Duty, query) || spell.Zone is not null && CollectionsText.Contains(spell.Zone, query)).ToArray();
             if (found.Length == 0)
-                return GuideReply.Error($"Aucun sort de mage bleu ne correspond à « {query} » (nom, monstre, mission ou zone).");
+                return GuideReply.Error(Loc.F("Aucun sort de mage bleu ne correspond à « {0} » (nom, monstre, mission ou zone).", query));
             scope = found;
-            lines.Add($"{found.Length} sort{(found.Length > 1 ? "s" : "")} pour « {query} » :");
+            lines.Add(found.Length > 1 ? Loc.F("{0} sorts pour « {1} » :", found.Length, query) : Loc.F("1 sort pour « {0} » :", query));
         }
         else if (learned is not null)
-            lines.Add("Par rang : " + string.Join(" · ", spells.GroupBy(spell => spell.Rank).OrderBy(group => group.Key)
-                .Select(group => $"{new string('★', group.Key)} {group.Count(spell => learned.Contains(spell.Id))}/{group.Count()}")) + ".");
+            lines.Add(Loc.F("Par rang : {0}.", string.Join(" · ", spells.GroupBy(spell => spell.Rank).OrderBy(group => group.Key)
+                .Select(group => $"{new string('★', group.Key)} {group.Count(spell => learned.Contains(spell.Id))}/{group.Count()}"))));
 
         var show = onlyMissing && learned is not null ? scope.Where(spell => !learned.Contains(spell.Id)).ToArray() : scope.ToArray();
         if (onlyMissing && learned is null)
-            lines.Add("Impossible de dire ce qui manque sans cette lecture ; voici les sorts (calculé).");
+            lines.Add(Loc.T("Impossible de dire ce qui manque sans cette lecture ; voici les sorts (calculé)."));
         if (query.Length > 0 || onlyMissing)
         {
             var detailed = show.Length <= 6;
             if (show.Length == 0)
-                lines.Add(onlyMissing ? "Rien ne manque : tous les sorts sont appris." : "Aucun sort à afficher.");
+                lines.Add(onlyMissing ? Loc.T("Rien ne manque : tous les sorts sont appris.") : Loc.T("Aucun sort à afficher."));
             else
-                CollectionsText.AddCapped(lines, [.. show.SelectMany(spell => Describe(context, spell, learned, detailed))], detailed ? MaxListed * 2 : MaxListed, "précise le sort, le monstre ou la mission");
+                CollectionsText.AddCapped(lines, [.. show.SelectMany(spell => Describe(context, spell, learned, detailed))], detailed ? MaxListed * 2 : MaxListed, Loc.T("précise le sort, le monstre ou la mission"));
         }
         else
-            lines.Add("Détail : `mage-bleu --manquants`, `mage-bleu NOM_DU_SORT`, `mage-bleu MONSTRE_OU_MISSION`.");
+            lines.Add(Loc.T("Détail : `mage-bleu --manquants`, `mage-bleu NOM_DU_SORT`, `mage-bleu MONSTRE_OU_MISSION`."));
 
         return new GuideReply(true, lines)
         {
@@ -114,22 +114,22 @@ internal sealed partial class BlueMageModule : IGuideModule
 
     private static IEnumerable<string> Describe(ModuleContext context, BlueSpell spell, IReadOnlySet<uint>? learned, bool detailed)
     {
-        var state = learned is null ? "état non lu" : learned.Contains(spell.Id) ? "appris" : "manquant";
-        var where = spell.Duty is not null ? $"mission « {spell.Duty} »" : spell.Zone is not null ? $"zone {spell.Zone}" : "lieu non précisé dans les données";
+        var state = learned is null ? Loc.T("état non lu") : learned.Contains(spell.Id) ? Loc.T("appris") : Loc.T("manquant");
+        var where = spell.Duty is not null ? Loc.F("mission « {0} »", spell.Duty) : spell.Zone is not null ? Loc.F("zone {0}", spell.Zone) : Loc.T("lieu non précisé dans les données");
         var duty = spell.DutyId > 0 && context.Data.Sheet<ContentFinderCondition>().GetRowOrDefault(spell.DutyId) is { } row ? context.Character.DutyUnlocked(row) : null;
-        var dutyState = duty switch { true => " (débloquée)", false => " (à débloquer)", _ => "" };
+        var dutyState = duty switch { true => Loc.T(" (débloquée)"), false => Loc.T(" (à débloquer)"), _ => "" };
         if (!detailed)
         {
-            yield return $"  - n°{spell.Number} {spell.Name} [{state}] — {new string('★', spell.Rank)} · {spell.Monster} · {where}";
+            yield return Loc.F("  - n°{0} {1} [{2}] — {3} · {4} · {5}", spell.Number, spell.Name, state, new string('★', spell.Rank), spell.Monster, where);
             yield break;
         }
-        yield return $"  - n°{spell.Number} {spell.Name} [{state}] — {new string('★', spell.Rank)}";
-        yield return $"      Source : {spell.Monster}";
-        yield return $"      Où : {where}{dutyState}";
+        yield return Loc.F("  - n°{0} {1} [{2}] — {3}", spell.Number, spell.Name, state, new string('★', spell.Rank));
+        yield return Loc.F("      Source : {0}", spell.Monster);
+        yield return Loc.F("      Où : {0}{1}", where, dutyState);
         if (spell.Traits.Length > 0)
             yield return $"      {spell.Traits}";
         foreach (var quest in spell.Quests)
             if (context.Data.Sheet<Quest>().GetRowOrDefault(quest)?.Name.ExtractText() is { Length: > 0 } name)
-                yield return $"      Quête liée : {name} — {(context.Character.Completed(quest) ? "faite" : "à faire")} (détecté).";
+                yield return Loc.F("      Quête liée : {0} — {1} (détecté).", name, context.Character.Completed(quest) ? Loc.T("faite") : Loc.T("à faire"));
     }
 }

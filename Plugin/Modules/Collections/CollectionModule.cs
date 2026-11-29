@@ -41,7 +41,7 @@ internal sealed partial class CollectionModule : IGuideModule
         foreach (var kind in catalog.Kinds)
             matches.AddRange(kind.Entries.Where(entry => Matches(context.Data, entry, query)).Select(entry => (kind, entry)));
         if (matches.Count == 0)
-            return GuideReply.Error($"Aucune collection ni aucun élément ne correspond à « {query} ». Collections : {string.Join(", ", catalog.Kinds.Select(kind => kind.Label.ToLowerInvariant()))}.");
+            return GuideReply.Error(Loc.F("Aucune collection ni aucun élément ne correspond à « {0} ». Collections : {1}.", query, string.Join(", ", catalog.Kinds.Select(kind => kind.Display.ToLowerInvariant()))));
         return Search(context, catalog, snapshot, matches, query);
     }
 
@@ -60,18 +60,24 @@ internal sealed partial class CollectionModule : IGuideModule
         var lines = new List<string>
         {
             read.Length == 0
-                ? "Collections : non lu — la liste des éléments débloqués n’est pas disponible (personnage non chargé ?)."
-                : $"Collections — {CollectionsText.Count(done)}/{CollectionsText.Count(total)} éléments obtenus ({CollectionsText.Percent(done, total)}), détecté sur {read.Length} collection{(read.Length > 1 ? "s" : "")}.",
+                ? Loc.T("Collections : non lu — la liste des éléments débloqués n’est pas disponible (personnage non chargé ?).")
+                : read.Length > 1
+                    ? Loc.F("Collections — {0}/{1} éléments obtenus ({2}), détecté sur {3} collections.", CollectionsText.Count(done), CollectionsText.Count(total), CollectionsText.Percent(done, total), read.Length)
+                    : Loc.F("Collections — {0}/{1} éléments obtenus ({2}), détecté sur {3} collection.", CollectionsText.Count(done), CollectionsText.Count(total), CollectionsText.Percent(done, total), read.Length),
         };
         foreach (var (kind, owned) in rows)
             lines.Add(owned is { } count
-                ? $"  {kind.Label} : {CollectionsText.Count(count)}/{CollectionsText.Count(kind.Entries.Count)} ({CollectionsText.Percent(count, kind.Entries.Count)}) — {CollectionsText.Count(kind.Entries.Count - count)} manquant{(kind.Entries.Count - count > 1 ? "s" : "")}"
-                : $"  {kind.Label} : non lu ({CollectionsText.Count(kind.Entries.Count)} obtenables, calculé){HowToRead(kind.Key)}");
-        var excluded = rows.Where(row => row.Kind.Excluded > 0).Select(row => $"{row.Kind.Label.ToLowerInvariant()} {row.Kind.Excluded} ({row.Kind.ExclusionReason})").ToArray();
-        lines.Add("Les totaux ne comptent que les éléments obtenables (calculé)" + (excluded.Length == 0 ? "." : $" ; exclus : {string.Join(" ; ", excluded)}."));
-        lines.Add("Détail : `collection montures`, `collection montures --manquants [--sans-chance] [--facile]`.");
+? (kind.Entries.Count - count > 1
+                    ? Loc.F("  {0} : {1}/{2} ({3}) — {4} manquants", kind.Display, CollectionsText.Count(count), CollectionsText.Count(kind.Entries.Count), CollectionsText.Percent(count, kind.Entries.Count), CollectionsText.Count(kind.Entries.Count - count))
+                    : Loc.F("  {0} : {1}/{2} ({3}) — {4} manquant", kind.Display, CollectionsText.Count(count), CollectionsText.Count(kind.Entries.Count), CollectionsText.Percent(count, kind.Entries.Count), CollectionsText.Count(kind.Entries.Count - count)))
+                : Loc.F("  {0} : non lu ({1} obtenables, calculé){2}", kind.Display, CollectionsText.Count(kind.Entries.Count), HowToRead(kind.Key)));
+        var excluded = rows.Where(row => row.Kind.Excluded > 0).Select(row => $"{row.Kind.Display.ToLowerInvariant()} {row.Kind.Excluded} ({row.Kind.ExclusionDisplay})").ToArray();
+        lines.Add(excluded.Length == 0
+            ? Loc.T("Les totaux ne comptent que les éléments obtenables (calculé).")
+            : Loc.F("Les totaux ne comptent que les éléments obtenables (calculé) ; exclus : {0}.", string.Join(" ; ", excluded)));
+        lines.Add(Loc.T("Détail : `collection montures`, `collection montures --manquants [--sans-chance] [--facile]`."));
         if (listMissing)
-            lines.Add("Précise une collection pour lister les manquants (ex. `collection montures --manquants`).");
+            lines.Add(Loc.T("Précise une collection pour lister les manquants (ex. `collection montures --manquants`)."));
         return new GuideReply(true, lines)
         {
             Data = new
@@ -89,7 +95,7 @@ internal sealed partial class CollectionModule : IGuideModule
     /// <summary>What makes the game send an unread list (the title list only arrives once its window was opened).</summary>
     private static string HowToRead(string key) => key switch
     {
-        "titres" => " — ouvre une fois la liste des titres en jeu (fenêtre du personnage → Titre), puis relance",
+        "titres" => Loc.T(" — ouvre une fois la liste des titres en jeu (fenêtre du personnage → Titre), puis relance"),
         _ => "",
     };
 
@@ -110,16 +116,18 @@ internal sealed partial class CollectionModule : IGuideModule
         var lines = new List<string>
         {
             done is { } count
-                ? $"{kind.Label} — {CollectionsText.Count(count)}/{CollectionsText.Count(entries.Length)} ({CollectionsText.Percent(count, entries.Length)}), détecté{(text.Length > 0 ? $" parmi « {text} »" : "")}."
-                : $"{kind.Label} — non lu : le jeu n’a pas donné la liste des éléments débloqués ({CollectionsText.Count(entries.Length)} obtenables, calculé){HowToRead(kind.Key)}.",
+                ? (text.Length > 0
+                    ? Loc.F("{0} — {1}/{2} ({3}), détecté parmi « {4} ».", kind.Display, CollectionsText.Count(count), CollectionsText.Count(entries.Length), CollectionsText.Percent(count, entries.Length), text)
+                    : Loc.F("{0} — {1}/{2} ({3}), détecté.", kind.Display, CollectionsText.Count(count), CollectionsText.Count(entries.Length), CollectionsText.Percent(count, entries.Length)))
+                : Loc.F("{0} — non lu : le jeu n’a pas donné la liste des éléments débloqués ({1} obtenables, calculé){2}.", kind.Display, CollectionsText.Count(entries.Length), HowToRead(kind.Key)),
         };
         if (kind.Excluded > 0 && text.Length == 0)
-            lines.Add($"Total = éléments obtenables seulement ; {kind.Excluded} exclus ({kind.ExclusionReason}).");
+            lines.Add(Loc.F("Total = éléments obtenables seulement ; {0} exclus ({1}).", kind.Excluded, kind.ExclusionDisplay));
 
         if (owned is null && (listMissing || text.Length > 0))
-            lines.Add("Impossible de dire ce qui manque sans cette lecture ; voici les sources de chacun (calculé).");
+            lines.Add(Loc.T("Impossible de dire ce qui manque sans cette lecture ; voici les sources de chacun (calculé)."));
         if (obtained && owned is null)
-            return GuideReply.Error($"{kind.Label} : la liste des éléments obtenus n’a pas été lue dans le jeu.");
+            return GuideReply.Error(Loc.F("{0} : la liste des éléments obtenus n’a pas été lue dans le jeu.", kind.Display));
         var wanted = owned is null ? entries : entries.Where(entry => owned.Contains(entry.Id) == obtained).ToArray();
         var availability = new QuestAvailability(context.Data, context.Character);
         var origins = OriginIndex.For(context.Data);
@@ -131,7 +139,7 @@ internal sealed partial class CollectionModule : IGuideModule
         {
             var split = rows.GroupBy(row => row.Best).OrderBy(group => group.Key)
                 .Select(group => $"{group.Count()} {Origin.Label(group.Key)}");
-            lines.Add($"Manquants : {wanted.Length} — {string.Join(" · ", split)} (calculé).");
+            lines.Add(Loc.F("Manquants : {0} — {1} (calculé).", wanted.Length, string.Join(" · ", split)));
         }
 
         var filtered = rows.Where(row => (!noLuck || row.Best is Ease.Buy or Ease.Reward) && (!easy || row.Origins.Any(origin => origin.Easy))
@@ -140,14 +148,14 @@ internal sealed partial class CollectionModule : IGuideModule
             .Select(row => solo ? row with { Origins = [.. row.Origins.Where(origin => origin.Solo == true)] } : row).ToList();
         var filters = new[]
         {
-            noLuck ? "sans chance (achat et récompenses garanties)" : null,
-            easy ? "facile (achat direct ou quête accessible)" : null,
-            solo ? "solo (achat en gils, quête, tableau des ventes, pêche, récolte ; échanges de monnaie et hauts faits exclus car leur monnaie peut demander un groupe)" : null,
+            noLuck ? Loc.T("sans chance (achat et récompenses garanties)") : null,
+            easy ? Loc.T("facile (achat direct ou quête accessible)") : null,
+            solo ? Loc.T("solo (achat en gils, quête, tableau des ventes, pêche, récolte ; échanges de monnaie et hauts faits exclus car leur monnaie peut demander un groupe)") : null,
         }.OfType<string>().ToArray();
         if (obtained)
-            lines.Add($"Obtenus : {wanted.Length} (détecté).");
+            lines.Add(Loc.F("Obtenus : {0} (détecté).", wanted.Length));
         if (filters.Length > 0)
-            lines.Add($"Filtre {string.Join(" + ", filters)} : {filtered.Count} sur {rows.Count}.");
+            lines.Add(Loc.F("Filtre {0} : {1} sur {2}.", string.Join(" + ", filters), filtered.Count, rows.Count));
 
         if (listMissing || text.Length > 0)
         {
@@ -155,20 +163,20 @@ internal sealed partial class CollectionModule : IGuideModule
             var items = new List<string>();
             foreach (var group in filtered.GroupBy(row => row.Best).OrderBy(group => group.Key))
             {
-                items.Add($"{Origin.Label(group.Key)} ({group.Count()}) :");
+                items.Add(Loc.F("{0} ({1}) :", Origin.Label(group.Key), group.Count()));
                 foreach (var row in group.OrderByDescending(row => row.Origins.Any(origin => origin.Easy)).ThenBy(row => row.Entry.Name, StringComparer.OrdinalIgnoreCase))
                     items.AddRange(Format(context, kind, row, detailed));
             }
             if (filtered.Count == 0)
-                lines.Add(obtained && wanted.Length == 0 ? "Aucun élément obtenu dans cette collection."
-                    : owned is not null && wanted.Length == 0 ? "Rien ne manque : collection complète." : "Aucun élément ne correspond à ces filtres.");
+                lines.Add(obtained && wanted.Length == 0 ? Loc.T("Aucun élément obtenu dans cette collection.")
+                    : owned is not null && wanted.Length == 0 ? Loc.T("Rien ne manque : collection complète.") : Loc.T("Aucun élément ne correspond à ces filtres."));
             else
-                CollectionsText.AddCapped(lines, items, MaxListed, $"`collection {kind.Key} {(text.Length > 0 ? text + " " : "")}--manquants` avec un filtre plus précis, ou `--json`");
+                CollectionsText.AddCapped(lines, items, MaxListed, Loc.F("`collection {0} {1}--manquants` avec un filtre plus précis, ou `--json`", kind.Key, text.Length > 0 ? text + " " : ""));
         }
         else if (wanted.Length > 0)
-            lines.Add($"Pour la liste : `collection {kind.Key} --manquants` (options : --sans-chance, --facile, --solo ; `--obtenus` pour ce que tu as).");
+            lines.Add(Loc.F("Pour la liste : `collection {0} --manquants` (options : --sans-chance, --facile, --solo ; `--obtenus` pour ce que tu as).", kind.Key));
         else if (owned is not null)
-            lines.Add("Rien ne manque : collection complète.");
+            lines.Add(Loc.T("Rien ne manque : collection complète."));
 
         return new GuideReply(true, lines)
         {
@@ -179,7 +187,7 @@ internal sealed partial class CollectionModule : IGuideModule
                 exclus = kind.Excluded,
                 manquants = filtered.Take(500).Select(row => new
                 {
-                    id = row.Entry.Id, nom = row.Entry.Name, difficulte = Origin.Label(row.Best), facile = row.Origins.Any(origin => origin.Easy),
+                    id = row.Entry.Id, nom = row.Entry.Name, difficulte = Origin.FrenchLabel(row.Best), facile = row.Origins.Any(origin => origin.Easy),
                     objets = row.Entry.Items.Select(CollectionCatalog.For(context.Data).ItemName).ToArray(),
                     sources = row.Origins.Select(origin => origin.Text).ToArray(),
                     solo = row.Origins.Any(origin => origin.Solo == true),
@@ -205,11 +213,11 @@ internal sealed partial class CollectionModule : IGuideModule
                 var access = availability.Check(row);
                 var done = context.Character.Completed(quest);
                 var easy = !done && access.Blockers.Length == 0 && access.Unknowns.Length == 0;
-                list.Add(new Origin(Ease.Reward, easy, $"récompense de {locator.Quest(quest)}{(done ? " (déjà faite)" : easy ? " (accessible)" : "")}", Solo: true));
+                list.Add(new Origin(Ease.Reward, easy, Loc.F("récompense de {0}", locator.Quest(quest)) + (done ? Loc.T(" (déjà faite)") : easy ? Loc.T(" (accessible)") : ""), Solo: true));
             }
         list.AddRange(ExtraOrigins(context, kind, entry));
         if (list.Count == 0)
-            list.Add(new Origin(Ease.Unknown, false, "source non répertoriée dans les données du jeu"));
+            list.Add(new Origin(Ease.Unknown, false, Loc.T("source non répertoriée dans les données du jeu")));
         return [.. list.OrderBy(origin => origin.Ease).ThenByDescending(origin => origin.Easy)];
     }
 
@@ -218,22 +226,22 @@ internal sealed partial class CollectionModule : IGuideModule
         "cartes" => TripleTriadIndex.For(context.Data).CardOrigins(entry.Id),
         // Title from an achievement: guaranteed, but whether it is doable alone depends on the achievement.
         "titres" => CollectionCatalog.For(context.Data).TitleAchievements[entry.Id].Distinct().Take(3)
-            .Select(name => new Origin(Ease.Reward, false, $"récompense du haut fait « {name} »")),
+            .Select(name => new Origin(Ease.Reward, false, Loc.F("récompense du haut fait « {0} »", name))),
         _ => [],
     };
 
     private static IEnumerable<string> Format(ModuleContext context, CollectionKind kind, Row row, bool detailed)
     {
-        var item = row.Entry.Items.Length > 0 ? $" (objet : {CollectionCatalog.For(context.Data).ItemName(row.Entry.Items[0])})" : "";
-        var state = row.Owned is true ? " [obtenu]" : "";
+        var item = row.Entry.Items.Length > 0 ? Loc.F(" (objet : {0})", CollectionCatalog.For(context.Data).ItemName(row.Entry.Items[0])) : "";
+        var state = row.Owned is true ? " [" + Loc.T("obtenu") + "]" : "";
         if (!detailed)
         {
-            yield return $"  - {row.Entry.Name}{item}{state} : {row.Origins[0].Text}";
+            yield return Loc.F("  - {0}{1}{2} : {3}", row.Entry.Name, item, state, row.Origins[0].Text);
             yield break;
         }
         yield return $"  - {row.Entry.Name}{item}{state}";
         foreach (var origin in row.Origins.Take(4))
-            yield return $"      {Origin.Label(origin.Ease)} : {origin.Text}";
+            yield return Loc.F("      {0} : {1}", Origin.Label(origin.Ease), origin.Text);
     }
 
     // ── free text ───────────────────────────────────────────────────────────
@@ -245,7 +253,7 @@ internal sealed partial class CollectionModule : IGuideModule
         var origins = OriginIndex.For(context.Data);
         var locator = new Locator(context.Data);
         var cache = new Dictionary<uint, IReadOnlyList<Origin>>();
-        var lines = new List<string> { $"{matches.Count} élément{(matches.Count > 1 ? "s" : "")} correspond{(matches.Count > 1 ? "ent" : "")} à « {query} »." };
+        var lines = new List<string> { matches.Count > 1 ? Loc.F("{0} éléments correspondent à « {1} ».", matches.Count, query) : Loc.F("1 élément correspond à « {0} ».", query) };
         var detailed = matches.Count <= MaxDetailed;
         var data = new List<object>();
         var rendered = new List<string>();
@@ -253,13 +261,13 @@ internal sealed partial class CollectionModule : IGuideModule
         {
             bool? owned = snapshot is not null && snapshot.Unlocked.TryGetValue(kind.Key, out var set) ? set.Contains(entry.Id) : null;
             var row = new Row(entry, owned, EntryOrigins(context, kind, entry, origins, locator, availability, cache));
-            var state = owned switch { true => "obtenu (détecté)", false => "manquant (détecté)", _ => "état non lu" };
-            rendered.Add($"  - {kind.Label} : {entry.Name} — {state}");
+            var state = owned switch { true => Loc.T("obtenu (détecté)"), false => Loc.T("manquant (détecté)"), _ => Loc.T("état non lu") };
+            rendered.Add(Loc.F("  - {0} : {1} — {2}", kind.Display, entry.Name, state));
             if (owned != true)
                 rendered.AddRange(Format(context, kind, row, detailed).Select(line => line.Replace("  - ", "      ", StringComparison.Ordinal)).Skip(detailed ? 1 : 0).Take(detailed ? 5 : 1));
-            data.Add(new { type = kind.Key, id = entry.Id, nom = entry.Name, obtenu = owned, difficulte = Origin.Label(row.Best), sources = row.Origins.Select(origin => origin.Text).ToArray() });
+            data.Add(new { type = kind.Key, id = entry.Id, nom = entry.Name, obtenu = owned, difficulte = Origin.FrenchLabel(row.Best), sources = row.Origins.Select(origin => origin.Text).ToArray() });
         }
-        CollectionsText.AddCapped(lines, rendered, MaxListed, "précise le nom ou la collection");
+        CollectionsText.AddCapped(lines, rendered, MaxListed, Loc.T("précise le nom ou la collection"));
         return new GuideReply(true, lines) { Data = new { recherche = query, resultats = data.Take(200).ToArray() } };
     }
 }
