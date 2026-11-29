@@ -2,6 +2,7 @@
 on real reply shapes captured from the game data (tests/fixtures)."""
 
 import tempfile
+import time
 from pathlib import Path
 import sys
 import unittest
@@ -26,8 +27,10 @@ class Journey(unittest.IsolatedAsyncioTestCase):
             self.addCleanup(patcher.stop)
         self.addCleanup(self.guide.folder.cleanup)
 
-    async def wait(self, pilot, condition, message="état attendu absent"):
-        for _ in range(80):
+    async def wait(self, pilot, condition, message="état attendu absent", timeout=15.0):
+        # Time-based, like test_cockpit.until: slow CI runners need more than a fixed number of tries.
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             if condition():
                 return
             await pilot.pause(0.03)

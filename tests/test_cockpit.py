@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -191,8 +192,11 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
                 answer.replace(self.bridge / "replies" / request.name)
             await asyncio.sleep(0.01)
 
-    async def until(self, pilot, condition):
-        for _ in range(90):
+    async def until(self, pilot, condition, timeout=15.0):
+        # Time-based: the cockpit starts the real CLI in a subprocess, which a cold CI runner can take
+        # several seconds to import. A passing condition still returns at once.
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             if condition():
                 return
             await pilot.pause(0.05)
