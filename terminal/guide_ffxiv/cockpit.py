@@ -276,7 +276,8 @@ class Cockpit(App):
     #crumbs Button:hover, #crumbs Button:focus { color: $accent; background: $panel2; }
     #crumbs Button:disabled { color: #3c3650; }
     #title { width: auto; padding: 0 1; text-style: bold; color: $text; }
-    #meta { width: 1fr; color: $muted; }
+    #meta { width: 1fr; color: $muted; padding: 0 1; }
+    #crumbs #copy-page { color: $accent; text-style: bold; }
     #content { height: 1fr; }
     #dashboard { padding: 0 1; }
     #cards { grid-size: 3; grid-gutter: 0 1; height: auto; }
@@ -428,10 +429,11 @@ class Cockpit(App):
                     yield Button("‹", id="back", tooltip="Retour · Alt+←")
                     yield Button("›", id="forward", tooltip="Avancer · Alt+→")
                     yield Static("", id="title")
-                    yield Static("", id="meta")
+                    # Page actions right after the title, where the eye already is (at the far right they went unseen).
                     yield Button("☆", id="pin", tooltip="Favori · Ctrl+D")
                     yield Button("⧉ Copier", id="copy-page", tooltip="Copier la commande et toutes les données de la page · Ctrl+Y")
                     yield Button("Texte", id="raw", tooltip="Réponse brute du guide")
+                    yield Static("", id="meta")
                 with Horizontal(id="page-buttons"):
                     for index in range(3):
                         yield Button("", id=f"pbtn-{index}", classes="page-button")
