@@ -30,9 +30,12 @@ except ImportError:  # pragma: no cover - Python < 3.9
     ZoneInfo = None
 
 try:
-    from . import paths
+    from . import i18n, paths
 except ImportError:  # run as a plain script
+    import i18n
     import paths
+
+_ = i18n._
 
 HOSTS = {"fr": "https://fr.finalfantasyxiv.com", "en": "https://eu.finalfantasyxiv.com",
          "de": "https://de.finalfantasyxiv.com", "ja": "https://jp.finalfantasyxiv.com"}
@@ -352,11 +355,16 @@ def dedupe(entries: list[Entry]) -> list[Entry]:
 FRENCH_DAYS = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 
 
+def day_names() -> tuple[str, ...]:
+    """Short weekday names in the language shown (Monday first)."""
+    return (_("lun."), _("mar."), _("mer."), _("jeu."), _("ven."), _("sam."), _("dim."))
+
+
 def short_date(moment: datetime, with_time: bool = True) -> str:
     # A date announced without an hour stays that calendar day: converting its midnight to another zone
     # would move it to the day before (UTC machines showed "lun. 30/11" for "mar. 01/12").
     local = moment.astimezone() if with_time else moment
-    return f"{FRENCH_DAYS[local.weekday()]} {local:%d/%m}" + (f" {local:%H:%M}" if with_time else "")
+    return f"{day_names()[local.weekday()]} {local:%d/%m}" + (f" {local:%H:%M}" if with_time else "")
 
 
 def describe(entry: Entry, now: datetime) -> str:
@@ -364,19 +372,19 @@ def describe(entry: Entry, now: datetime) -> str:
     start, end = entry.start_at, entry.end_at
     state = entry.state(now)
     if not start and not end:
-        return "date non annoncée dans le Lodestone"
+        return _("date non annoncée dans le Lodestone")
     s_time, e_time = entry.start_time, entry.end_time
     if entry.when == "at":
-        return f"le {short_date(start)} ({until_text(start, now)})"
+        return _("le {date} ({quand})", date=short_date(start), quand=until_text(start, now))
     if state == "en cours":
-        return (f"fin {short_date(end, e_time)} ({until_text(end, now)})" if end
-                else "en cours · fin non annoncée dans le Lodestone")
+        return (_("fin {date} ({quand})", date=short_date(end, e_time), quand=until_text(end, now)) if end
+                else _("en cours · fin non annoncée dans le Lodestone"))
     if state == "à venir" and start:
-        return (f"début {short_date(start, s_time)}" + (f" ({until_text(start, now)})" if s_time else "")
-                + (f" · fin {short_date(end, e_time)}" if end else ""))
+        return (_("début {date}", date=short_date(start, s_time)) + (f" ({until_text(start, now)})" if s_time else "")
+                + (_(" · fin {date}", date=short_date(end, e_time)) if end else ""))
     if end:
-        return f"terminé {short_date(end, e_time)}"
-    return f"depuis le {short_date(start, s_time)}"
+        return _("terminé {date}", date=short_date(end, e_time))
+    return _("depuis le {date}", date=short_date(start, s_time))
 
 
 def until_text(moment: datetime | None, now: datetime) -> str:
@@ -387,8 +395,14 @@ def until_text(moment: datetime | None, now: datetime) -> str:
     seconds = abs(seconds)
     days, rest = divmod(seconds, 86400)
     hours, rest = divmod(rest, 3600)
-    span = f"{days} j {hours} h" if days else f"{hours} h {rest // 60:02d}" if hours else f"{max(1, rest // 60)} min"
-    return f"il y a {span}" if past else f"dans {span}"
+    minutes = rest // 60
+    if past:
+        return (_("il y a {days} j {hours} h", days=days, hours=hours) if days
+                else _("il y a {hours} h {minutes:02d}", hours=hours, minutes=minutes) if hours
+                else _("il y a {minutes} min", minutes=max(1, minutes)))
+    return (_("dans {days} j {hours} h", days=days, hours=hours) if days
+            else _("dans {hours} h {minutes:02d}", hours=hours, minutes=minutes) if hours
+            else _("dans {minutes} min", minutes=max(1, minutes)))
 
 
 def report(snapshot: Snapshot, now: datetime, home_world: str = "") -> tuple[list[str], dict]:
@@ -416,24 +430,25 @@ def report(snapshot: Snapshot, now: datetime, home_world: str = "") -> tuple[lis
                       key=lambda entry: entry["debut"] or "")
     maintenance = [entry for entry in entries if entry["type"] == "maintenance" and entry["etat"] in {"en cours", "à venir"}]
     world = next((asdict(state) for state in snapshot.worlds if state.name.casefold() == home_world.casefold()), None) if home_world else None
-    age = (f"actualisé {until_text(now - max(timedelta(0), now - datetime.fromtimestamp(snapshot.fetched, timezone.utc)), now)}"
-           if snapshot.fetched else "jamais téléchargé")
-    lines = [f"Actualités FFXIV — Lodestone officiel ({snapshot.language}), {age}."]
+    age = (_("actualisé {quand}", quand=until_text(now - max(timedelta(0), now - datetime.fromtimestamp(snapshot.fetched, timezone.utc)), now))
+           if snapshot.fetched else _("jamais téléchargé"))
+    lines = [_("Actualités FFXIV — Lodestone officiel ({langue}), {age}.", langue=snapshot.language, age=age)]
     if snapshot.errors:
-        lines.append("⚠ Téléchargement incomplet : " + " · ".join(snapshot.errors) + " (copie précédente conservée).")
+        lines.append(_("⚠ Téléchargement incomplet : {erreurs} (copie précédente conservée).", erreurs=" · ".join(_(error) for error in snapshot.errors)))
     if world:
-        lines.append(f"Monde {world['name']} ({world['center']}) : {world['status']}"
-                     + ("" if world["creation"] is None else " · création de personnage " + ("possible" if world["creation"] else "impossible")) + ".")
-    for title, group, key in (("En cours", current, "finDans"), ("À venir", upcoming, "debutDans"), ("Maintenances", maintenance, "debutDans")):
+        lines.append(_("Monde {name} ({center}) : {status}", name=world["name"], center=world["center"], status=world["status"])
+                     + ("" if world["creation"] is None else _(" · création de personnage possible") if world["creation"]
+                        else _(" · création de personnage impossible")) + ".")
+    for title, group, key in ((_("En cours"), current, "finDans"), (_("À venir"), upcoming, "debutDans"), (_("Maintenances"), maintenance, "debutDans")):
         if group:
-            lines.append(f"{title} ({len(group)}) :")
+            lines.append(_("{titre} ({n}) :", titre=title, n=len(group)))
             for entry in group[:12]:
-                lines.append(f"  - [{KINDS[entry['type']][0]}] {entry['titre']} · {entry['quand']}")
+                lines.append(f"  - [{_(KINDS[entry['type']][0])}] {entry['titre']} · {entry['quand']}")
     news = [entry for entry in entries if entry not in current and entry not in upcoming and entry not in maintenance][:8]
     if news:
-        lines.append(f"Dernières annonces ({len(news)}) :")
+        lines.append(_("Dernières annonces ({n}) :", n=len(news)))
         lines.extend(f"  - {entry['titre']} · {entry['publie'][:10]}" for entry in news)
-    lines.append("Sources : " + HOSTS[snapshot.language] + "/lodestone/news/news.xml, topics.xml et /lodestone/worldstatus/.")
+    lines.append(_("Sources : {hote}/lodestone/news/news.xml, topics.xml et /lodestone/worldstatus/.", hote=HOSTS[snapshot.language]))
     data = {"source": HOSTS[snapshot.language] + "/lodestone/", "langue": snapshot.language,
             "actualise": datetime.fromtimestamp(snapshot.fetched, timezone.utc).isoformat() if snapshot.fetched else None,
             "erreurs": snapshot.errors, "monde": world, "enCours": current, "aVenir": upcoming, "maintenances": maintenance,
@@ -482,15 +497,15 @@ def alerts(snapshot: Snapshot, now: datetime, seen_ids: set[str]) -> list[dict]:
         if entry.id in follows and end and now < end:
             for hours in (24, 2):
                 if end - now <= timedelta(hours=hours):
-                    result.append({"id": f"lodestone:fin:{entry.id}:{hours}", "kind": "evenement", "title": "Fin d’événement",
-                                   "text": f"{entry.title} se termine {until_text(end, now)} (Lodestone officiel)."})
+                    result.append({"id": f"lodestone:fin:{entry.id}:{hours}", "kind": "evenement", "title": _("Fin d’événement"),
+                                   "text": _("{titre} se termine {quand} (Lodestone officiel).", titre=entry.title, quand=until_text(end, now))})
                     break
         if entry.kind == "maintenance" and start and timedelta(0) < start - now <= timedelta(hours=2):
-            result.append({"id": f"lodestone:maintenance:{entry.id}", "kind": "maintenance", "title": "Maintenance",
-                           "text": f"{entry.title} commence {until_text(start, now)}."})
+            result.append({"id": f"lodestone:maintenance:{entry.id}", "kind": "maintenance", "title": _("Maintenance"),
+                           "text": _("{titre} commence {quand}.", titre=entry.title, quand=until_text(start, now))})
         if entry.kind in {"evenement", "mogmog", "live"} and entry.state(now) in {"à venir", "en cours", "annoncé"} \
                 and entry.id not in seen_ids:
-            result.append({"id": f"lodestone:nouveau:{entry.id}", "kind": "lodestone", "title": "Annonce officielle",
+            result.append({"id": f"lodestone:nouveau:{entry.id}", "kind": "lodestone", "title": _("Annonce officielle"),
                            "text": entry.title})
     return result
 
@@ -504,13 +519,13 @@ def official_events(snapshot: Snapshot, now: datetime) -> tuple[list[str], list[
     current = {entry["id"] for entry in report(snapshot, now)[1].get("enCours", [])}
     running = [entry for entry in dedupe(snapshot.entries) if entry.kind == "evenement" and entry.id in current]
     if not snapshot.fetched:
-        return ["Annonces officielles : pas encore lues sur ce PC (`ffxiv-guide actualites` les télécharge)."], []
+        return [_("Annonces officielles : pas encore lues sur ce PC (`ffxiv-guide actualites` les télécharge).")], []
     age = max(0, int(time.time() - snapshot.fetched))
-    fresh = f"Lodestone officiel, copie d’il y a {age // 3600} h {age % 3600 // 60:02d} min" if age >= 3600 else \
-        f"Lodestone officiel, copie d’il y a {max(1, age // 60)} min"
+    fresh = _("Lodestone officiel, copie d’il y a {hours} h {minutes:02d} min", hours=age // 3600, minutes=age % 3600 // 60) if age >= 3600 else \
+        _("Lodestone officiel, copie d’il y a {minutes} min", minutes=max(1, age // 60))
     if not running:
-        return [f"Annonces officielles en cours : aucune ({fresh})."], []
-    lines = [f"Annonces officielles en cours ({fresh}) :"]
+        return [_("Annonces officielles en cours : aucune ({fresh}).", fresh=fresh)], []
+    lines = [_("Annonces officielles en cours ({fresh}) :", fresh=fresh)]
     lines += [f"  - {entry.title} — {describe(entry, now)}" for entry in running]
     return lines, [{"id": entry.id, "titre": entry.title, "quand": describe(entry, now), "lien": entry.url,
                     "fin": entry.end, "dates": entry.dates, "source": "Lodestone"} for entry in running]

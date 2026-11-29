@@ -17,6 +17,17 @@ import sys
 import time
 from uuid import uuid4
 
+_ = i18n._
+
+
+class BridgeMissing(FileNotFoundError):
+    """The plugin's dialogue folder is not there (the message is shown as is)."""
+
+
+def spaced(number: int) -> str:
+    """1234567 → "1 234 567" (a plain space between thousands, whatever the language)."""
+    return f"{number:,}".replace(",", " ")
+
 
 def local_zone():
     """IANA name of the local time zone (Europe/Paris…), so the plugin shows local reset times."""
@@ -96,14 +107,14 @@ def module_request(argv):
                 index += 1
                 options[name] = rest[index]
             else:
-                print(f"ffxiv-guide {mode} : option inconnue ou sans valeur : {word}", file=sys.stderr)
+                print(_("ffxiv-guide {mode} : option inconnue ou sans valeur : {word}", mode=mode, word=word), file=sys.stderr)
                 sys.exit(2)
         else:
             words.append(word)
         index += 1
     query = " ".join(words).strip()
     if len(query) > 250 or any(len(value) > 250 for value in options.values()):
-        print("ffxiv-guide : texte trop long (250 caractères au plus)", file=sys.stderr)
+        print(_("ffxiv-guide : texte trop long (250 caractères au plus)"), file=sys.stderr)
         sys.exit(2)
     message = {"version": 1, "mode": mode, "query": query, "fuseau": local_zone()}
     if options:
@@ -131,8 +142,8 @@ def main():
         values = sys.argv[at + 1:at + 3]
         del sys.argv[at:at + 3]
         sys.argv.extend(values)
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="affiche la réponse JSON")
+    parser = argparse.ArgumentParser(description=_("Interroge le plugin Guide FFXIV depuis le terminal."))
+    parser.add_argument("--json", action="store_true", help=_("affiche la réponse JSON"))
     commands = parser.add_subparsers(dest="mode", required=True)
     for command in COMMANDS.values():
         subparser = commands.add_parser(command.name, help=command.help, description=command.help)
@@ -146,9 +157,9 @@ def main():
         args.note = words.pop()
     query = " ".join(words).strip()
     if len(query) > 250 or (COMMANDS[args.mode].required and not query):
-        parser.error("indique un nom de 1 à 250 caractères")
+        parser.error(_("indique un nom de 1 à 250 caractères"))
     if args.mode == "carte" and args.cible in {"quete", "objet", "zone"} and not query:
-        parser.error(f"indique le nom pour « carte {args.cible} »")
+        parser.error(_("indique le nom pour « carte {cible} »", cible=args.cible))
     message = {"version": 1, "mode": args.mode, "query": query, "fuseau": local_zone()}
     if args.mode == "chasse" and getattr(args, "liste", False):
         # The bills themselves (rewards, currency, vendors), without touching the game map.
@@ -162,21 +173,21 @@ def main():
         message["cible"] = args.note
     if args.mode in {"priorites", "economie"} and args.objectif is not None:
         if args.mode == "economie" and not 0 < args.objectif <= 999_999_999:
-            parser.error("indique un objectif entre 1 et 999 999 999 gils")
+            parser.error(_("indique un objectif entre 1 et 999 999 999 gils"))
         message["objectif"] = str(args.objectif)
     if args.mode == "vente":
         if not 0 <= args.minimum <= 100_000_000:
-            parser.error("indique un gain minimal entre 0 et 100 000 000 gils")
+            parser.error(_("indique un gain minimal entre 0 et 100 000 000 gils"))
         message["minimum"] = args.minimum
     if args.mode == "zone":
         etherite = args.etherite.strip() if args.etherite is not None else None
         if etherite is not None and not 0 < len(etherite) <= 250:
-            parser.error("indique un nom d’éthérite de 1 à 250 caractères")
+            parser.error(_("indique un nom d’éthérite de 1 à 250 caractères"))
         message.update({"couleur": args.couleur, "etherite": etherite})
     if args.mode == "butin" and args.mission is not None:
         mission = args.mission.strip()
         if not 0 < len(mission) <= 250:
-            parser.error("indique un nom de mission de 1 à 250 caractères")
+            parser.error(_("indique un nom de mission de 1 à 250 caractères"))
         message["mission"] = mission
 
     return exchange(message, args.json, args.mode)
@@ -188,8 +199,7 @@ def send(message, mode):
     """Sends one request to the plugin. Returns the decoded answer, or raises OSError/ValueError/TimeoutError."""
     bridge = paths.find_bridge()
     if not (bridge / "ready").is_file():
-        raise FileNotFoundError(f"GuideFFXIVTerminal est indisponible (dossier cherché : {bridge}). Lance le jeu et active le plugin"
-                                " dans Dalamud ; pour une installation ailleurs, indique le dossier dans la variable FFXIV_GUIDE_DIR.")
+        raise BridgeMissing(_("GuideFFXIVTerminal est indisponible (dossier cherché : {bridge}). Lance le jeu et active le plugin dans Dalamud ; pour une installation ailleurs, indique le dossier dans la variable FFXIV_GUIDE_DIR.", bridge=bridge))
     name = uuid4().hex
     message = {**message, "langue": message.get("langue") or i18n.current()}   # answers in the chosen language
     request = bridge / "requests" / (name + ".json")
@@ -203,12 +213,12 @@ def send(message, mode):
         deadline = time.monotonic() + (90 if mode in MARKET_MODES else 45)
         while not reply.is_file():
             if time.monotonic() >= deadline or not (bridge / "ready").is_file():
-                raise TimeoutError("Aucune réponse. Vérifie que GuideFFXIVTerminal est chargé dans le jeu (ffxiv-guide diagnostic).")
+                raise TimeoutError(_("Aucune réponse. Vérifie que GuideFFXIVTerminal est chargé dans le jeu (ffxiv-guide diagnostic)."))
             time.sleep(0.05)
         data = json.loads(reply.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or type(data.get("ok")) is not bool or not isinstance(data.get("lines"), list) \
                 or not all(isinstance(line, str) for line in data["lines"]):
-            raise ValueError("Réponse du plugin incompatible.")
+            raise ValueError(_("Réponse du plugin incompatible."))
         return data
     finally:
         for path in (temporary, request, reply):
@@ -236,7 +246,7 @@ def assistant_read_only(message):
 def exchange(message, as_json, mode):
     """Sends one request to the plugin and prints its answer."""
     if os.environ.get("FFXIV_GUIDE_ASSISTANT_READ_ONLY") == "1" and not assistant_read_only(message):
-        lines = ["Cette action doit être lancée directement depuis ff14."]
+        lines = [_("Cette action doit être lancée directement depuis ff14.")]
         if as_json:
             print(json.dumps({"ok": False, "lines": lines}, ensure_ascii=False))
         else:
@@ -257,7 +267,7 @@ def exchange(message, as_json, mode):
             print("\n".join(data["lines"]), file=sys.stdout if data["ok"] else sys.stderr)
         return 0 if data["ok"] else 1
     except (OSError, ValueError, TimeoutError) as error:
-        message_text = str(error) if isinstance(error, FileNotFoundError) and str(error).startswith("Guide") else f"Guide FFXIV — {error}"
+        message_text = str(error) if isinstance(error, BridgeMissing) else _("Guide FFXIV — {error}", error=error)
         print(message_text, file=sys.stderr)
         return 1
     except KeyboardInterrupt:
@@ -311,8 +321,8 @@ def home_world():
         reply = send({"version": 1, "mode": "perso", "query": "", "fuseau": local_zone()}, "perso")
     except (OSError, ValueError, TimeoutError):
         return ""
-    line = next((line for line in reply.get("lines", []) if line.startswith("Monde d")), "")
-    match = re.search(r":\s*([^(.]+?)\s*(?:\(|\.$)", line)
+    line = next((line for line in reply.get("lines", []) if any(line.startswith(form) for form in i18n.forms("Monde d’origine : "))), "")
+    match = re.search(r"[:：]\s*([^(（.。]+?)\s*(?:\(|（|\.$|。$)", line)
     return match.group(1).strip() if match else ""
 
 
@@ -329,16 +339,17 @@ def local_command(mode, as_json, argv=()):
             reply = send({"version": 1, "mode": "gils", "query": "", "fuseau": local_zone()}, "gils")
             balance = (reply.get("data") or {}).get("gils") if isinstance(reply.get("data"), dict) else None
             if not isinstance(balance, int):
-                ok, lines = False, ["Solde de gils non lu : lance le jeu et connecte ton personnage."]
+                ok, lines = False, [_("Solde de gils non lu : lance le jeu et connecte ton personnage.")]
             else:
                 farmsuivi.start(balance)
-                ok, lines = True, [f"Suivi du farm démarré à {balance:,} gils.".replace(",", " ")]
+                ok, lines = True, [_("Suivi du farm démarré à {solde} gils.", solde=spaced(balance))]
         elif action in ("arrete", "arrête", "stop"):
             farmsuivi.save(None)
-            ok, lines = True, ["Suivi du farm arrêté."]
+            ok, lines = True, [_("Suivi du farm arrêté.")]
         else:
             state = farmsuivi.load()
-            ok, lines = True, ["Suivi du farm : " + ("en cours." if state else "arrêté.") + " (`gainfarm demarre` / `gainfarm arrete`)"]
+            ok, lines = True, [_("Suivi du farm : en cours. (`gainfarm demarre` / `gainfarm arrete`)") if state
+                               else _("Suivi du farm : arrêté. (`gainfarm demarre` / `gainfarm arrete`)")]
         print(json.dumps({"ok": ok, "lines": lines}, ensure_ascii=False) if as_json else "\n".join(lines))
         return 0 if ok else 1
     if mode == "liste":
@@ -364,7 +375,7 @@ def local_command(mode, as_json, argv=()):
         lines, data = lodestone.report(snapshot, datetime.now(timezone.utc), home_world())
         ok = bool(snapshot.entries)
         if not ok:
-            lines.append("Aucune actualité disponible : le Lodestone ne répond pas et aucune copie n’est en cache.")
+            lines.append(_("Aucune actualité disponible : le Lodestone ne répond pas et aucune copie n’est en cache."))
         if as_json:
             print(json.dumps({"ok": ok, "lines": lines, "data": data}, ensure_ascii=False, indent=2))
         else:

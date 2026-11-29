@@ -10,9 +10,12 @@ import json
 import time
 
 try:
-    from . import paths
+    from . import i18n, paths
 except ImportError:  # run as a plain script
+    import i18n
     import paths
+
+_ = i18n._
 
 
 def file():
@@ -68,7 +71,12 @@ def summary(value: dict, gils: int, now: float) -> dict:
 def text(info: dict) -> list[str]:
     started = time.strftime("%H:%M", time.localtime(info["debut"])) if info.get("debut") else "?"
     duration = int(info["minutes"])
-    lines = [f"Suivi du farm depuis {started} ({duration // 60} h {duration % 60:02d}) : {info['gain']:+,} gils".replace(",", " ")
-             + (f" · ≈ {info['parHeure']:,} gils/h".replace(",", " ") if info.get("parHeure") is not None else " · moins d’une minute, pas encore de rythme")
-             + f" (solde {info['gils']:,} gils, variation nette : tes achats comptent aussi).".replace(",", " ")]
+    def spaced(number: int, sign: str = "") -> str:
+        return f"{number:{sign},}".replace(",", " ")
+
+    lines = [_("Suivi du farm depuis {debut} ({heures} h {minutes:02d}) : {gain} gils", debut=started, heures=duration // 60,
+               minutes=duration % 60, gain=spaced(info["gain"], "+"))
+             + (_(" · ≈ {rythme} gils/h", rythme=spaced(info["parHeure"])) if info.get("parHeure") is not None
+                else _(" · moins d’une minute, pas encore de rythme"))
+             + _(" (solde {solde} gils, variation nette : tes achats comptent aussi).", solde=spaced(info["gils"]))]
     return lines

@@ -8,9 +8,12 @@ from __future__ import annotations
 import json
 
 try:
-    from . import paths
+    from . import i18n, paths
 except ImportError:  # run as a plain script
+    import i18n
     import paths
+
+_ = i18n._
 
 
 def file():
@@ -39,26 +42,26 @@ def run(words: list[str]) -> tuple[bool, list[str], list[dict]]:
     if action in {"ajoute", "ajouter", "add"} and len(words) > 1 and words[1].lstrip("#").isdigit():
         identifier = words[1].lstrip("#")
         quantity = int(words[2]) if len(words) > 2 and words[2].isdigit() else 1
-        name = " ".join(words[3:] if len(words) > 2 and words[2].isdigit() else words[2:]).strip() or f"objet #{identifier}"
+        name = " ".join(words[3:] if len(words) > 2 and words[2].isdigit() else words[2:]).strip() or _("objet #{id}", id=identifier)
         values = [value for value in values if str(value["id"]) != identifier] + [{"id": int(identifier), "nom": name, "voulu": max(1, quantity)}]
         save(values)
-        message = f"Ajouté à ta liste : {name} ×{max(1, quantity)}."
+        message = _("Ajouté à ta liste : {name} ×{quantity}.", name=name, quantity=max(1, quantity))
     elif action in {"retire", "retirer", "remove"} and len(words) > 1:
         identifier = words[1].lstrip("#")
         kept = [value for value in values if str(value["id"]) != identifier]
         if len(kept) == len(values):
-            return False, [f"Objet #{identifier} absent de ta liste."], values
+            return False, [_("Objet #{id} absent de ta liste.", id=identifier)], values
         save(kept)
-        values, message = kept, f"Retiré de ta liste : objet #{identifier}."
+        values, message = kept, _("Retiré de ta liste : objet #{id}.", id=identifier)
     elif action == "vide":
         save([])
-        values, message = [], "Liste vidée."
+        values, message = [], _("Liste vidée.")
     elif action in {"liste", "list"}:
         message = ""
     else:
-        return False, ["Usage : liste · liste ajoute ID [QUANTITÉ] [NOM] · liste retire ID · liste vide"], values
-    lines = ([message] if message else []) + [f"Objets recherchés — {len(values)} (liste locale, sur ce PC)."]
+        return False, [_("Usage : liste · liste ajoute ID [QUANTITÉ] [NOM] · liste retire ID · liste vide")], values
+    lines = ([message] if message else []) + [_("Objets recherchés — {n} (liste locale, sur ce PC).", n=len(values))]
     lines += [f"  - {value['nom']} [#{value['id']}] ×{value.get('voulu', 1)}" for value in values]
     if not values:
-        lines.append("Ajoute un objet depuis sa fiche (ff14) ou avec `ffxiv-guide liste ajoute ID QUANTITÉ`.")
+        lines.append(_("Ajoute un objet depuis sa fiche (ff14) ou avec `ffxiv-guide liste ajoute ID QUANTITÉ`."))
     return True, lines, values

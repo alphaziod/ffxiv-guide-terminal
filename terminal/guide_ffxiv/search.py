@@ -15,11 +15,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
-    from . import paths
+    from . import i18n, paths
     from .commands import VIEWS, normalize
 except ImportError:  # run as a plain script
+    import i18n
     import paths
     from commands import VIEWS, normalize
+
+_ = i18n._
 
 # What opening a found name does (game names → guide commands). Kinds without an action are skipped.
 KIND_LABELS = {
@@ -142,6 +145,7 @@ class NameIndex:
     @staticmethod
     def _hit(kind, identifier, fr, en, score) -> Hit:
         label, command = KIND_LABELS[kind]
+        label = _(label)
         argv = (command, str(identifier)) if command in {"quete", "objet"} else (command, fr)
         detail = label + (f" · {en}" if en and normalize(en) != normalize(fr) else "") + f" · #{identifier}"
         return Hit(score, fr, detail, argv, label)
@@ -166,7 +170,7 @@ def command_hits(query: str, limit: int = 12) -> list[Hit]:
             score = 0.7
         else:
             continue
-        hits.append(Hit(score, view.label, f"{view.category} · {view.command.help}", view.argv, "Commande"))
+        hits.append(Hit(score, view.label, f"{view.category} · {view.command.help}", view.argv, _("Commande")))
     hits.sort(key=lambda hit: -hit.score)
     return hits[:limit]
 
@@ -175,9 +179,9 @@ def fallback_hits(query: str) -> list[Hit]:
     """Always possible: look the text up as a quest or an item (an id opens both directly)."""
     text = query.strip().lstrip("#")
     if text.isdigit():
-        return [Hit(0.9, f"Quête n° {text}", "Fiche quête par identifiant", ("quete", text)),
-                Hit(0.89, f"Objet n° {text}", "Fiche objet par identifiant", ("objet", text))]
+        return [Hit(0.9, _("Quête n° {id}", id=text), _("Fiche quête par identifiant"), ("quete", text)),
+                Hit(0.89, _("Objet n° {id}", id=text), _("Fiche objet par identifiant"), ("objet", text))]
     if len(text) < 2:
         return []
-    return [Hit(0.2, f"Chercher « {text} » comme quête", "Fiche quête", ("quete", text)),
-            Hit(0.19, f"Chercher « {text} » comme objet", "Fiche objet", ("objet", text))]
+    return [Hit(0.2, _("Chercher « {text} » comme quête", text=text), _("Fiche quête"), ("quete", text)),
+            Hit(0.19, _("Chercher « {text} » comme objet", text=text), _("Fiche objet"), ("objet", text))]

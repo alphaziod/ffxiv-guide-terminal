@@ -19,11 +19,14 @@ import sys
 import time
 
 try:
-    from . import paths
+    from . import i18n, paths
     from .tui import guide_command, plugin_online
 except ImportError:  # run as a plain script
+    import i18n
     import paths
     from tui import guide_command, plugin_online
+
+_ = i18n._
 
 HISTORY_EVERY = 2 * 3600
 
@@ -93,7 +96,7 @@ def check_once(state: dict, muted: set[str], now: float) -> int:
     profile = ask(["perso"])
     # The first profile line changes with the job; the home world line identifies the character well enough
     # for de-duplication, and the plugin already separates the alerts themselves per character.
-    character = next((line for line in (profile or {}).get("lines", []) if line.startswith("Monde d")), "?")
+    character = next((line for line in (profile or {}).get("lines", []) if any(line.startswith(form) for form in i18n.forms("Monde d’origine : "))), "?")
     seen = state.setdefault("vus", {}).setdefault(character, [])
     reply = ask(["alertes"])
     shown = 0
@@ -101,7 +104,7 @@ def check_once(state: dict, muted: set[str], now: float) -> int:
         for alert in reply["data"]:
             if not isinstance(alert, dict) or alert.get("id") in seen or alert.get("kind") in muted:
                 continue
-            if notify(f"FFXIV — {alert.get('title', 'Alerte')}", str(alert.get("text", ""))):
+            if notify(_("FFXIV — {titre}", titre=alert.get("title", _("Alerte"))), str(alert.get("text", ""))):
                 shown += 1
             seen.append(alert.get("id"))
         del seen[:-500]
@@ -131,7 +134,7 @@ def check_news(state: dict, muted: set[str]) -> int:
     for alert in lodestone.alerts(snapshot, datetime.now(timezone.utc), set(known)):
         if alert["id"] in sent or alert["kind"] in muted:
             continue
-        if notify(f"FFXIV — {alert['title']}", alert["text"]):
+        if notify(_("FFXIV — {titre}", titre=alert["title"]), alert["text"]):
             shown += 1
         sent.append(alert["id"])
     del sent[:-500]
@@ -146,10 +149,10 @@ def run(argv: list[str]) -> int:
     muted = {str(kind) for kind in settings.get("alertes_desactivees", [])}
     once = "--une-fois" in argv
     if "--test" in argv:
-        ok = notify("FFXIV — test", "Les notifications de ff14 fonctionnent.")
-        print("Notification envoyée." if ok else "Aucun outil de notification trouvé (Linux : installe libnotify / notify-send).")
+        ok = notify(_("FFXIV — test"), _("Les notifications de ff14 fonctionnent."))
+        print(_("Notification envoyée.") if ok else _("Aucun outil de notification trouvé (Linux : installe libnotify / notify-send)."))
         return 0 if ok else 1
-    print(f"ff14 --veille : vérification toutes les {interval} s (Ctrl+C pour arrêter).", flush=True)
+    print(_("ff14 --veille : vérification toutes les {interval} s (Ctrl+C pour arrêter).", interval=interval), flush=True)
     state = _load_state()
     while True:
         try:
@@ -160,7 +163,7 @@ def run(argv: list[str]) -> int:
                 shown += check_news(state, muted)
             _save_state(state)
             if shown:
-                print(time.strftime("%H:%M"), f"{shown} notification(s)", flush=True)
+                print(time.strftime("%H:%M"), _("{n} notification(s)", n=shown), flush=True)
             if once:
                 return 0
             time.sleep(interval)
