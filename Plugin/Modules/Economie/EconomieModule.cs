@@ -26,12 +26,12 @@ internal sealed partial class EconomieModule : IGuideModule
                 "investissement" => Investment(context, request),
                 "vendeur" => Vendor(context, request),
                 "farmgils" => FarmGils(context, request),
-                _ => GuideReply.Error("Commande inconnue."),
+                _ => GuideReply.Error(Loc.T("Commande inconnue.")),
             };
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or OperationCanceledException)
         {
-            return GuideReply.Error("Universalis est injoignable ou trop lent pour le moment (le plugin n’attend jamais longtemps). Réessaie dans quelques minutes.");
+            return GuideReply.Error(Loc.T("Universalis est injoignable ou trop lent pour le moment (le plugin n’attend jamais longtemps). Réessaie dans quelques minutes."));
         }
     }
 
@@ -54,11 +54,11 @@ internal sealed partial class EconomieModule : IGuideModule
     private static (IMarketData? Market, WorldScope? Scope, GuideReply? Error) Prepare(ModuleContext context)
     {
         if (context.Market is not IMarketData market)
-            return (null, null, GuideReply.Error("Les prix multi-mondes sont indisponibles dans cette session (client Universalis absent)."));
+            return (null, null, GuideReply.Error(Loc.T("Les prix multi-mondes sont indisponibles dans cette session (client Universalis absent).")));
         if (context.Character.HomeWorldId == 0)
-            return (null, null, GuideReply.Error("Monde d’origine inconnu. Connecte ton personnage puis relance la commande."));
+            return (null, null, GuideReply.Error(Loc.T("Monde d’origine inconnu. Connecte ton personnage puis relance la commande.")));
         if (WorldScope.Resolve(context.Data, context.Character.HomeWorldId, market.DataCenters()) is not { } scope)
-            return (null, null, GuideReply.Error("Monde d’origine introuvable dans les tables du jeu."));
+            return (null, null, GuideReply.Error(Loc.T("Monde d’origine introuvable dans les tables du jeu.")));
         return (market, scope, null);
     }
 
@@ -74,16 +74,15 @@ internal sealed partial class EconomieModule : IGuideModule
         if (matches.Length == 1)
             return (matches[0], null);
         return (null, matches.Length == 0
-            ? GuideReply.Error($"Aucun objet trouvé pour « {query} ».")
-            : GuideReply.Error(["Plusieurs objets correspondent. Choisis un ID :", .. matches.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")]));
+            ? GuideReply.Error(Loc.F("Aucun objet trouvé pour « {0} ».", query))
+            : GuideReply.Error([Loc.T("Plusieurs objets correspondent. Choisis un ID :"), .. matches.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")]));
     }
 
     /// <summary>Lowest-tax rate of the week for the home world, with the city when known.</summary>
     private static string TaxText((double Rate, string? City) tax) =>
-        $"taxe de vente {Gil.Rate(tax.Rate * 100)} %{(tax.City is { } city ? $" (ville la moins taxée cette semaine : {city})" : "")}";
+        Loc.F("taxe de vente {0} %{1}", Gil.Rate(tax.Rate * 100), tax.City is { } city ? Loc.F(" (ville la moins taxée cette semaine : {0})", city) : "");
 
-    private const string BuyTaxNote = "taxe d’achat : champ « tax » de chaque annonce Universalis, séparé du prix unitaire et du total (vérifié dans les réponses) ; " +
-        "comptée en plus du prix affiché, par prudence (la documentation ne dit pas qui la paie).";
+    private static string BuyTaxNote => Loc.T("taxe d’achat : champ « tax » de chaque annonce Universalis, séparé du prix unitaire et du total (vérifié dans les réponses) ; comptée en plus du prix affiché, par prudence (la documentation ne dit pas qui la paie).");
 
     private static string Quality(bool hq) => hq ? "HQ" : "NQ";
 
@@ -94,16 +93,16 @@ internal sealed partial class EconomieModule : IGuideModule
         var (market, scope, error) = Prepare(context);
         if (error is not null)
             return error;
-        var (item, problem) = FindItem(context.Data, request.Query, "Indique un objet : `ffxiv-guide prix NOM [--hq]`.");
+        var (item, problem) = FindItem(context.Data, request.Query, Loc.T("Indique un objet : `ffxiv-guide prix NOM [--hq]`."));
         if (problem is not null)
             return problem;
         var row = item!.Value;
         var name = row.Name.ExtractText();
         if (!TradeGuide.IsTradable(row))
-            return GuideReply.Error($"{name} [#{row.RowId}] n’est pas échangeable au tableau des ventes.");
+            return GuideReply.Error(Loc.F("{0} [#{1}] n’est pas échangeable au tableau des ventes.", name, row.RowId));
         var hq = request.Flag("hq");
         if (hq && !row.CanBeHq)
-            return GuideReply.Error($"{name} n’existe pas en qualité supérieure (HQ).");
+            return GuideReply.Error(Loc.F("{0} n’existe pas en qualité supérieure (HQ).", name));
 
         IReadOnlyDictionary<uint, MarketBook> homeBooks = new Dictionary<uint, MarketBook>(), dcBooks = homeBooks, regionBooks = homeBooks;
         InParallel(
@@ -116,14 +115,14 @@ internal sealed partial class EconomieModule : IGuideModule
         dcBooks.TryGetValue(row.RowId, out var dc);
         regionBooks.TryGetValue(row.RowId, out var regional);
         if (home is null && dc is null && regional is null)
-            return new GuideReply(true, [$"Aucune donnée Universalis pour {name} [#{row.RowId}] : jamais mis en vente ou jamais relevé."]) { Data = new { objet = row.RowId, nom = name, donnees = false } };
+            return new GuideReply(true, [Loc.F("Aucune donnée Universalis pour {0} [#{1}] : jamais mis en vente ou jamais relevé.", name, row.RowId)]) { Data = new { objet = row.RowId, nom = name, donnees = false } };
 
         var lines = new List<string>
         {
-            $"Prix de {name} [#{row.RowId}] ({Quality(hq)}) · {scope.HomeName} ({scope.DcName}{(scope.RegionName is { } r ? $", {r}" : "")}) · source Universalis, {TaxText(tax)}.",
+            Loc.F("Prix de {0} [#{1}] ({2}) · {3} ({4}{5}) · source Universalis, {6}.", name, row.RowId, Quality(hq), scope.HomeName, scope.DcName, scope.RegionName is { } r ? ", " + r : "", TaxText(tax)),
         };
         if (scope.Approximate)
-            lines.Add("Note : la liste exacte des centres de données est indisponible ; les mondes voisins viennent des tables du jeu (Chaos et Light confondus).");
+            lines.Add(Loc.T("Note : la liste exacte des centres de données est indisponible ; les mondes voisins viennent des tables du jeu (Chaos et Light confondus)."));
         var data = new Dictionary<string, object?> { ["objet"] = row.RowId, ["nom"] = name, ["hq"] = hq, ["taxe"] = tax.Rate };
 
         // Home world.
@@ -132,33 +131,33 @@ internal sealed partial class EconomieModule : IGuideModule
             var listings = home.Listings.Where(listing => listing.Hq == hq).ToArray();
             var stats = MarketAnalysis.Analyze(home.Sales, hq, now, TimeSpan.FromDays(7), ArbitrageEngine.HomeEntries);
             var upload = MarketAnalysis.Upload(home, scope.HomeId);
-            lines.Add($"{scope.HomeName} · relevé {MarketAnalysis.Ago(upload, now)} :");
+            lines.Add(Loc.F("{0} · relevé {1} :", scope.HomeName, MarketAnalysis.Ago(upload, now)));
             if (listings.Length > 0)
             {
                 var median = MarketAnalysis.Median(listings.Select(listing => listing.Unit));
                 var sizes = listings.Select(listing => (double)listing.Quantity).OrderBy(size => size).ToArray();
-                lines.Add($"  annonces : {listings.Length} ({Gil.Number(listings.Sum(listing => listing.Quantity))} unités) · minimum {Gil.Format(listings.Min(listing => listing.Unit))} · médiane {Gil.Format(median)} (calculé sur les {listings.Length} moins chères)");
-                lines.Add($"  lots : de {Gil.Number(sizes[0])} à {Gil.Number(sizes[^1])} unités (médiane {Gil.Number(MarketAnalysis.Percentile(sizes, 0.5))}) · net après taxe au prix minimum ≈ {Gil.Format(listings.Min(listing => listing.Unit) * (1 - tax.Rate))}");
+                lines.Add(Loc.F("  annonces : {0} ({1} unités) · minimum {2} · médiane {3} (calculé sur les {0} moins chères)", listings.Length, Gil.Number(listings.Sum(listing => listing.Quantity)), Gil.Format(listings.Min(listing => listing.Unit)), Gil.Format(median)));
+                lines.Add(Loc.F("  lots : de {0} à {1} unités (médiane {2}) · net après taxe au prix minimum ≈ {3}", Gil.Number(sizes[0]), Gil.Number(sizes[^1]), Gil.Number(MarketAnalysis.Percentile(sizes, 0.5)), Gil.Format(listings.Min(listing => listing.Unit) * (1 - tax.Rate))));
                 data["monde"] = new { minimum = listings.Min(listing => listing.Unit), mediane = median, annonces = listings.Length, unites = listings.Sum(listing => listing.Quantity) };
             }
             else
-                lines.Add($"  aucune annonce {Quality(hq)} sur {scope.HomeName}.");
+                lines.Add(Loc.F("  aucune annonce {0} sur {1}.", Quality(hq), scope.HomeName));
             if (stats.Sales > 0)
             {
-                lines.Add($"  ventes ({MarketAnalysis.Days(stats.WindowDays)}) : {stats.Sales} vente(s), {MarketAnalysis.Rate(stats.UnitsPerDay)} unité(s)/jour · prix médian {Gil.Format(stats.Median)} (de {Gil.Format(stats.Min)} à {Gil.Format(stats.Max)}) · dernière {MarketAnalysis.Ago(stats.Last, now)}");
+                lines.Add(Loc.F("  ventes ({0}) : {1} vente(s), {2} unité(s)/jour · prix médian {3} (de {4} à {5}) · dernière {6}", MarketAnalysis.Days(stats.WindowDays), stats.Sales, MarketAnalysis.Rate(stats.UnitsPerDay), Gil.Format(stats.Median), Gil.Format(stats.Min), Gil.Format(stats.Max), MarketAnalysis.Ago(stats.Last, now)));
                 lines.AddRange(home.Sales.Where(sale => sale.Hq == hq).Take(3).Select(sale =>
                     $"    {sale.Quantity} × {Gil.Format(sale.Unit)} {MarketAnalysis.Ago(sale.At, now)}"));
                 if (MarketAnalysis.Irregular(stats, now) is { } irregular)
-                    lines.Add($"  attention : ventes irrégulières ({irregular}) — un prix affiché ne prouve pas qu’il se vend.");
+                    lines.Add(Loc.F("  attention : ventes irrégulières ({0}) — un prix affiché ne prouve pas qu’il se vend.", irregular));
             }
             else
-                lines.Add($"  aucune vente {Quality(hq)} récente relevée : un prix affiché ici n’est pas fiable.");
+                lines.Add(Loc.F("  aucune vente {0} récente relevée : un prix affiché ici n’est pas fiable.", Quality(hq)));
             data["ventes"] = new { nombre = stats.Sales, parJour = stats.UnitsPerDay, mediane = stats.Median, derniere = stats.Last, releve = upload };
             if (!hq && row.CanBeHq && home.Listings.Where(listing => listing.Hq).Select(listing => (double?)listing.Unit).Min() is { } hqMin)
-                lines.Add($"  (HQ : à partir de {Gil.Format(hqMin)}, `prix {name} --hq` pour le détail)");
+                lines.Add(Loc.F("  (HQ : à partir de {0}, `prix {1} --hq` pour le détail)", Gil.Format(hqMin), name));
         }
         else
-            lines.Add($"{scope.HomeName} : aucune donnée.");
+            lines.Add(Loc.F("{0} : aucune donnée.", scope.HomeName));
 
         // Other worlds: the data center, then the rest of the region.
         var others = new List<(uint World, string Name, double Min, int Units, DateTimeOffset? Upload)>();
@@ -174,18 +173,19 @@ internal sealed partial class EconomieModule : IGuideModule
                 return;
             lines.Add(title);
             foreach (var world in list.Take(cap))
-                lines.Add($"  {world.Name} : dès {Gil.Format(world.Min)}{(ownMin is { } own && own > 0 ? $" ({(world.Min - own) / own * 100:+0;-0} % vs {scope.HomeName})" : "")} · {Gil.Number(world.Units)} unité(s) dans les annonces vues · relevé {MarketAnalysis.Ago(world.Upload, now)}");
+                lines.Add(Loc.F("  {0} : dès {1}{2} · {3} unité(s) dans les annonces vues · relevé {4}", world.Name, Gil.Format(world.Min),
+                    ownMin is { } own && own > 0 ? Loc.F(" ({0:+0;-0} % vs {1})", (world.Min - own) / own * 100, scope.HomeName) : "", Gil.Number(world.Units), MarketAnalysis.Ago(world.Upload, now)));
             if (list.Length > cap)
-                lines.Add($"  … {list.Length - cap} autres mondes.");
+                lines.Add(Loc.F("  … {0} autres mondes.", list.Length - cap));
         }
-        Section($"Autres mondes de {scope.DcName} (voyage) :", others.Where(other => scope.DcWorlds.Contains(other.World)), 8);
-        Section("Autres centres de données de la région (voyage entre centres) :", others.Where(other => !scope.DcWorlds.Contains(other.World)), 10);
+        Section(Loc.F("Autres mondes de {0} (voyage) :", scope.DcName), others.Where(other => scope.DcWorlds.Contains(other.World)), 8);
+        Section(Loc.T("Autres centres de données de la région (voyage entre centres) :"), others.Where(other => !scope.DcWorlds.Contains(other.World)), 10);
         if (others.Count == 0)
-            lines.Add("Aucune annonce ailleurs dans les annonces vues (les 100 moins chères du centre et de la région).");
+            lines.Add(Loc.T("Aucune annonce ailleurs dans les annonces vues (les 100 moins chères du centre et de la région)."));
         else
-            lines.Add("Les mondes absents n’ont pas d’annonce parmi les 100 moins chères vues : ils sont plus chers ou vides.");
+            lines.Add(Loc.T("Les mondes absents n’ont pas d’annonce parmi les 100 moins chères vues : ils sont plus chers ou vides."));
         data["autres"] = others.OrderBy(other => other.Min).Take(25).Select(other => new { monde = other.Name, minimum = other.Min, unites = other.Units, releve = other.Upload });
-        lines.Add($"Achat : {BuyTaxNote}");
+        lines.Add(Loc.F("Achat : {0}", BuyTaxNote));
         return new GuideReply(true, lines) { Data = data };
     }
 
@@ -199,21 +199,21 @@ internal sealed partial class EconomieModule : IGuideModule
         var (market, scope, error) = Prepare(context);
         if (error is not null)
             return error;
-        var (item, problem) = FindItem(context.Data, request.Query, "Indique un objet : `ffxiv-guide liquidite NOM [--hq]`.");
+        var (item, problem) = FindItem(context.Data, request.Query, Loc.T("Indique un objet : `ffxiv-guide liquidite NOM [--hq]`."));
         if (problem is not null)
             return problem;
         var row = item!.Value;
         var name = row.Name.ExtractText();
         if (!TradeGuide.IsTradable(row))
-            return GuideReply.Error($"{name} [#{row.RowId}] n’est pas échangeable au tableau des ventes.");
+            return GuideReply.Error(Loc.F("{0} [#{1}] n’est pas échangeable au tableau des ventes.", name, row.RowId));
         var hq = request.Flag("hq");
         if (hq && !row.CanBeHq)
-            return GuideReply.Error($"{name} n’existe pas en qualité supérieure (HQ).");
+            return GuideReply.Error(Loc.F("{0} n’existe pas en qualité supérieure (HQ).", name));
 
         var history = market!.History(scope!.HomeName, [row.RowId], LiquidityEntries, LiquidityWindow);
         var books = market.Books(scope.HomeName, [row.RowId], 40, 1);
         if (!history.TryGetValue(row.RowId, out var sales))
-            return new GuideReply(true, [$"Aucune donnée Universalis de ventes pour {name} [#{row.RowId}] sur {scope.HomeName}."]) { Data = new { objet = row.RowId, nom = name, donnees = false } };
+            return new GuideReply(true, [Loc.F("Aucune donnée Universalis de ventes pour {0} [#{1}] sur {2}.", name, row.RowId, scope.HomeName)]) { Data = new { objet = row.RowId, nom = name, donnees = false } };
         books.TryGetValue(row.RowId, out var current);
         var now = context.Now;
         var stats = MarketAnalysis.Analyze(sales.Sales, hq, now, LiquidityWindow, LiquidityEntries);
@@ -221,29 +221,29 @@ internal sealed partial class EconomieModule : IGuideModule
         var listings = current?.Listings.Where(listing => listing.Hq == hq).ToArray() ?? [];
         var queueUnits = listings.Sum(listing => listing.Quantity);
 
-        var lines = new List<string> { $"Liquidité de {name} [#{row.RowId}] ({Quality(hq)}) · {scope.HomeName} · ventes réelles Universalis sur {MarketAnalysis.Days(stats.WindowDays)}, verdict estimé." };
+        var lines = new List<string> { Loc.F("Liquidité de {0} [#{1}] ({2}) · {3} · ventes réelles Universalis sur {4}, verdict estimé.", name, row.RowId, Quality(hq), scope.HomeName, MarketAnalysis.Days(stats.WindowDays)) };
         string verdict;
         if (stats.Sales == 0)
         {
-            verdict = "illiquide : aucune vente relevée";
-            lines.Add($"Aucune vente {Quality(hq)} relevée sur {scope.HomeName} dans la période : un prix affiché ne prouve rien.");
+            verdict = Loc.T("illiquide : aucune vente relevée");
+            lines.Add(Loc.F("Aucune vente {0} relevée sur {1} dans la période : un prix affiché ne prouve rien.", Quality(hq), scope.HomeName));
         }
         else
         {
             var irregular = MarketAnalysis.Irregular(weekly, now);
-            var steady = stats.Stability is null or <= 0.15 && stats.Dispersion <= 0.35 ? "prix stable"
-                : stats.Stability is null or <= 0.3 && stats.Dispersion <= 0.7 ? "prix plutôt stable" : "prix volatil";
-            var rhythm = stats.UnitsPerDay >= 5 ? "très liquide" : stats.UnitsPerDay >= 1 ? "liquide" : stats.UnitsPerDay >= 0.3 ? "lent" : "très lent";
-            verdict = irregular is null ? $"{rhythm}, {steady}" : $"{rhythm} mais irrégulier ({irregular}), {steady}";
-            lines.Add($"Ventes : {stats.Sales} vente(s), {Gil.Number(stats.Units)} unités · {MarketAnalysis.Rate(stats.SalesPerDay)} vente(s)/jour, {MarketAnalysis.Rate(stats.UnitsPerDay)} unité(s)/jour · {stats.ActiveDays} jour(s) avec au moins une vente · dernière {MarketAnalysis.Ago(stats.Last, now)}");
-            lines.Add($"Prix pratiqués : de {Gil.Format(stats.Min)} à {Gil.Format(stats.Max)} · médiane {Gil.Format(stats.Median)} · moitié centrale entre {Gil.Format(stats.P25)} et {Gil.Format(stats.P75)} (dispersion {MarketAnalysis.Percent(stats.Dispersion)})");
+            var steady = stats.Stability is null or <= 0.15 && stats.Dispersion <= 0.35 ? Loc.T("prix stable")
+                : stats.Stability is null or <= 0.3 && stats.Dispersion <= 0.7 ? Loc.T("prix plutôt stable") : Loc.T("prix volatil");
+            var rhythm = stats.UnitsPerDay >= 5 ? Loc.T("très liquide") : stats.UnitsPerDay >= 1 ? Loc.T("liquide") : stats.UnitsPerDay >= 0.3 ? Loc.T("lent") : Loc.T("très lent");
+            verdict = irregular is null ? Loc.F("{0}, {1}", rhythm, steady) : Loc.F("{0} mais irrégulier ({1}), {2}", rhythm, irregular, steady);
+            lines.Add(Loc.F("Ventes : {0} vente(s), {1} unités · {2} vente(s)/jour, {3} unité(s)/jour · {4} jour(s) avec au moins une vente · dernière {5}", stats.Sales, Gil.Number(stats.Units), MarketAnalysis.Rate(stats.SalesPerDay), MarketAnalysis.Rate(stats.UnitsPerDay), stats.ActiveDays, MarketAnalysis.Ago(stats.Last, now)));
+            lines.Add(Loc.F("Prix pratiqués : de {0} à {1} · médiane {2} · moitié centrale entre {3} et {4} (dispersion {5})", Gil.Format(stats.Min), Gil.Format(stats.Max), Gil.Format(stats.Median), Gil.Format(stats.P25), Gil.Format(stats.P75), MarketAnalysis.Percent(stats.Dispersion)));
             lines.Add(stats.RecentMedian is { } recent
-                ? $"Stabilité : médiane des 48 dernières heures {Gil.Format(recent)}, soit {MarketAnalysis.Percent(stats.Stability ?? 0)} d’écart avec la médiane de la période"
-                : "Stabilité : trop peu de ventes dans les 48 dernières heures pour comparer.");
+                ? Loc.F("Stabilité : médiane des 48 dernières heures {0}, soit {1} d’écart avec la médiane de la période", Gil.Format(recent), MarketAnalysis.Percent(stats.Stability ?? 0))
+                : Loc.T("Stabilité : trop peu de ventes dans les 48 dernières heures pour comparer."));
             if (queueUnits > 0 && stats.UnitsPerDay > 0)
-                lines.Add($"File d’attente : {Gil.Number(queueUnits)} unité(s) en vente (annonces vues), soit ≈ {MarketAnalysis.Days(queueUnits / stats.UnitsPerDay)} de ventes au rythme actuel.");
+                lines.Add(Loc.F("File d’attente : {0} unité(s) en vente (annonces vues), soit ≈ {1} de ventes au rythme actuel.", Gil.Number(queueUnits), MarketAnalysis.Days(queueUnits / stats.UnitsPerDay)));
         }
-        lines.Add($"Verdict (estimé, prudent) : {verdict}.");
+        lines.Add(Loc.F("Verdict (estimé, prudent) : {0}.", verdict));
         return new GuideReply(true, lines)
         {
             Data = new

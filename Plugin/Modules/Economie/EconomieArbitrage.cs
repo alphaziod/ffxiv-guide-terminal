@@ -56,10 +56,13 @@ internal sealed partial class EconomieModule
 
     private sealed record Scan(int Pool, int Screened, IReadOnlyList<Verified> Items, IReadOnlyDictionary<string, int> Rejections, bool Partial);
 
-    private static string RejectionKind(string reason) =>
-        reason.StartsWith("ventes", StringComparison.Ordinal) || reason.StartsWith("aucune vente", StringComparison.Ordinal) ? "ventes irrégulières ou absentes sur ton monde"
-        : reason.StartsWith("données", StringComparison.Ordinal) ? "données trop anciennes"
-        : reason;
+    /// <summary>The risk level (kept in French in the data) in the answer language.</summary>
+    private static string RiskText(string risk) => risk switch
+    {
+        "élevé" => Loc.T("élevé"),
+        "moyen" => Loc.T("moyen"),
+        _ => Loc.T("faible"),
+    };
 
     /// <summary>Candidates ranked by a cheap guess (aggregated prices), kept when a cheaper offer elsewhere could leave the margin.</summary>
     internal static IReadOnlyList<(uint Item, bool Hq)> Prescreen(IReadOnlyDictionary<(uint Item, bool Hq), MarketPrice> prices, uint homeWorldId,
@@ -128,7 +131,7 @@ internal sealed partial class EconomieModule
             var first = Evaluate(budget);
             if (first.Result is null)
             {
-                var kind = RejectionKind(first.Rejection!);
+                var kind = first.Kind ?? first.Rejection!;
                 rejections[kind] = rejections.GetValueOrDefault(kind) + 1;
                 continue;
             }
@@ -161,11 +164,16 @@ internal sealed partial class EconomieModule
         var now = context.Now;
         return
         [
-            $"{rank}. {name} [#{opportunity.ItemId}] {Quality(opportunity.Hq)} — acheter ×{Gil.Number(opportunity.Units)} sur {opportunity.BuyWorld} ({(same ? "même centre" : "autre centre de la région")}) à ≈ {Gil.Format(opportunity.AverageBuyUnit)} l’unité tout compris · coût total {Gil.Format(opportunity.Cost)} (dont taxe d’achat ≈ {Gil.Format(opportunity.BuyTax)})",
-            $"     revendre sur {scope.HomeName} vers {Gil.Format(opportunity.SellReference)} l’unité → net {Gil.Format(opportunity.Revenue)} après taxe · bénéfice net ≈ {Gil.Format(opportunity.Profit)} · marge {MarketAnalysis.Percent(opportunity.Margin)}",
-            $"     ventes régulières : {MarketAnalysis.Rate(opportunity.UnitsPerDay)} unité(s)/jour ({opportunity.Stats.Sales} vente(s) en {MarketAnalysis.Days(opportunity.Stats.WindowDays)}, {opportunity.Stats.ActiveDays} jour(s) actifs, médiane {Gil.Format(opportunity.Stats.Median)}) · revente ≈ {MarketAnalysis.Days(opportunity.DaysToSell)} · risque {opportunity.Risk}"
-                + (opportunity.RiskNotes.Count > 0 ? $" ({string.Join(" ; ", opportunity.RiskNotes)})" : "")
-                + $" · relevés : {scope.HomeName} {MarketAnalysis.Ago(opportunity.HomeUpload, now)}, {opportunity.BuyWorld} {MarketAnalysis.Ago(opportunity.BuyUpload, now)}",
+            Loc.F("{0}. {1} [#{2}] {3} — acheter ×{4} sur {5} ({6}) à ≈ {7} l’unité tout compris · coût total {8} (dont taxe d’achat ≈ {9})",
+                rank, name, opportunity.ItemId, Quality(opportunity.Hq), Gil.Number(opportunity.Units), opportunity.BuyWorld,
+                same ? Loc.T("même centre") : Loc.T("autre centre de la région"), Gil.Format(opportunity.AverageBuyUnit), Gil.Format(opportunity.Cost), Gil.Format(opportunity.BuyTax)),
+            Loc.F("     revendre sur {0} vers {1} l’unité → net {2} après taxe · bénéfice net ≈ {3} · marge {4}",
+                scope.HomeName, Gil.Format(opportunity.SellReference), Gil.Format(opportunity.Revenue), Gil.Format(opportunity.Profit), MarketAnalysis.Percent(opportunity.Margin)),
+            Loc.F("     ventes régulières : {0} unité(s)/jour ({1} vente(s) en {2}, {3} jour(s) actifs, médiane {4}) · revente ≈ {5} · risque {6}",
+                MarketAnalysis.Rate(opportunity.UnitsPerDay), opportunity.Stats.Sales, MarketAnalysis.Days(opportunity.Stats.WindowDays), opportunity.Stats.ActiveDays,
+                Gil.Format(opportunity.Stats.Median), MarketAnalysis.Days(opportunity.DaysToSell), RiskText(opportunity.Risk))
+                + (opportunity.RiskNotes.Count > 0 ? Loc.F(" ({0})", string.Join(" ; ", opportunity.RiskNotes)) : "")
+                + Loc.F(" · relevés : {0} {1}, {2} {3}", scope.HomeName, MarketAnalysis.Ago(opportunity.HomeUpload, now), opportunity.BuyWorld, MarketAnalysis.Ago(opportunity.BuyUpload, now)),
         ];
     }
 
@@ -179,17 +187,17 @@ internal sealed partial class EconomieModule
     };
 
     private string MethodLine(Scan scan, WorldScope scope) =>
-        $"Méthode : {scan.Pool} objets échangeables à forte rotation tirés des tables (ingrédients d’artisanat, matériaux de récolte, matéries, consommables fabriqués, les plus récents d’abord) → " +
-        $"{scan.Screened} avec prix Universalis → {VerifiedCount} meilleurs écarts vérifiés un par un (annonces des autres mondes de {scope.WidestScope} et ventes réelles de {scope.HomeName}).";
+        Loc.F("Méthode : {0} objets échangeables à forte rotation tirés des tables (ingrédients d’artisanat, matériaux de récolte, matéries, consommables fabriqués, les plus récents d’abord) → {1} avec prix Universalis → {2} meilleurs écarts vérifiés un par un (annonces des autres mondes de {3} et ventes réelles de {4}).",
+            scan.Pool, scan.Screened, VerifiedCount, scope.WidestScope, scope.HomeName);
 
     private IEnumerable<string> ScanFooter(Scan scan, WorldScope scope, (double Rate, string? City) tax)
     {
         if (scan.Rejections.Count > 0)
-            yield return "Écartés après vérification : " + string.Join(" ; ", scan.Rejections.OrderByDescending(entry => entry.Value).Select(entry => $"{entry.Value} × {entry.Key}")) + ".";
-        yield return $"Frais comptés : {TaxText(tax)} sur la revente ; {BuyTaxNote}";
-        yield return "Rien n’est garanti : prix et ventes bougent, vérifie les annonces en jeu avant d’acheter. Tout ce qui précède est estimé.";
+            yield return Loc.F("Écartés après vérification : {0}.", string.Join(" ; ", scan.Rejections.OrderByDescending(entry => entry.Value).Select(entry => Loc.F("{0} × {1}", entry.Value, Loc.T(entry.Key)))));
+        yield return Loc.F("Frais comptés : {0} sur la revente ; {1}", TaxText(tax), BuyTaxNote);
+        yield return Loc.T("Rien n’est garanti : prix et ventes bougent, vérifie les annonces en jeu avant d’acheter. Tout ce qui précède est estimé.");
         if (scan.Partial)
-            yield return "Certaines requêtes Universalis ont échoué : la liste peut être incomplète.";
+            yield return Loc.T("Certaines requêtes Universalis ont échoué : la liste peut être incomplète.");
     }
 
     // ── arbitrage ────────────────────────────────────────────────────────────
@@ -201,12 +209,12 @@ internal sealed partial class EconomieModule
             return error;
         var margin = request.Option("marge") is { } rawMargin ? Percent(rawMargin) : DefaultMargin;
         if (margin is null)
-            return GuideReply.Error("Marge illisible : indique un pourcentage, par exemple `--marge 20`.");
+            return GuideReply.Error(Loc.T("Marge illisible : indique un pourcentage, par exemple `--marge 20`."));
         long budget = 0;
         if (request.Option("budget") is { } rawBudget)
             budget = Amount(rawBudget) ?? -1;
         if (budget < 0)
-            return GuideReply.Error("Budget illisible : indique un montant en gils, par exemple `--budget 500000` ou `--budget 2m`.");
+            return GuideReply.Error(Loc.T("Budget illisible : indique un montant en gils, par exemple `--budget 500000` ou `--budget 2m`."));
 
         var tax = market!.TaxRate(scope!.HomeId);
         var scan = RunScan(context, market, scope, budget, margin.Value, tax);
@@ -214,16 +222,18 @@ internal sealed partial class EconomieModule
         var lines = new List<string>
         {
             found.Length == 0
-                ? $"Arbitrage · {scope.HomeName} : aucune opportunité fiable (marge ≥ {MarketAnalysis.Percent(margin.Value)}{(budget > 0 ? $", budget {Gil.Format(budget)}" : "")}), estimé."
-                : $"Arbitrage · {scope.HomeName} : {found.Length} opportunité(s) fiable(s) avec marge ≥ {MarketAnalysis.Percent(margin.Value)}{(budget > 0 ? $", budget {Gil.Format(budget)} par objet" : "")} — estimé, jamais fondé sur le seul prix affiché.",
+                ? Loc.F("Arbitrage · {0} : aucune opportunité fiable (marge ≥ {1}{2}), estimé.", scope.HomeName, MarketAnalysis.Percent(margin.Value),
+                    budget > 0 ? Loc.F(", budget {0}", Gil.Format(budget)) : "")
+                : Loc.F("Arbitrage · {0} : {1} opportunité(s) fiable(s) avec marge ≥ {2}{3} — estimé, jamais fondé sur le seul prix affiché.", scope.HomeName, found.Length, MarketAnalysis.Percent(margin.Value),
+                    budget > 0 ? Loc.F(", budget {0} par objet", Gil.Format(budget)) : ""),
             MethodLine(scan, scope),
         };
         for (var index = 0; index < Math.Min(found.Length, ListedOpportunities); index++)
             lines.AddRange(DescribeOpportunity(context, scope, found[index], index + 1));
         if (found.Length > ListedOpportunities)
-            lines.Add($"… {found.Length - ListedOpportunities} autres opportunités (relance avec `--budget` ou `--marge` plus stricts pour resserrer).");
+            lines.Add(Loc.F("… {0} autres opportunités (relance avec `--budget` ou `--marge` plus stricts pour resserrer).", found.Length - ListedOpportunities));
         if (budget > 0 && found.Length > 1)
-            lines.Add("Le budget s’applique à chaque ligne séparément : pour répartir un budget entre plusieurs objets, utilise `investissement MONTANT`.");
+            lines.Add(Loc.T("Le budget s’applique à chaque ligne séparément : pour répartir un budget entre plusieurs objets, utilise `investissement MONTANT`."));
         lines.AddRange(ScanFooter(scan, scope, tax));
         var items = context.Data.Sheet<Item>();
         return new GuideReply(true, lines)
@@ -247,7 +257,7 @@ internal sealed partial class EconomieModule
         if (error is not null)
             return error;
         if (Amount(request.Query) is not { } budget || budget < 1000)
-            return GuideReply.Error("Indique le budget en gils (au moins 1 000) : `ffxiv-guide investissement 500000` ou `investissement 2m`.");
+            return GuideReply.Error(Loc.T("Indique le budget en gils (au moins 1 000) : `ffxiv-guide investissement 500000` ou `investissement 2m`."));
         var tax = market!.TaxRate(scope!.HomeId);
         var scan = RunScan(context, market, scope, budget * MaxShare, DefaultMargin, tax);
 
@@ -271,21 +281,21 @@ internal sealed partial class EconomieModule
         var excluded = scan.Items.Count - ranked.Length;
         var lines = new List<string>();
         if (plan.Count == 0)
-            lines.Add($"Investissement de {Gil.Format(budget)} · {scope.HomeName} : aucune opportunité à la fois régulière, rentable (marge ≥ {MarketAnalysis.Percent(DefaultMargin)}) et peu risquée pour l’instant. Mieux vaut ne rien acheter (estimé).");
+            lines.Add(Loc.F("Investissement de {0} · {1} : aucune opportunité à la fois régulière, rentable (marge ≥ {2}) et peu risquée pour l’instant. Mieux vaut ne rien acheter (estimé).", Gil.Format(budget), scope.HomeName, MarketAnalysis.Percent(DefaultMargin)));
         else
         {
             var cost = plan.Sum(opportunity => opportunity.Cost);
             var profit = plan.Sum(opportunity => opportunity.Profit);
             var days = plan.Max(opportunity => opportunity.DaysToSell);
-            lines.Add($"Investissement de {Gil.Format(budget)} · {scope.HomeName} : {plan.Count} achat(s) pour {Gil.Format(cost)}, bénéfice net espéré ≈ {Gil.Format(profit)} ({MarketAnalysis.Percent(profit / cost)}), tout revendu en ≈ {MarketAnalysis.Days(days)} — estimé.");
-            lines.Add($"Chaque objet est plafonné à {MarketAnalysis.Percent(MaxShare)} du budget et les objets à risque élevé sont écartés ({excluded} écarté(s) pour ce motif).");
+            lines.Add(Loc.F("Investissement de {0} · {1} : {2} achat(s) pour {3}, bénéfice net espéré ≈ {4} ({5}), tout revendu en ≈ {6} — estimé.", Gil.Format(budget), scope.HomeName, plan.Count, Gil.Format(cost), Gil.Format(profit), MarketAnalysis.Percent(profit / cost), MarketAnalysis.Days(days)));
+            lines.Add(Loc.F("Chaque objet est plafonné à {0} du budget et les objets à risque élevé sont écartés ({1} écarté(s) pour ce motif).", MarketAnalysis.Percent(MaxShare), excluded));
             lines.Add(MethodLine(scan, scope));
             for (var index = 0; index < plan.Count; index++)
                 lines.AddRange(DescribeOpportunity(context, scope, plan[index], index + 1));
             if (remaining > 0)
-                lines.Add($"Non investi : {Gil.Format(remaining)} (aucune autre opportunité fiable).");
+                lines.Add(Loc.F("Non investi : {0} (aucune autre opportunité fiable).", Gil.Format(remaining)));
         }
-        lines.Add("Limite : seuls les écarts entre mondes sont exploités ; les écarts dans le temps (acheter bas, revendre plus tard) ne sont pas utilisés faute d’historique de prix assez fiable.");
+        lines.Add(Loc.T("Limite : seuls les écarts entre mondes sont exploités ; les écarts dans le temps (acheter bas, revendre plus tard) ne sont pas utilisés faute d’historique de prix assez fiable."));
         lines.AddRange(ScanFooter(scan, scope, tax));
         return new GuideReply(true, lines)
         {

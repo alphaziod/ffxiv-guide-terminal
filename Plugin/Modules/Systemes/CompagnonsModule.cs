@@ -35,19 +35,19 @@ internal sealed partial class CompagnonsModule : IGuideModule
         var known = duties.Count(pair => pair.Unlocked is not null);
 
         var query = QuestGraph.Normalize(request.Query);
-        lines.Add($"Compagnons de mission — {duties.Count(pair => pair.Unlocked == true)}/{duties.Length} missions accompagnables débloquées" +
-            (known < duties.Length ? $" ({duties.Length - known} à l’état non lu)" : "") + " · détecté (déblocage des donjons).");
+        lines.Add(Loc.F("Compagnons de mission — {0}/{1} missions accompagnables débloquées", duties.Count(pair => pair.Unlocked == true), duties.Length) +
+            (known < duties.Length ? Loc.F(" ({0} à l’état non lu)", duties.Length - known) : "") + Loc.T(" · détecté (déblocage des donjons)."));
 
         if (file.Members is { Count: > 0 } saved)
         {
-            lines.Add($"Compagnons ({saved.Count}) · niveaux · {source} :");
+            lines.Add(Loc.F("Compagnons ({0}) · niveaux · {1} :", saved.Count, source));
             foreach (var member in saved.OrderByDescending(member => member.Level).ThenBy(member => member.Name, StringComparer.Ordinal).Take(Cap))
-                lines.Add($"  {member.Name} — niveau {member.Level}" + (member.MaxExp > 0 ? $" · {Gil.Number(member.Exp)}/{Gil.Number(member.MaxExp)} px" : " · niveau maximal"));
+                lines.Add(Loc.F("  {0} — niveau {1}", member.Name, member.Level) + (member.MaxExp > 0 ? Loc.F(" · {0}/{1} px", Gil.Number(member.Exp), Gil.Number(member.MaxExp)) : Loc.T(" · niveau maximal")));
             if (saved.Count > Cap)
                 lines.Add("  " + SystemeText.More(saved.Count - Cap, "`--json`"));
         }
         else
-            lines.Add("Niveaux des compagnons : non lu : ouvre la fenêtre « Compagnons de mission » une fois (le jeu ne remplit ces niveaux qu’à l’ouverture).");
+            lines.Add(Loc.T("Niveaux des compagnons : non lu : ouvre la fenêtre « Compagnons de mission » une fois (le jeu ne remplit ces niveaux qu’à l’ouverture)."));
 
         var byExpansion = duties.GroupBy(pair => pair.Expansion).OrderBy(group => group.Key).ToArray();
         var selected = query.Length == 0 ? null : duties.Where(pair => QuestGraph.Normalize(pair.Duty.Name.ExtractText()).Contains(query, StringComparison.Ordinal)
@@ -55,19 +55,19 @@ internal sealed partial class CompagnonsModule : IGuideModule
         if (selected is null)
         {
             foreach (var group in byExpansion)
-                lines.Add($"  {data.Sheet<ExVersion>().GetRowOrDefault((uint)group.Key)?.Name.ExtractText() ?? $"extension {group.Key}"} : {group.Count(pair => pair.Unlocked == true)}/{group.Count()} débloquées");
-            lines.Add("Liste détaillée : `ffxiv-guide compagnons NOM_DE_DONJON` ou `compagnons Heavensward`.");
+                lines.Add(Loc.F("  {0} : {1}/{2} débloquées", data.Sheet<ExVersion>().GetRowOrDefault((uint)group.Key)?.Name.ExtractText() ?? Loc.F("extension {0}", group.Key), group.Count(pair => pair.Unlocked == true), group.Count()));
+            lines.Add(Loc.T("Liste détaillée : `ffxiv-guide compagnons NOM_DE_DONJON` ou `compagnons Heavensward`."));
         }
         else if (selected.Length == 0)
-            lines.Add($"Aucune mission accompagnable ne correspond à « {request.Query} ».");
+            lines.Add(Loc.F("Aucune mission accompagnable ne correspond à « {0} ».", request.Query));
         else
         {
             foreach (var pair in selected.OrderBy(pair => pair.Duty.SortKey).ThenBy(pair => pair.Row.RowId).Take(Cap))
-                lines.Add($"  {pair.Duty.Name.ExtractText()} · niv. {pair.Duty.ClassJobLevelRequired} · {(pair.Unlocked switch { true => "débloquée", false => "à débloquer", _ => "état non lu" })}");
+                lines.Add(Loc.F("  {0} · niv. {1} · {2}", pair.Duty.Name.ExtractText(), pair.Duty.ClassJobLevelRequired, pair.Unlocked switch { true => Loc.T("débloquée"), false => Loc.T("à débloquer"), _ => Loc.T("état non lu") }));
             if (selected.Length > Cap)
-                lines.Add("  " + SystemeText.More(selected.Length - Cap, "précise le nom ou l’extension"));
+                lines.Add("  " + SystemeText.More(selected.Length - Cap, Loc.T("précise le nom ou l’extension")));
         }
-        lines.Add("Limite : le niveau de chaque compagnon n’est exposé par le jeu que dans les données de sa fenêtre ; un compagnon sans niveau lu n’est pas listé.");
+        lines.Add(Loc.T("Limite : le niveau de chaque compagnon n’est exposé par le jeu que dans les données de sa fenêtre ; un compagnon sans niveau lu n’est pas listé."));
         return new GuideReply(true, lines)
         {
             Data = new

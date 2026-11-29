@@ -19,7 +19,7 @@ internal sealed record WorldScope(uint HomeId, string HomeName, string DcName, s
     /// <summary>Universalis region names by WorldDCGroupType.Region.</summary>
     private static readonly Dictionary<int, string> Regions = new() { [1] = "Japan", [2] = "North-America", [3] = "Europe", [4] = "Oceania" };
 
-    internal string DisplayName(uint worldId) => Names.GetValueOrDefault(worldId) ?? $"monde #{worldId}";
+    internal string DisplayName(uint worldId) => Names.GetValueOrDefault(worldId) ?? Loc.F("monde #{0}", worldId);
 
     /// <summary>The widest scope that exists (region, else data center).</summary>
     internal string WidestScope => RegionName ?? DcName;

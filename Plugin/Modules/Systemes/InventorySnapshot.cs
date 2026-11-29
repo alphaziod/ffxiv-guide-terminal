@@ -100,8 +100,12 @@ internal static class RetainerStore
 
     /// <summary>"lu maintenant" or "en cache (relevé il y a X)", for a part that has been read at least once.</summary>
     internal static string Provenance(bool live, DateTimeOffset? readAt, DateTimeOffset now) =>
-        live ? "détecté" : readAt is { } at ? $"en cache (relevé {SystemeText.Age(at, now)})" : "non lu";
+        live ? Loc.T("détecté") : readAt is { } at ? Loc.F("en cache (relevé {0})", SystemeText.Age(at, now)) : Loc.T("non lu");
 
-    internal const string OpenRetainersHint = "non lu : ouvre l’inventaire de tes servants une fois";
-    internal const string OpenListingsHint = "non lu : ouvre la liste de vente du servant une fois";
+    /// <summary>"relevé il y a X" for a part that is only known from the cache.</summary>
+    internal static string CacheNote(DateTimeOffset? readAt, DateTimeOffset now) =>
+        readAt is { } at ? Loc.F("relevé {0}", SystemeText.Age(at, now)) : Loc.T("non lu");
+
+    internal static string OpenRetainersHint => Loc.T("non lu : ouvre l’inventaire de tes servants une fois");
+    internal static string OpenListingsHint => Loc.T("non lu : ouvre la liste de vente du servant une fois");
 }
