@@ -558,6 +558,23 @@ Check(atThree.Length == 1 && atThree[0].Contains("Solution Neuf") && atThree[0].
     "objectif du journal de la séquence en cours : " + string.Join(" | ", atThree));
 var atOne = catalog.ActiveObjectives(arcadion, 1).ToArray();
 Check(atOne.Length == 1 && atOne[0].Contains("Trois Queues"), "objectif de la séquence 1 : " + string.Join(" | ", atOne));
+// Languages of the Party Finder: answers AND game names follow the request; French again afterwards.
+foreach (var (language, zone, expected) in new[]
+{
+    ("en", "Azim Steppe", "field aether currents 2/4 attuned"),
+    ("de", "Azim-Steppe", "Feld-Ätherströme 2/4 gefunden"),
+    ("ja", "アジムステップ", "フィールドの風脈 2/4 交信済み"),
+    ("fr", "Steppe d'Azim", "vents du terrain 2/4 obtenus"),
+})
+{
+    var translated = guide.Run(new GuideRequest(1, "vol", zone, Langue: language));
+    Check(translated.Ok && translated.Lines.Any(line => line.Contains(expected)),
+        $"vol en {language} : « {expected} » attendu : " + string.Join(" | ", translated.Lines.Take(3)));
+}
+var unknownEnglish = guide.Run(new GuideRequest(1, "vol", "zzzz", Langue: "en"));
+Check(!unknownEnglish.Ok && unknownEnglish.Lines.Any(line => line.Contains("No flight zone found")), "erreur traduite en anglais : " + string.Join(" | ", unknownEnglish.Lines));
+Loc.Lang = "fr";
+
 Console.WriteLine("Données FFXIV FR : vérifications réussies.");
 
 static void Check(bool passed, string name)

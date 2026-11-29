@@ -12,5 +12,6 @@
     <Reference Include="Lumina" HintPath="$(DalamudPath)/Lumina.dll" />
     <Reference Include="Lumina.Excel" HintPath="$(DalamudPath)/Lumina.Excel.dll" />
     <EmbeddedResource Include="../../Plugin/Data/HuntSpawnPoints.json" LogicalName="GuideFFXIVTerminal.HuntSpawnPoints.json" />
+    <EmbeddedResource Include="../../Plugin/Locales/*.json" LogicalName="GuideFFXIVTerminal.Locales.%(Filename).json" />
   </ItemGroup>
 </Project>

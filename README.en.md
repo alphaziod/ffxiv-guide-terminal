@@ -7,11 +7,13 @@ A [Dalamud](https://github.com/goatcorp/Dalamud) plugin (API 15) reads your char
 commands answer in the terminal:
 
 * `ff14`: a companion app in the terminal with a dashboard, game spaces, linked sheets, a universal search and a
-  "Clear markers" button. It also accepts commands and questions in French;
+  "Clear markers" button. It also accepts commands and free questions;
 * `ffxiv-guide`: the same thing as a command line, with `--json` for scripts and AI assistants.
 
 The guide does not play for you: it only reads and explains (only the `carte` command places markers on the game
-map). Answers and command names are in French; item and quest names follow your game client.
+map). Answers come in **French, English, German or Japanese** (the four Party Finder languages), with quest, item and
+zone names in the same language; command names stay in French. Choose with `--langue en`, the `FFXIV_GUIDE_LANG`
+variable, or Settings → Language in `ff14` (default: your system language, else English).
 
 ## What it does
 
@@ -145,7 +147,7 @@ executables and checksums.
   cache and says so.
 * The client contains neither event end dates nor fishing time and weather windows: the guide does not invent them.
 * Universalis prices come from players' uploads: a listing without recent sales is never recommended.
-* Answers are in French; name search uses the client's data.
+* Command names and their keywords stay in French in every language.
 
 ## Credits and third-party data
 

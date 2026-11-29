@@ -11,7 +11,10 @@ commandes y répondent dans le terminal :
 * `ffxiv-guide` — la même chose, en ligne de commande, avec `--json` pour les scripts et les assistants IA.
 
 Le guide ne joue pas à ta place : il ne fait que lire et expliquer (seule la commande `carte` pose des marqueurs
-sur la carte du jeu). Les réponses sont en français.
+sur la carte du jeu). Les réponses sont en **français, anglais, allemand ou japonais** (les quatre langues de la
+recherche d’équipe), avec les noms de quêtes, d’objets et de zones dans la même langue ; les noms de commandes restent
+en français. Choix : `--langue fr`, la variable `FFXIV_GUIDE_LANG`, ou Réglages → Langue dans `ff14` (par défaut : la
+langue du système, sinon l’anglais).
 
 ## Ce que ça fait
 
@@ -148,7 +151,7 @@ archives, les exécutables et les sommes de contrôle.
 * Le client ne contient ni les dates de fin des événements, ni les fenêtres horaires et météo de la pêche : le guide
   ne les invente pas.
 * Les prix Universalis viennent des relevés des joueurs : une annonce sans ventes récentes n'est jamais recommandée.
-* Les réponses sont en français ; la recherche par nom utilise les données du client.
+* Les noms de commandes et leurs mots-clés restent en français dans toutes les langues.
 
 ## Crédits et données tierces
 
