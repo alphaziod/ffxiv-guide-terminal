@@ -63,7 +63,7 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
     {
         var snapshot = context.SnapshotAs<SpecialSnapshot>();
         if (snapshot is null)
-            return GuideReply.Error("Événements en cours : non lu (le jeu n’a pas répondu). Réessaie une fois connecté.");
+            return GuideReply.Error(Loc.T("Événements en cours : non lu (le jeu n’a pas répondu). Réessaie une fois connecté."));
         var data = context.Data;
         var active = snapshot.Festivals.Select(festival => (uint)festival.Id).ToHashSet();
         string? cached = null;
@@ -72,7 +72,8 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
         else if (Load(context) is { } last && context.Now - last.Time < KeepReading && last.Ids.Length > 0)
         {
             active = last.Ids.Select(id => (uint)id).ToHashSet();
-            cached = $"Le jeu n’expose pas ses fêtes ici ; dernière lecture {context.Local(last.Time)} à {data.Zone(last.Territory) ?? "une autre zone"} (en cache, 48 h au plus).";
+            cached = Loc.F("Le jeu n’expose pas ses fêtes ici ; dernière lecture {0} à {1} (en cache, 48 h au plus).",
+                context.Local(last.Time), data.Zone(last.Territory) ?? Loc.T("une autre zone"));
         }
         var quests = data.Sheet<Quest>()
             .Where(quest => quest.Festival.RowId != 0 && active.Contains(quest.Festival.RowId) && !quest.Name.IsEmpty)
@@ -82,10 +83,10 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
         var lines = new List<string>
         {
             events.Length == 0 && active.Count > 0
-                ? $"{active.Count} fête(s) active(s) lue(s) dans le jeu (n° {string.Join(", ", active.Order())}), mais aucune quête de la feuille Quest n’y est rattachée · détecté. Voir `actualites` pour l’annonce officielle."
+                ? Loc.F("{0} fête(s) active(s) lue(s) dans le jeu (n° {1}), mais aucune quête de la feuille Quest n’y est rattachée · détecté. Voir `actualites` pour l’annonce officielle.", active.Count, string.Join(", ", active.Order()))
                 : events.Length == 0
-                ? "Aucune fête saisonnière active lue dans le jeu · détecté. Les collaborations sans fête du client n’apparaissent pas ici : voir `actualites`."
-                : $"Événements saisonniers actifs : {events.Length} · détecté (dates de fin : non fournies par le jeu, voir le Lodestone).",
+                ? Loc.T("Aucune fête saisonnière active lue dans le jeu · détecté. Les collaborations sans fête du client n’apparaissent pas ici : voir `actualites`.")
+                : Loc.F("Événements saisonniers actifs : {0} · détecté (dates de fin : non fournies par le jeu, voir le Lodestone).", events.Length),
         };
         if (cached is not null)
             lines.Insert(1, cached);
@@ -94,15 +95,17 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
         {
             var done = festival.Count(quest => context.Character.Completed(quest.RowId));
             var first = festival.OrderBy(quest => quest.RowId).First();
-            lines.Add($"{first.Name.ExtractText()} et quêtes liées — {done}/{festival.Count()} terminée(s)");
+            lines.Add(Loc.F("{0} et quêtes liées — {1}/{2} terminée(s)", first.Name.ExtractText(), done, festival.Count()));
             foreach (var quest in festival.OrderBy(quest => quest.RowId).Take(10))
             {
                 var completed = context.Character.Completed(quest.RowId);
                 var start = data.StartingPoint(quest);
-                lines.Add($"  [{(completed ? "fait" : "à faire")}] {quest.Name.ExtractText()}" + (start is null || completed ? "" : $" — {start}"));
+                var mark = completed ? Loc.T("fait") : Loc.T("à faire");
+                lines.Add(start is null || completed ? Loc.F("  [{0}] {1}", mark, quest.Name.ExtractText())
+                    : Loc.F("  [{0}] {1} — {2}", mark, quest.Name.ExtractText(), start));
             }
             if (festival.Count() > 10)
-                lines.Add($"  … et {festival.Count() - 10} autre(s).");
+                lines.Add(Loc.F("  … et {0} autre(s).", festival.Count() - 10));
             result.Add(new
             {
                 evenement = festival.Key,
@@ -110,7 +113,7 @@ internal sealed partial class SeasonalEventsModule : IGuideModule
             });
         }
         if (events.Length > 0)
-            lines.Add("Détail d’une quête (récompenses, prérequis) : `quete NOM`. Les conditions de participation sont celles de la première quête.");
+            lines.Add(Loc.T("Détail d’une quête (récompenses, prérequis) : `quete NOM`. Les conditions de participation sont celles de la première quête."));
         return new GuideReply(true, lines) { Data = result.Count > 0 ? result : snapshot.Festivals.Select(festival => (object)new { evenement = (uint)festival.Id, phase = festival.Phase, quetes = Array.Empty<object>() }).ToList() };
     }
 }

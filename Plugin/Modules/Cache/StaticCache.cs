@@ -107,7 +107,7 @@ internal static class StaticCache
         lock (State.Gate)
         {
             if (State.Running)
-                return $"Un traitement du cache est déjà en cours ({State.Mode}, {State.Done}/{State.Total}). `cache annuler` pour l’arrêter.";
+                return Loc.F("Un traitement du cache est déjà en cours ({0}, {1}/{2}). `cache annuler` pour l’arrêter.", State.Mode, State.Done, State.Total);
             State.Mode = mode;
             State.Running = true;
             State.Started = DateTimeOffset.UtcNow;

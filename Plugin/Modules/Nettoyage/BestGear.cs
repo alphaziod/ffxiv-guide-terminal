@@ -23,7 +23,7 @@ internal sealed class BestGear
     private readonly Dictionary<(uint Id, bool Hq), string> better = [];
 
     /// <summary>Why an item is not kept: "MBL garde Bague X (iLvl 780)".</summary>
-    internal string Better((uint Id, bool Hq) key) => better.GetValueOrDefault(key, "une meilleure pièce existe pour chacune de ses classes");
+    internal string Better((uint Id, bool Hq) key) => better.GetValueOrDefault(key) ?? Loc.T("une meilleure pièce existe pour chacune de ses classes");
 
     internal static BestGear Compute(GameCatalog data, IEnumerable<(uint Id, bool Hq)> owned, IReadOnlyDictionary<uint, int>? levels = null)
     {
@@ -79,13 +79,13 @@ internal sealed class BestGear
                     result.KeptForPlayed.Add(entry.Key);
             }
             foreach (var entry in keep)
-                Add(entry.Key, level <= 1 ? $"{label} (classe pas encore jouée)" : label);
+                Add(entry.Key, level <= 1 ? Loc.F("{0} (classe pas encore jouée)", label) : label);
             foreach (var entry in ahead)
-                Add(entry.Key, $"{label} plus tard (niv. {entry.Row.LevelEquip} requis, tu es niv. {level})");
+                Add(entry.Key, Loc.F("{0} plus tard (niv. {1} requis, tu es niv. {2})", label, entry.Row.LevelEquip, level));
             var reference = keep.Count > 0 ? keep[0] : ahead.Count > 0 ? ahead[^1] : default;
             foreach (var entry in ordered.Except(keep).Except(ahead))
-                result.better.TryAdd(entry.Key, reference.Row.RowId == 0 ? $"{label} n’en a pas l’usage"
-                    : $"{label} garde {reference.Row.Name.ExtractText()} (iLvl {reference.Row.LevelItem.RowId})");
+                result.better.TryAdd(entry.Key, reference.Row.RowId == 0 ? Loc.F("{0} n’en a pas l’usage", label)
+                    : Loc.F("{0} garde {1} (iLvl {2})", label, reference.Row.Name.ExtractText(), reference.Row.LevelItem.RowId));
         }
         void Add((uint, bool) key, string label)
         {

@@ -60,7 +60,7 @@ internal sealed partial class SpecialContentModule : IGuideModule
             Save(context, saved);
         }
 
-        var lines = new List<string> { $"{kind.Title} :" };
+        var lines = new List<string> { Loc.F("{0} :", Loc.T(kind.Title)) };
         var data = context.Data;
 
         // Zones and duties: unlocked or not, from the game's unlock flags.
@@ -70,27 +70,27 @@ internal sealed partial class SpecialContentModule : IGuideModule
         if (dutyStates.Length > 0)
         {
             var open = dutyStates.Count(state => state.Unlocked == true);
-            lines.Add($"Zones et missions : {open}/{dutyStates.Length} débloquées · détecté");
+            lines.Add(Loc.F("Zones et missions : {0}/{1} débloquées · détecté", open, dutyStates.Length));
             foreach (var (duty, unlocked) in dutyStates)
-                lines.Add($"  [{(unlocked switch { true => "débloqué", false => "pas encore disponible", null => "non lu" })}] {duty.Name.ExtractText()}");
+                lines.Add(Loc.F("  [{0}] {1}", unlocked switch { true => Loc.T("débloqué"), false => Loc.T("pas encore disponible"), null => Loc.T("non lu") }, duty.Name.ExtractText()));
         }
 
         // Progress values: live when inside, saved otherwise.
         var inside = snapshot is not null && kind.TerritoryUses.Contains(snapshot.TerritoryUse);
         if (inside && snapshot!.Live is { } now)
         {
-            lines.Add("Progression (lue maintenant, tu es dans la zone) · détecté");
-            lines.AddRange(now.Values.Select(value => $"  {value[0]} : {value[1]}"));
+            lines.Add(Loc.T("Progression (lue maintenant, tu es dans la zone) · détecté"));
+            lines.AddRange(now.Values.Select(value => Loc.F("  {0} : {1}", Loc.T(value[0]), value[1])));
         }
         else if (saved.TryGetValue(kind.Mode, out var cached))
         {
-            lines.Add($"Progression en cache (relevé le {context.Local(cached.Time)}, il y a {ResetClock.Duration(context.Now - cached.Time)}) :");
-            lines.AddRange(cached.Values.Select(value => $"  {value[0]} : {value[1]}"));
+            lines.Add(Loc.F("Progression en cache (relevé le {0}, il y a {1}) :", context.Local(cached.Time), ResetClock.Duration(context.Now - cached.Time)));
+            lines.AddRange(cached.Values.Select(value => Loc.F("  {0} : {1}", Loc.T(value[0]), value[1])));
         }
         else
-            lines.Add($"Progression : non lu. Le jeu ne la donne que dans la zone : {kind.HowToRead}, puis relance `{kind.Mode}`.");
+            lines.Add(Loc.F("Progression : non lu. Le jeu ne la donne que dans la zone : {0}, puis relance `{1}`.", Loc.T(kind.HowToRead), kind.Mode));
 
-        lines.Add("Voir aussi : " + string.Join(", ", kind.SeeAlso) + ".");
+        lines.Add(Loc.F("Voir aussi : {0}.", string.Join(", ", kind.SeeAlso.Select(Loc.T))));
         var reading = inside ? snapshot!.Live : saved.GetValueOrDefault(kind.Mode);
         return new GuideReply(true, lines)
         {

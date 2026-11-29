@@ -11,7 +11,7 @@ internal sealed record QuestPlace(uint Id, string Nom, string? Pnj, string? Zone
     internal string Text()
     {
         var where = Locate.Text(Pnj, Zone, X, Y, Etherite);
-        return $"quête « {Nom} » [#{Id}]{(where is null ? "" : $" : {where}")}";
+        return Loc.F("quête « {0} » [#{1}]{2}", Nom, Id, where is null ? "" : Loc.F(" : {0}", where));
     }
 }
 
@@ -47,7 +47,7 @@ internal static class Locate
         if (head.Length > 0)
             parts.Add(head);
         if (!string.IsNullOrWhiteSpace(aetheryte))
-            parts.Add($"éthérite {aetheryte}");
+            parts.Add(Loc.F("éthérite {0}", aetheryte));
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 }

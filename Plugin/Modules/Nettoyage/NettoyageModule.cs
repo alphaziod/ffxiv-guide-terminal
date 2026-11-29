@@ -72,7 +72,9 @@ internal sealed partial class NettoyageModule : IGuideModule
         var items = data.Sheet<Item>();
         var snapshot = context.SnapshotAs<NettoyageSnapshot>();
         var worn = character.EquippedItems.ToHashSet();
-        var dyeCategory = data.Sheet<ItemUICategory>().FirstOrDefault(row => row.Name.ExtractText() == "Teinture").RowId;
+        // ItemUICategory "Teinture", found by its French name: the sheet names follow the answer language.
+        var dyeCategory = (data.Game.GetExcelSheet<ItemUICategory>(Lumina.Data.Language.French) ?? data.Sheet<ItemUICategory>())
+            .FirstOrDefault(row => row.Name.ExtractText() == "Teinture").RowId;
         var topLevel = character.JobLevels.Values.DefaultIfEmpty(0).Max();
         var (dresser, armoire, dresserNote) = GlamourStorage(context, snapshot?.Mirage);
         var sealsByLevel = data.Sheet<GCSupplyDutyReward>().ToDictionary(row => row.RowId, row => (int)row.SealsExpertDelivery);
@@ -83,7 +85,7 @@ internal sealed partial class NettoyageModule : IGuideModule
         var groups = character.Stacks.Where(stack => stack.ItemId > 0 && stack.Quantity > 0)
             .GroupBy(stack => (stack.ItemId, stack.Hq)).ToArray();
         if (groups.Length == 0)
-            return GuideReply.Error("Inventaire non lu : attends que le personnage soit chargé.");
+            return GuideReply.Error(Loc.T("Inventaire non lu : attends que le personnage soit chargé."));
 
         // Gear: keep the highest item level per class and slot (two rings), everything else leaves (the player checks).
         var best = Rule(settings, "meilleur-ilvl")
@@ -102,11 +104,11 @@ internal sealed partial class NettoyageModule : IGuideModule
                 prices = market.Prices(tradable, character.HomeWorldId);
                 tax = market.TaxRate(character.HomeWorldId).Rate;
             }
-            marketNote = prices is null ? "prix du marché non lus" : $"prix Universalis du monde d’origine, taxe {Gil.Rate(tax * 100)} % déduite";
+            marketNote = prices is null ? Loc.T("prix du marché non lus") : Loc.F("prix Universalis du monde d’origine, taxe {0} % déduite", Gil.Rate(tax * 100));
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or InvalidOperationException or JsonException)
         {
-            marketNote = "Universalis injoignable : aucun prix du marché, donc rien n’est proposé à la vente pour les objets échangeables";
+            marketNote = Loc.T("Universalis injoignable : aucun prix du marché, donc rien n’est proposé à la vente pour les objets échangeables");
         }
 
         var proposals = new List<Proposal>();
@@ -126,7 +128,7 @@ internal sealed partial class NettoyageModule : IGuideModule
 
             var seals = isGear && row.Rarity is 2 or 3 && sealsByLevel.TryGetValue(row.LevelItem.RowId, out var perItem) && perItem > 0 ? perItem : (int?)null;
             var recycling = row.Desynth > 0 && row.ClassJobRepair.RowId > 0 && jobs.GetRowOrDefault(row.ClassJobRepair.RowId) is { } repair
-                ? $"désynthèse ({repair.Name.ExtractText()})" : row.AetherialReduce > 0 ? "réduction éthérée" : null;
+                ? Loc.F("désynthèse ({0})", repair.Name.ExtractText()) : row.AetherialReduce > 0 ? Loc.T("réduction éthérée") : null;
 
             Proposal Make(string target, string reason, int sellSlots = -1, int sellQuantity = -1)
             {
@@ -141,7 +143,7 @@ internal sealed partial class NettoyageModule : IGuideModule
             // Gear that would leave the inventory: Grand Company expert delivery first when it pays in seals.
             Proposal Leave(string target, string reason, int sellSlots = -1, int sellQuantity = -1) =>
                 Rule(settings, "sceaux") && seals is { } paid
-                    ? Make("sceaux", $"livraison experte ≈ {paid} sceaux par pièce (PNJ : {Gil.Format(row.PriceLow * (group.Key.Hq ? 1.1 : 1))}) — {reason}", sellSlots, sellQuantity)
+                    ? Make("sceaux", Loc.F("livraison experte ≈ {0} sceaux par pièce (PNJ : {1}) — {2}", paid, Gil.Format(row.PriceLow * (group.Key.Hq ? 1.1 : 1)), reason), sellSlots, sellQuantity)
                     : Make(target, reason, sellSlots, sellQuantity);
 
             // ── absolute protections ──
@@ -158,8 +160,8 @@ internal sealed partial class NettoyageModule : IGuideModule
                 && !(net is { } worth && worth - vendor >= settings.SeuilGarder))
             {
                 proposals.Add(Leave("vendre", dresser?.Contains(row.RowId) == true
-                    ? "déjà dans la coiffeuse mirage : cette copie peut partir (le glamour est gardé)"
-                    : "déjà rangé dans l’armoire : cette copie peut partir"));
+                    ? Loc.T("déjà dans la coiffeuse mirage : cette copie peut partir (le glamour est gardé)")
+                    : Loc.T("déjà rangé dans l’armoire : cette copie peut partir")));
                 continue;
             }
             var gearByLevel = isGear && best is not null;
@@ -172,13 +174,13 @@ internal sealed partial class NettoyageModule : IGuideModule
                 null;
             if (protection is not null && !protection.StartsWith("objet de collection appris", StringComparison.Ordinal))
             {
-                proposals.Add(Make("proteges", protection));
+                proposals.Add(Make("proteges", Loc.T(protection)));
                 continue;
             }
 
             if (settings.Vendre.Contains(row.RowId))
             {
-                proposals.Add(Make("vendre", $"dans ta liste « vendre » · PNJ {Gil.Format(vendor)}"));
+                proposals.Add(Make("vendre", Loc.F("dans ta liste « vendre » · PNJ {0}", Gil.Format(vendor))));
                 continue;
             }
             if (gearByLevel)
@@ -187,37 +189,37 @@ internal sealed partial class NettoyageModule : IGuideModule
                 // Mount farming profile: old duty loot leaves unless a class actually played needs it.
                 if (mountFarm && data.Supplemental.HasDutySource(row.RowId) && !best!.KeptForPlayed.Contains(key))
                 {
-                    proposals.Add(Leave("vendre", $"butin d’ancien contenu (profil farm de montures), iLvl {row.LevelItem.RowId}"));
+                    proposals.Add(Leave("vendre", Loc.F("butin d’ancien contenu (profil farm de montures), iLvl {0}", row.LevelItem.RowId)));
                     continue;
                 }
                 if (best!.Kept.TryGetValue(key, out var forJobs))
                 {
                     if (quantity > 1)
-                        proposals.Add(Leave("vendre", $"doublon de ta meilleure pièce ({forJobs}) : un exemplaire gardé", quantity - 1, quantity - 1));
+                        proposals.Add(Leave("vendre", Loc.F("doublon de ta meilleure pièce ({0}) : un exemplaire gardé", forJobs), quantity - 1, quantity - 1));
                     else
-                        proposals.Add(Make("proteges", $"gardée pour {forJobs} (iLvl {row.LevelItem.RowId}, niv. {row.LevelEquip} requis)"));
+                        proposals.Add(Make("proteges", Loc.F("gardée pour {0} (iLvl {1}, niv. {2} requis)", forJobs, row.LevelItem.RowId, row.LevelEquip)));
                     continue;
                 }
-                var stored = dresser?.Contains(row.RowId) == true ? " · déjà dans la coiffeuse mirage" : armoire?.Contains(row.RowId) == true ? " · déjà dans l’armoire" : "";
+                var stored = dresser?.Contains(row.RowId) == true ? Loc.T(" · déjà dans la coiffeuse mirage") : armoire?.Contains(row.RowId) == true ? Loc.T(" · déjà dans l’armoire") : "";
                 if (Rule(settings, "garder-valeur") && net is { } gearWorth && gearWorth - vendor >= settings.SeuilGarder && price!.Reliable && price.WorldVelocity >= 0.1)
                 {
-                    proposals.Add(Make("marche", $"pas ta meilleure pièce, mais vaut ≈ {Gil.Format(gearWorth)} au tableau des ventes contre {Gil.Format(vendor)} au PNJ{stored}"));
+                    proposals.Add(Make("marche", Loc.F("pas ta meilleure pièce, mais vaut ≈ {0} au tableau des ventes contre {1} au PNJ{2}", Gil.Format(gearWorth), Gil.Format(vendor), stored)));
                     continue;
                 }
-                var listed = net is { } shown && shown - vendor >= settings.SeuilGarder ? $" · annoncé ≈ {Gil.Format(shown)} sans vente récente" : "";
-                proposals.Add(Leave("vendre", $"pas ta meilleure pièce : {best.Better(key)} (iLvl {row.LevelItem.RowId}){stored}{listed}"));
+                var listed = net is { } shown && shown - vendor >= settings.SeuilGarder ? Loc.F(" · annoncé ≈ {0} sans vente récente", Gil.Format(shown)) : "";
+                proposals.Add(Leave("vendre", Loc.F("pas ta meilleure pièce : {0} (iLvl {1}){2}{3}", best.Better(key), row.LevelItem.RowId, stored, listed)));
                 continue;
             }
             // Market clearly better: keep for the market board.
             if (Rule(settings, "garder-valeur") && net is { } suspicious && suspicious - vendor >= settings.SeuilGarder
                 && (price!.WorldVelocity < 0.1 || !price.Reliable))
             {
-                proposals.Add(Make("verifier", $"prix douteux : ≈ {Gil.Format(suspicious)} annoncé, presque aucune vente récente — vérifie avant de garder ou vendre"));
+                proposals.Add(Make("verifier", Loc.F("prix douteux : ≈ {0} annoncé, presque aucune vente récente — vérifie avant de garder ou vendre", Gil.Format(suspicious))));
                 continue;
             }
             if (Rule(settings, "garder-valeur") && net is { } better && better - vendor >= settings.SeuilGarder)
             {
-                proposals.Add(Make("marche", $"vaut ≈ {Gil.Format(better)} au tableau des ventes contre {Gil.Format(vendor)} au PNJ"));
+                proposals.Add(Make("marche", Loc.F("vaut ≈ {0} au tableau des ventes contre {1} au PNJ", Gil.Format(better), Gil.Format(vendor))));
                 continue;
             }
             // Duplicate gear: keep one, the others are checked by hand (glamour).
@@ -225,28 +227,28 @@ internal sealed partial class NettoyageModule : IGuideModule
             {
                 var extra = settings.GarderUnExemplaire ? quantity - 1 : quantity;
                 if (extra > 0)
-                    proposals.Add(Leave("verifier", $"doublon : {quantity} exemplaires dans {string.Join(", ", places)}" +
-                        (settings.GarderUnExemplaire ? " (un exemplaire gardé)" : ""), extra, extra));
+                    proposals.Add(Leave("verifier", Loc.F("doublon : {0} exemplaires dans {1}", quantity, string.Join(", ", places.Select(Loc.T))) +
+                        (settings.GarderUnExemplaire ? Loc.T(" (un exemplaire gardé)") : ""), extra, extra));
                 continue;
             }
             // Old gear: never sold without a look (low-level gear can be precious for glamour).
             // Mount farming profile: old duty loot (extreme trials…) goes straight to the NPC list.
             if (mountFarm && isGear && data.Supplemental.HasDutySource(row.RowId) && topLevel > 0 && row.LevelEquip + settings.EcartObsolete <= topLevel)
             {
-                proposals.Add(Leave("vendre", $"butin d’ancien contenu (profil farm de montures), niveau {row.LevelEquip}"));
+                proposals.Add(Leave("vendre", Loc.F("butin d’ancien contenu (profil farm de montures), niveau {0}", row.LevelEquip)));
                 continue;
             }
             if (Rule(settings, "obsoletes") && isGear && topLevel > 0 && row.LevelEquip > 1 && row.LevelEquip + settings.EcartObsolete <= topLevel)
             {
-                proposals.Add(Leave("verifier", $"équipement niveau {row.LevelEquip} (ton plus haut job : {topLevel}) — possible glamour, à vérifier"));
+                proposals.Add(Leave("verifier", Loc.F("équipement niveau {0} (ton plus haut job : {1}) — possible glamour, à vérifier", row.LevelEquip, topLevel)));
                 continue;
             }
             // Low value: the NPC pays at least as much as the market (or the item cannot be sold on the market).
             // Untradable things (tickets, event items, consumables…) may be useful: always checked by hand.
             if (Rule(settings, "faible-valeur") && !isGear && net is { } market && market <= vendor)
-                proposals.Add(Make("vendre", $"faible valeur : PNJ {Gil.Format(vendor)}, marché ≈ {Gil.Format(market)}"));
+                proposals.Add(Make("vendre", Loc.F("faible valeur : PNJ {0}, marché ≈ {1}", Gil.Format(vendor), Gil.Format(market))));
             else if (Rule(settings, "faible-valeur") && !isGear && !TradeGuide.IsTradable(row))
-                proposals.Add(Make("verifier", $"pas vendable au tableau des ventes (peut être utile : billet, consommable, objet d’événement) · PNJ {Gil.Format(vendor)}"));
+                proposals.Add(Make("verifier", Loc.F("pas vendable au tableau des ventes (peut être utile : billet, consommable, objet d’événement) · PNJ {0}", Gil.Format(vendor))));
         }
 
         var sell = proposals.Where(proposal => proposal.Group == "vendre").OrderByDescending(proposal => proposal.VendorTotal).ToArray();
@@ -264,41 +266,43 @@ internal sealed partial class NettoyageModule : IGuideModule
 
         var lines = new List<string>
         {
-            "Nettoyage d’inventaire — SIMULATION : rien n’est vendu, déplacé ni jeté (calculé).",
-            $"Proposé à la vente au PNJ : {sell.Length} objet(s) · {sell.Sum(proposal => proposal.Slots)} place(s) libérée(s) · ≈ {Gil.Format(sell.Sum(proposal => proposal.VendorTotal))} ({marketNote}).",
+            Loc.T("Nettoyage d’inventaire — SIMULATION : rien n’est vendu, déplacé ni jeté (calculé)."),
+            Loc.F("Proposé à la vente au PNJ : {0} objet(s) · {1} place(s) libérée(s) · ≈ {2} ({3}).", sell.Length, sell.Sum(proposal => proposal.Slots),
+                Gil.Format(sell.Sum(proposal => proposal.VendorTotal)), marketNote),
         };
         lines.AddRange(sell.Take(25).Select(Describe));
         if (check.Length > 0)
         {
-            lines.Add($"À vérifier toi-même ({check.Length}) · {check.Sum(proposal => proposal.Slots)} place(s) possibles · ≈ {Gil.Format(check.Sum(proposal => proposal.VendorTotal))} :");
+            lines.Add(Loc.F("À vérifier toi-même ({0}) · {1} place(s) possibles · ≈ {2} :", check.Length, check.Sum(proposal => proposal.Slots), Gil.Format(check.Sum(proposal => proposal.VendorTotal))));
             lines.AddRange(check.Take(15).Select(Describe));
         }
         if (sealsGroup.Length > 0)
         {
-            lines.Add($"Livraison experte aux grandes compagnies ({sealsGroup.Length}) · ≈ {sealsGroup.Sum(proposal => proposal.Seals ?? 0)} sceaux (au lieu de ≈ {Gil.Format(sealsGroup.Sum(proposal => proposal.VendorTotal))} au PNJ) :");
+            lines.Add(Loc.F("Livraison experte aux grandes compagnies ({0}) · ≈ {1} sceaux (au lieu de ≈ {2} au PNJ) :", sealsGroup.Length,
+                sealsGroup.Sum(proposal => proposal.Seals ?? 0), Gil.Format(sealsGroup.Sum(proposal => proposal.VendorTotal))));
             lines.AddRange(sealsGroup.Take(10).Select(Describe));
         }
         if (recycle.Length > 0)
-            lines.Add($"Recyclables avant la vente ({recycle.Length}) : " + string.Join(" · ", recycle.Take(8).Select(proposal => $"{proposal.Name} ({proposal.Recycle})")) + ".");
+            lines.Add(Loc.F("Recyclables avant la vente ({0}) : {1}.", recycle.Length, string.Join(" · ", recycle.Take(8).Select(proposal => Loc.F("{0} ({1})", proposal.Name, proposal.Recycle)))));
         if (keepMarket.Length > 0)
         {
-            lines.Add($"À garder pour le tableau des ventes ({keepMarket.Length}) · ≈ {Gil.Format(keepMarket.Sum(proposal => proposal.MarketNet ?? 0))} :");
+            lines.Add(Loc.F("À garder pour le tableau des ventes ({0}) · ≈ {1} :", keepMarket.Length, Gil.Format(keepMarket.Sum(proposal => proposal.MarketNet ?? 0))));
             lines.AddRange(keepMarket.Take(10).Select(Describe));
         }
-        lines.Add($"Protégés ({protectedItems.Length}) : " + string.Join(" · ", protectedItems.GroupBy(proposal => proposal.Reason)
-            .OrderByDescending(group => group.Count()).Take(8).Select(group => $"{group.Key} ({group.Count()})")) + ".");
-        lines.Add("Règles : " + string.Join(", ", RuleNames.Select(name => $"{name} {(Rule(settings, name) ? "oui" : "non")}")) +
-                  $" · garder si le marché rapporte {Gil.Format(settings.SeuilGarder)} de plus · `nettoyage regle NOM oui|non`, `nettoyage garder ID`, `nettoyage vendre ID`, `nettoyage retirer ID`.");
-        lines.Add("Vente : à faire toi-même chez un PNJ. Le plugin ne vend jamais (règles Dalamud : aucune action automatique envoyée aux serveurs du jeu).");
+        lines.Add(Loc.F("Protégés ({0}) : {1}.", protectedItems.Length, string.Join(" · ", protectedItems.GroupBy(proposal => proposal.Reason)
+            .OrderByDescending(group => group.Count()).Take(8).Select(group => Loc.F("{0} ({1})", group.Key, group.Count())))));
+        lines.Add(Loc.F("Règles : {0} · garder si le marché rapporte {1} de plus · `nettoyage regle NOM oui|non`, `nettoyage garder ID`, `nettoyage vendre ID`, `nettoyage retirer ID`.",
+            string.Join(", ", RuleNames.Select(name => Loc.F("{0} {1}", name, Rule(settings, name) ? Loc.T("oui") : Loc.T("non")))), Gil.Format(settings.SeuilGarder)));
+        lines.Add(Loc.T("Vente : à faire toi-même chez un PNJ. Le plugin ne vend jamais (règles Dalamud : aucune action automatique envoyée aux serveurs du jeu)."));
         if (snapshot?.GearsetItems is null)
-            lines.Add("Sets d’équipement non lus : tout l’équipement reste protégé.");
+            lines.Add(Loc.T("Sets d’équipement non lus : tout l’équipement reste protégé."));
         lines.Add(dresserNote);
         lines.Add(settings.Surbrillance
-            ? "Surbrillance en jeu : rouge = à virer (PNJ ou sceaux de grande compagnie, voir la liste), jaune = à vérifier (inventaire, arsenal, sacoche). `nettoyage surbrillance non` pour l’enlever."
-            : "Surbrillance en jeu désactivée (`nettoyage surbrillance oui`).");
+            ? Loc.T("Surbrillance en jeu : rouge = à virer (PNJ ou sceaux de grande compagnie, voir la liste), jaune = à vérifier (inventaire, arsenal, sacoche). `nettoyage surbrillance non` pour l’enlever.")
+            : Loc.T("Surbrillance en jeu désactivée (`nettoyage surbrillance oui`)."));
         if (mountFarm)
-            lines.Add("Profil « farm de montures » : le butin des anciens contenus va dans « à vendre » (`nettoyage profil normal` pour revenir).");
-        lines.Add("Servants : seuls ceux ouverts pendant la session sont lus ; les objets chez un servant doivent être récupérés avant la vente.");
+            lines.Add(Loc.T("Profil « farm de montures » : le butin des anciens contenus va dans « à vendre » (`nettoyage profil normal` pour revenir)."));
+        lines.Add(Loc.T("Servants : seuls ceux ouverts pendant la session sont lus ; les objets chez un servant doivent être récupérés avant la vente."));
 
         return new GuideReply(true, lines)
         {
@@ -338,7 +342,7 @@ internal sealed partial class NettoyageModule : IGuideModule
     private static object View(Proposal proposal) => new
     {
         id = proposal.Id, nom = proposal.Name, hq = proposal.Hq, quantite = proposal.Quantity, places = proposal.Slots,
-        emplacements = proposal.Places, motif = proposal.Reason, gilsPnj = Math.Round(proposal.VendorTotal),
+        emplacements = proposal.Places.Select(Loc.T).ToArray(), motif = proposal.Reason, gilsPnj = Math.Round(proposal.VendorTotal),
         gilsMarche = proposal.MarketNet is { } net ? Math.Round(net) : (double?)null,
         rarete = proposal.Rarity, doublons = proposal.Copies, sceaux = proposal.Seals, recyclage = proposal.Recycle,
     };
@@ -357,13 +361,15 @@ internal sealed partial class NettoyageModule : IGuideModule
         var dresser = file.Prism?.ToHashSet();
         var armoire = file.Cabinet?.ToHashSet();
         var note = dresser is null
-            ? "Coiffeuse mirage non lue : ouvre-la une fois en jeu pour que ses copies soient reconnues."
-            : $"Coiffeuse mirage : {dresser.Count} objet(s) connus" + (armoire is null ? " · armoire non lue (ouvre-la une fois)." : $" · armoire : {armoire.Count} objet(s).");
+            ? Loc.T("Coiffeuse mirage non lue : ouvre-la une fois en jeu pour que ses copies soient reconnues.")
+            : Loc.F("Coiffeuse mirage : {0} objet(s) connus{1}", dresser.Count,
+                armoire is null ? Loc.T(" · armoire non lue (ouvre-la une fois).") : Loc.F(" · armoire : {0} objet(s).", armoire.Count));
         return (dresser, armoire, note);
     }
 
     private static string Describe(Proposal proposal) =>
-        $"  - {proposal.Name}{(proposal.Hq ? " HQ" : "")} [#{proposal.Id}] ×{proposal.Quantity} ({string.Join(", ", proposal.Places)}) — {proposal.Reason}";
+        Loc.F("  - {0}{1} [#{2}] ×{3} ({4}) — {5}", proposal.Name, proposal.Hq ? " HQ" : "", proposal.Id, proposal.Quantity,
+            string.Join(", ", proposal.Places.Select(Loc.T)), proposal.Reason);
 
     private static bool Rule(NettoyageSettings settings, string name) => settings.Regles.GetValueOrDefault(name, true);
 
@@ -393,7 +399,7 @@ internal sealed partial class NettoyageModule : IGuideModule
         {
             var on = QuestGraph.Normalize(words[2]) is "oui" or "on" or "1";
             settings.Regles[words[1]] = on;
-            message = $"Règle « {words[1]} » : {(on ? "activée" : "désactivée")}.";
+            message = Loc.F("Règle « {0} » : {1}.", words[1], on ? Loc.T("activée") : Loc.T("désactivée"));
         }
         else if (action is "garder" or "vendre" or "retirer" && words.Length >= 2 && uint.TryParse(words[1].TrimStart('#'), out var id)
                  && context.Data.Sheet<Item>().GetRowOrDefault(id) is { } row && !row.Name.IsEmpty)
@@ -406,43 +412,43 @@ internal sealed partial class NettoyageModule : IGuideModule
                 settings.Vendre.Add(id);
             message = action switch
             {
-                "garder" => $"{row.Name.ExtractText()} : toujours gardé.",
-                "vendre" => $"{row.Name.ExtractText()} : proposé à la vente (les protections absolues restent prioritaires).",
-                _ => $"{row.Name.ExtractText()} : retiré des listes.",
+                "garder" => Loc.F("{0} : toujours gardé.", row.Name.ExtractText()),
+                "vendre" => Loc.F("{0} : proposé à la vente (les protections absolues restent prioritaires).", row.Name.ExtractText()),
+                _ => Loc.F("{0} : retiré des listes.", row.Name.ExtractText()),
             };
         }
         else if (action is "seuil" && words.Length >= 2 && int.TryParse(words[1], out var threshold) && threshold is >= 0 and <= 10_000_000)
         {
             settings.SeuilGarder = threshold;
-            message = $"Garder pour le marché au-delà de {Gil.Format(threshold)} de plus qu’au PNJ.";
+            message = Loc.F("Garder pour le marché au-delà de {0} de plus qu’au PNJ.", Gil.Format(threshold));
         }
         else if (action is "surbrillance" && words.Length >= 2)
         {
             settings.Surbrillance = QuestGraph.Normalize(words[1]) is "oui" or "on" or "1";
             if (!settings.Surbrillance)
                 HighlightPlan.Current = null;
-            message = settings.Surbrillance ? "Surbrillance en jeu activée (au prochain `nettoyage`)." : "Surbrillance en jeu retirée.";
+            message = settings.Surbrillance ? Loc.T("Surbrillance en jeu activée (au prochain `nettoyage`).") : Loc.T("Surbrillance en jeu retirée.");
         }
         else if (action is "profil" && words.Length >= 2 && QuestGraph.Normalize(words[1]) is "normal" or "montures")
         {
             settings.Profil = QuestGraph.Normalize(words[1]);
-            message = settings.Profil == "montures" ? "Profil « farm de montures » : le butin des anciens contenus est proposé à la vente." : "Profil normal.";
+            message = settings.Profil == "montures" ? Loc.T("Profil « farm de montures » : le butin des anciens contenus est proposé à la vente.") : Loc.T("Profil normal.");
         }
         else if (action is "diagnostic")
         {
             var plan = HighlightPlan.Current;
-            var lines = new List<string> { $"Surbrillance : {(settings.Surbrillance ? "activée" : "coupée")} · plan en mémoire : {plan?.Count ?? 0} objet(s)." };
+            var lines = new List<string> { Loc.F("Surbrillance : {0} · plan en mémoire : {1} objet(s).", settings.Surbrillance ? Loc.T("activée") : Loc.T("coupée"), plan?.Count ?? 0) };
             lines.AddRange(HighlightPlan.Seen.Count == 0
-                ? ["Aucune fenêtre d’inventaire dessinée depuis le chargement du plugin : ouvre l’inventaire ou l’arsenal, puis relance."]
+                ? [Loc.T("Aucune fenêtre d’inventaire dessinée depuis le chargement du plugin : ouvre l’inventaire ou l’arsenal, puis relance.")]
                 : HighlightPlan.Seen.OrderBy(entry => entry.Key).Select(entry => $"  {entry.Key} : {entry.Value}"));
             return new GuideReply(true, lines);
         }
         else if (action is "auto")
-            return GuideReply.Error("Mode automatique indisponible : le plugin ne vend jamais à ta place (règles Dalamud). La simulation reste disponible.");
+            return GuideReply.Error(Loc.T("Mode automatique indisponible : le plugin ne vend jamais à ta place (règles Dalamud). La simulation reste disponible."));
         else
-            return GuideReply.Error($"Usage : nettoyage · nettoyage regle {string.Join("|", RuleNames)} oui|non · nettoyage garder|vendre|retirer ID · nettoyage seuil GILS · nettoyage surbrillance oui|non · nettoyage profil normal|montures");
+            return GuideReply.Error(Loc.F("Usage : nettoyage · nettoyage regle {0} oui|non · nettoyage garder|vendre|retirer ID · nettoyage seuil GILS · nettoyage surbrillance oui|non · nettoyage profil normal|montures", string.Join("|", RuleNames)));
         Save(context, settings);
-        return new GuideReply(true, [message, "Relance `nettoyage` pour la simulation."]);
+        return new GuideReply(true, [message, Loc.T("Relance `nettoyage` pour la simulation.")]);
     }
 
     private static string? FileOf(ModuleContext context) => context.StorageDirectory is null ? null

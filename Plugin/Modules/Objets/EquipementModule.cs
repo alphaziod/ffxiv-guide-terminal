@@ -26,7 +26,7 @@ internal sealed partial class EquipementModule : IGuideModule
     public GuideReply Run(ModuleContext context, GuideRequest request)
     {
         if (context.SnapshotAs<EquipementSnapshot>() is not { } snapshot)
-            return GuideReply.Error("Équipement non lu : attends que le personnage soit chargé.");
+            return GuideReply.Error(Loc.T("Équipement non lu : attends que le personnage soit chargé."));
         var data = context.Data;
         var relations = new ItemRelations(data, context.Character, snapshot.Pieces.Select(piece => piece.ItemId).ToArray());
         var items = data.Sheet<Item>();
@@ -38,12 +38,13 @@ internal sealed partial class EquipementModule : IGuideModule
         var counted = new[] { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12 };
         var sum = counted.Sum(slot => slot == 1 && twoHanded ? Level(main) : Level(worn.GetValueOrDefault(slot)));
         var average = sum / GearSlots;
-        var empty = Slots.Where(entry => entry.Slot != 13 && !worn.ContainsKey(entry.Slot) && !(entry.Slot == 1 && twoHanded)).Select(entry => entry.Label).ToArray();
+        var empty = Slots.Where(entry => entry.Slot != 13 && !worn.ContainsKey(entry.Slot) && !(entry.Slot == 1 && twoHanded)).Select(entry => Loc.T(entry.Label)).ToArray();
 
         var lines = new List<string>
         {
-            $"Équipement porté — niveau d’objet moyen {average} (calculé) · jeu : {(snapshot.GameItemLevel is { } game ? $"{game} (détecté)" : "non lu")}.",
-            "  Règle : somme des 12 emplacements ÷ 12 (arrondi à l’inférieur), cristal d’âme exclu, emplacement vide = 0, arme à deux mains comptée pour les deux mains.",
+            Loc.F("Équipement porté — niveau d’objet moyen {0} (calculé) · jeu : {1}.", average,
+                snapshot.GameItemLevel is { } game ? Loc.F("{0} (détecté)", game) : Loc.T("non lu")),
+            Loc.T("  Règle : somme des 12 emplacements ÷ 12 (arrondi à l’inférieur), cristal d’âme exclu, emplacement vide = 0, arme à deux mains comptée pour les deux mains."),
         };
         var pieces = new List<object>();
         foreach (var (slot, label) in Slots)
@@ -57,7 +58,7 @@ internal sealed partial class EquipementModule : IGuideModule
             var shown = upgrades.Rows.Take(UpgradesPerPiece).ToArray();
             pieces.Add(new
             {
-                emplacement = label, slot, id = piece.ItemId, nom = item.Name.ExtractText(),
+                emplacement = Loc.T(label), slot, id = piece.ItemId, nom = item.Name.ExtractText(),
                 niveauObjet = Level(piece) is > 0 and var level ? (int?)level : null,
                 hq = piece.Hq,
                 materias = materias.Select(entry => entry.Name).ToArray(),
@@ -70,27 +71,29 @@ internal sealed partial class EquipementModule : IGuideModule
                 ameliorations = shown,
                 ameliorationsTotal = upgrades.Total,
             });
-            lines.Add($"  {label} : {item.Name.ExtractText()} [#{piece.ItemId}]{(piece.Hq ? " HQ" : "")} · niv. {Level(piece)}"
-                + (total > 0 || materias.Length > 0 ? $" · matérias : {(materias.Length == 0 ? "aucune" : string.Join(", ", materias.Select(entry => entry.Name)))} · {free} emplacement(s) libre(s) sur {total}"
-                    + (item.IsAdvancedMeldingPermitted ? " (surcharge possible)" : "") : "")
-                + (piece.ConditionPercent is { } condition ? $" · état {condition} %" : "")
-                + (piece.SpiritbondPercent is { } bond && bond > 0 ? $" · lien spirituel {bond} %" : ""));
+            var materiaText = total > 0 || materias.Length > 0
+                ? Loc.F(" · matérias : {0} · {1} emplacement(s) libre(s) sur {2}", materias.Length == 0 ? Loc.T("aucune") : string.Join(", ", materias.Select(entry => entry.Name)), free, total)
+                    + (item.IsAdvancedMeldingPermitted ? Loc.T(" (surcharge possible)") : "")
+                : "";
+            lines.Add(Loc.F("  {0} : {1} [#{2}]{3} · niv. {4}{5}{6}{7}", Loc.T(label), item.Name.ExtractText(), piece.ItemId, piece.Hq ? " HQ" : "", Level(piece), materiaText,
+                piece.ConditionPercent is { } condition ? Loc.F(" · état {0} %", condition) : "",
+                piece.SpiritbondPercent is { } bond && bond > 0 ? Loc.F(" · lien spirituel {0} %", bond) : ""));
             foreach (var entry in upgrades.Rows.Take(UpgradesPerPiece))
-                lines.Add($"      amélioration : {Describe(entry)}");
+                lines.Add(Loc.F("      amélioration : {0}", Describe(entry)));
             if (upgrades.Total > UpgradesPerPiece)
-                lines.Add($"      … et {upgrades.Total - UpgradesPerPiece} autre(s) échange(s) possible(s) : `ffxiv-guide objet {piece.ItemId}`");
+                lines.Add(Loc.F("      … et {0} autre(s) échange(s) possible(s) : `ffxiv-guide objet {1}`", upgrades.Total - UpgradesPerPiece, piece.ItemId));
         }
         if (empty.Length > 0)
-            lines.Add($"Emplacements vides (comptés 0) : {string.Join(", ", empty)}.");
+            lines.Add(Loc.F("Emplacements vides (comptés 0) : {0}.", string.Join(", ", empty)));
         if (pieces.Count == 0)
-            lines.Add("Aucune pièce lue dans l’équipement porté.");
+            lines.Add(Loc.T("Aucune pièce lue dans l’équipement porté."));
         return new GuideReply(true, lines)
         {
             Data = new
             {
                 niveauObjetMoyen = average,
                 niveauObjetJeu = snapshot.GameItemLevel,
-                regle = "somme des 12 emplacements ÷ 12 arrondie à l’inférieur ; cristal d’âme exclu ; vide = 0 ; arme à deux mains comptée pour les deux mains",
+                regle = Loc.T("somme des 12 emplacements ÷ 12 arrondie à l’inférieur ; cristal d’âme exclu ; vide = 0 ; arme à deux mains comptée pour les deux mains"),
                 fiabilite = "calculé",
                 emplacementsVides = empty,
                 pieces,
@@ -101,12 +104,13 @@ internal sealed partial class EquipementModule : IGuideModule
     /// <summary>"Nom [#id] niv. N · coût … · manque … · PNJ — Zone".</summary>
     private static string Describe(UpgradeEntry entry)
     {
-        var cost = entry.cout.Select(part => $"{part.nom} ×{part.quantite}" + (part.possede is { } owned ? $" (possédé {owned})" : " (possédé : non lu)"));
-        var missing = entry.manque.Select(part => $"{part.nom} ×{part.quantite}").ToArray();
-        return $"{entry.resultat.nom} [#{entry.resultat.id}]{(entry.resultat.niveauObjet is { } level ? $" niv. {level}" : "")}"
-            + $" · coût : {string.Join(" + ", cost)}"
-            + (missing.Length > 0 ? $" · manque {string.Join(", ", missing)}" : entry.assez == true ? " · tu as assez" : "")
-            + (entry.pnj is null ? " · PNJ non localisé" : $" · {entry.pnj}{(entry.zone is null ? "" : $" — {entry.zone}")}");
+        var cost = entry.cout.Select(part => Loc.F("{0} ×{1}", part.nom, part.quantite)
+            + (part.possede is { } owned ? Loc.F(" (possédé {0})", owned) : Loc.T(" (possédé : non lu)")));
+        var missing = entry.manque.Select(part => Loc.F("{0} ×{1}", part.nom, part.quantite)).ToArray();
+        return Loc.F("{0} [#{1}]{2} · coût : {3}{4}{5}", entry.resultat.nom, entry.resultat.id,
+            entry.resultat.niveauObjet is { } level ? Loc.F(" niv. {0}", level) : "", string.Join(" + ", cost),
+            missing.Length > 0 ? Loc.F(" · manque {0}", string.Join(", ", missing)) : entry.assez == true ? Loc.T(" · tu as assez") : "",
+            entry.pnj is null ? Loc.T(" · PNJ non localisé") : Loc.F(" · {0}{1}", entry.pnj, entry.zone is null ? "" : Loc.F(" — {0}", entry.zone)));
     }
 
     /// <summary>Name of a melded materia from the Materia sheet (row, grade), in French.</summary>
@@ -114,7 +118,7 @@ internal sealed partial class EquipementModule : IGuideModule
     {
         var row = data.Sheet<Materia>().GetRowOrDefault(applied.Materia);
         if (row is null || applied.Grade >= row.Value.Item.Count)
-            return $"matéria #{applied.Materia} (grade {applied.Grade + 1})";
+            return Loc.F("matéria #{0} (grade {1})", applied.Materia, applied.Grade + 1);
         return SystemeText.ItemName(data, row.Value.Item[applied.Grade].RowId);
     }
 }
