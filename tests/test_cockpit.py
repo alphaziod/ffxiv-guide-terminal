@@ -192,7 +192,7 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
                 answer.replace(self.bridge / "replies" / request.name)
             await asyncio.sleep(0.01)
 
-    async def until(self, pilot, condition, timeout=15.0):
+    async def until(self, pilot, condition, timeout=15.0, app=None):
         # Time-based: the cockpit starts the real CLI in a subprocess, which a cold CI runner can take
         # several seconds to import. A passing condition still returns at once.
         deadline = time.monotonic() + timeout
@@ -200,12 +200,25 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
             if condition():
                 return
             await pilot.pause(0.05)
-        self.assertTrue(condition(), "L’état attendu n’est pas apparu dans le cockpit.")
+        self.assertTrue(condition(), "L’état attendu n’est pas apparu dans le cockpit.\n" + self.diagnosis(app))
+
+    def diagnosis(self, app=None):
+        """What the fake plugin and the cockpit saw, so a CI-only failure says where it stopped."""
+        lines = [f"requêtes servies : {[m.get('mode') for m in self.sent]}",
+                 f"faux plugin actif : {not self.task.done()}"
+                 + (f" (exception : {self.task.exception()!r})" if self.task.done() and not self.task.cancelled() else ""),
+                 f"requests/ : {sorted(p.name for p in (self.bridge / 'requests').iterdir())}",
+                 f"replies/ : {sorted(p.name for p in (self.bridge / 'replies').iterdir())}"]
+        if app is not None:
+            profile = getattr(app, "profile", None)
+            lines.append(f"cockpit : link={getattr(app, 'link', None)!r} profile_loading={getattr(app, 'profile_loading', None)} "
+                         f"profile={None if profile is None else (profile.ok, profile.lines[:2])}")
+        return "\n".join(lines)
 
     async def test_real_cli_bridge_search_table_drawer_marker_and_history(self):
         app = Cockpit()
         async with app.run_test(size=(118, 31)) as pilot:
-            await self.until(pilot, lambda: app.profile is not None and app.profile.ok)
+            await self.until(pilot, lambda: app.profile is not None and app.profile.ok, app=app)
             self.assertTrue(any(msg.get("options") == {"identite": "true"} for msg in self.sent))
             self.assertIn("Aventurière Test", str(app.find("status").render()))
             await pilot.press("ctrl+k")
@@ -254,7 +267,7 @@ class CockpitInteractionTest(unittest.IsolatedAsyncioTestCase):
     async def test_narrow_rail_form_cache_progress_and_disconnection(self):
         app = Cockpit()
         async with app.run_test(size=(60, 20)) as pilot:
-            await self.until(pilot, lambda: app.profile is not None)
+            await self.until(pilot, lambda: app.profile is not None, app=app)
             self.assertTrue(app.screen.has_class("tiny"))
             self.assertFalse(app.query_one("#rail").display)
             self.assertLessEqual(app.query_one("#prompt").region.bottom, 20)
