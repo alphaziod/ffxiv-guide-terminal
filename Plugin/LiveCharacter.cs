@@ -275,7 +275,7 @@ internal sealed class LiveCharacter : ICharacter
     {
         stop.ThrowIfCancellationRequested();
         if (!client.IsLoggedIn || !player.IsLoaded || player.ContentId != contentId)
-            throw new InvalidOperationException("Le personnage a changé pendant la consultation.");
+            throw new InvalidOperationException(Loc.T("Le personnage a changé pendant la consultation."));
         return read();
     })).WaitAsync(stop).GetAwaiter().GetResult();
 }

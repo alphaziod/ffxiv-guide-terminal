@@ -200,7 +200,7 @@ internal sealed class UniversalisMarket : IMarketData, IDisposable
     private JsonDocument? Get(string path, bool allowNotFound = false)
     {
         if (DateTime.UtcNow < blockedUntil)
-            throw new HttpRequestException("Universalis ne répond pas (pause après des échecs répétés).");
+            throw new HttpRequestException(Loc.T("Universalis ne répond pas (pause après des échecs répétés)."));
         concurrency.Wait();
         try
         {
@@ -466,8 +466,15 @@ internal sealed class UniversalisMarket : IMarketData, IDisposable
 internal static class Gil
 {
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
-    internal static string Format(double amount) => $"{Math.Round(amount).ToString("#,0", French)} gils";
-    internal static string Rate(double value) => value.ToString("0.#", French);
-    /// <summary>A plain French number ("1 234 567"), for amounts that are not gil.</summary>
-    internal static string Number(double amount) => Math.Round(amount).ToString("#,0", French);
+    private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
+    private static readonly CultureInfo German = CultureInfo.GetCultureInfo("de-DE");
+    private static readonly CultureInfo Japanese = CultureInfo.GetCultureInfo("ja-JP");
+
+    /// <summary>Number conventions (grouping, decimal mark) of the language of the answer.</summary>
+    internal static CultureInfo Culture => Loc.Lang switch { "en" => English, "de" => German, "ja" => Japanese, _ => French };
+
+    internal static string Format(double amount) => Loc.F("{0} gils", Math.Round(amount).ToString("#,0", Culture));
+    internal static string Rate(double value) => value.ToString("0.#", Culture);
+    /// <summary>A plain number in the conventions of the answer language ("1 234 567" in French), for amounts that are not gil.</summary>
+    internal static string Number(double amount) => Math.Round(amount).ToString("#,0", Culture);
 }

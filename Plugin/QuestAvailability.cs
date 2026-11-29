@@ -26,12 +26,21 @@ internal sealed record QuestAccess(string[] Blockers, string[] Unknowns, string?
     /// <summary>The quest can no longer, or will never, be offered to this character.</summary>
     internal bool Excluded => Exclusion is not null;
 
+    /// <summary>The status in French: a category the terminal compares (the `etat` field of the data), never translated.</summary>
     internal string Status =>
         Exclusion is { } why ? $"exclue ({why})"
         : Blockers.Length > 0 ? "bloquée"
         : Unknowns.Length > 0 ? "accessibilité à confirmer"
         : JobSwitch is not null ? "accessible en changeant de job"
         : "accessible";
+
+    /// <summary>The status as shown to the player, in the language of the answer.</summary>
+    internal string StatusLabel =>
+        Exclusion is { } why ? Loc.F("exclue ({0})", Loc.T(why))
+        : Blockers.Length > 0 ? Loc.T("bloquée")
+        : Unknowns.Length > 0 ? Loc.T("accessibilité à confirmer")
+        : JobSwitch is not null ? Loc.T("accessible en changeant de job")
+        : Loc.T("accessible");
 }
 
 internal sealed class QuestAvailability
@@ -63,9 +72,12 @@ internal sealed class QuestAvailability
     internal IEnumerable<string> DescribeStart()
     {
         var done = data.StarterQuests.Where(starter => character.Completed(starter.Id)).Select(starter => data.Graph.Display(starter.Id)).ToArray();
-        yield return $"Classe de départ retenue : {(start.ClassId == 0 ? "inconnue" : JobName(start.ClassId))} (lue en jeu : {(character.FirstClassId == 0 ? "aucune" : JobName(character.FirstClassId))}).";
-        yield return $"Cité de départ retenue : {(start.City is { } city ? StartProfile.CityName(city) : "inconnue")} (lue en jeu : {(character.StartTownId == 0 ? "aucune" : data.Sheet<Town>().GetRowOrDefault(character.StartTownId)?.Name.ExtractText() ?? "aucune")}).";
-        yield return done.Length == 0 ? "Aucune quête d’introduction terminée trouvée." : $"Quêtes d’introduction terminées : {string.Join(", ", done)}.";
+        yield return Loc.F("Classe de départ retenue : {0} (lue en jeu : {1}).",
+            start.ClassId == 0 ? Loc.T("inconnue") : JobName(start.ClassId), character.FirstClassId == 0 ? Loc.T("aucune") : JobName(character.FirstClassId));
+        yield return Loc.F("Cité de départ retenue : {0} (lue en jeu : {1}).",
+            start.City is { } city ? StartProfile.CityName(city) : Loc.T("inconnue"),
+            character.StartTownId == 0 ? Loc.T("aucune") : data.Sheet<Town>().GetRowOrDefault(character.StartTownId)?.Name.ExtractText() ?? Loc.T("aucune"));
+        yield return done.Length == 0 ? Loc.T("Aucune quête d’introduction terminée trouvée.") : Loc.F("Quêtes d’introduction terminées : {0}.", string.Join(", ", done));
     }
 
     /// <summary>State of a quest for this character. Results are cached for the current request.</summary>
@@ -127,9 +139,9 @@ internal sealed class QuestAvailability
             }
         }
         if (missing.Count > 0)
-            blockers.Add($"montures à posséder : {string.Join(", ", missing)} (condition du serveur, absente des données du jeu ; lue sur tes montures).");
+            blockers.Add(Loc.F("montures à posséder : {0} (condition du serveur, absente des données du jeu ; lue sur tes montures).", string.Join(", ", missing)));
         if (unread.Count > 0)
-            unknowns.Add($"montures à posséder, état non lu : {string.Join(", ", unread)}.");
+            unknowns.Add(Loc.F("montures à posséder, état non lu : {0}.", string.Join(", ", unread)));
     }
 
     // ── Prerequisites and choices ─────────────────────────────────────────────
@@ -144,7 +156,7 @@ internal sealed class QuestAvailability
             return;
         // Alternatives that can no longer be done are not worth showing.
         var shown = node.Any ? missing.Where(id => !IsUnreachable(id)).DefaultIfEmpty(missing[0]).ToArray() : missing;
-        var label = node.Any && shown.Length > 1 ? "une des quêtes prérequises" : "quête prérequise";
+        var label = node.Any && shown.Length > 1 ? Loc.T("une des quêtes prérequises") : Loc.T("quête prérequise");
         blockers.Add($"{label} : {string.Join(node.Any ? " / " : ", ", shown.Select(data.Graph.Display))}.");
     }
 
@@ -192,16 +204,16 @@ internal sealed class QuestAvailability
             var startingPath = RequiresBeing(quest, unlocked);
             if (start.ClassId != 0 && startingPath && unlocked != start.ClassId)
                 return new Exclusion(QuestAccess.OtherStartLabel,
-                    $"réservée aux personnages qui ont commencé en {JobName(unlocked)}");
+                    Loc.F("réservée aux personnages qui ont commencé en {0}", JobName(unlocked)));
             if (start.ClassId != 0 && !startingPath && unlocked == start.ClassId)
                 return new Exclusion(QuestAccess.OtherStartLabel,
-                    $"{JobName(unlocked)} est la classe de départ du personnage : ce déblocage pour une classe rejointe plus tard ne lui est jamais proposé");
+                    Loc.F("{0} est la classe de départ du personnage : ce déblocage pour une classe rejointe plus tard ne lui est jamais proposé", JobName(unlocked)));
             // Already owned through the other path: nothing left to unlock, and the next class
             // quests stay open (they accept either path).
             var ownStartingPath = startingPath && unlocked == start.ClassId;
             if (!ownStartingPath && Owns(unlocked))
                 return new Exclusion(QuestAccess.AlreadyUnlockedLabel,
-                    $"{JobName(unlocked)} est déjà débloqué : cette variante de la quête de déblocage n’a plus d’objet", CountsAsDone: true);
+                    Loc.F("{0} est déjà débloqué : cette variante de la quête de déblocage n’a plus d’objet", JobName(unlocked)), CountsAsDone: true);
         }
 
         if (!data.Graph.Quests.TryGetValue(id, out var node))
@@ -212,10 +224,10 @@ internal sealed class QuestAvailability
         var inherited = previous.Select(prev => (Id: prev, Exclusion: Satisfied(prev) ? null : Unreachable(prev))).ToArray();
         if (node.Any)
             return inherited.All(entry => entry.Exclusion is not null)
-                ? inherited[0].Exclusion! with { Reason = $"aucune quête prérequise n’est encore possible ({inherited[0].Exclusion!.Reason})" }
+                ? inherited[0].Exclusion! with { Reason = Loc.F("aucune quête prérequise n’est encore possible ({0})", inherited[0].Exclusion!.Reason) }
                 : null;
         return inherited.FirstOrDefault(entry => entry.Exclusion is not null) is { Exclusion: { } blocked } first
-            ? blocked with { Reason = $"prérequis {data.Graph.Display(first.Id)} : {blocked.Reason}" }
+            ? blocked with { Reason = Loc.F("prérequis {0} : {1}", data.Graph.Display(first.Id), blocked.Reason) }
             : null;
     }
 
@@ -226,7 +238,7 @@ internal sealed class QuestAvailability
         var done = locks.Where(character.Completed).ToArray();
         // QuestLockJoin 2 = closed by any of them, 1 = closed only when all of them are done.
         var closed = done.Length > 0 && (quest.QuestLockJoin == 2 || (quest.QuestLockJoin == 1 && done.Length == locks.Length));
-        return closed ? $"choix incompatible déjà terminé : {string.Join(", ", done.Select(data.Graph.Display))}" : null;
+        return closed ? Loc.F("choix incompatible déjà terminé : {0}", string.Join(", ", done.Select(data.Graph.Display))) : null;
     }
 
     /// <summary>A starter quest of another starting class or city, or null.</summary>
@@ -235,9 +247,9 @@ internal sealed class QuestAvailability
         if (data.StarterQuest(id) is not { } starter)
             return null;
         if (starter.ClassId != 0 && start.ClassId != 0 && starter.ClassId != start.ClassId)
-            return $"réservée aux personnages qui ont commencé en {JobName(starter.ClassId)}";
+            return Loc.F("réservée aux personnages qui ont commencé en {0}", JobName(starter.ClassId));
         if (starter.IsCityOpening && start.City is { } city && starter.City != city)
-            return $"réservée aux personnages qui ont commencé à {StartProfile.CityName(starter.City!)}";
+            return Loc.F("réservée aux personnages qui ont commencé à {0}", StartProfile.CityName(starter.City!));
         return null;
     }
 
@@ -282,12 +294,12 @@ internal sealed class QuestAvailability
         if (character.CurrentJobLevel <= 0)
         {
             if (conditions.Any(condition => condition.Level > 0))
-                unknowns.Add("niveau du job actuel indisponible.");
+                unknowns.Add(Loc.T("niveau du job actuel indisponible."));
             return null;
         }
         if (data.Sheet<ClassJob>().GetRowOrDefault(character.CurrentJobId) is not { } current)
         {
-            unknowns.Add("job actuel non lu.");
+            unknowns.Add(Loc.T("job actuel non lu."));
             return null;
         }
 
@@ -301,7 +313,7 @@ internal sealed class QuestAvailability
             .Where(entry => entry.Level > 0 && Qualifies(entry.Job, entry.Level, conditions, requiredJob))
             .OrderByDescending(entry => entry.Level).FirstOrDefault();
         if (candidate.Level > 0)
-            return $"passe en {candidate.Job.Name.ExtractText()} (niv. {candidate.Level}).";
+            return Loc.F("passe en {0} (niv. {1}).", candidate.Job.Name.ExtractText(), candidate.Level);
 
         blockers.Add(DescribeJobProblem(current, conditions, requiredJob));
         return null;
@@ -312,13 +324,13 @@ internal sealed class QuestAvailability
         // A class unlock quest targets a class the character does not have yet.
         if (data.Sheet<ClassJob>().GetRowOrDefault(start.ClassId) is not { RowId: > 0 } first)
         {
-            unknowns.Add($"déblocage de classe : la classe de départ doit avoir atteint le niveau {ClassUnlockLevel}.");
+            unknowns.Add(Loc.F("déblocage de classe : la classe de départ doit avoir atteint le niveau {0}.", ClassUnlockLevel));
             return;
         }
         var level = Math.Max(LevelOf(first), first.ClassJobParent.RowId is > 0 and var parent && parent != first.RowId
             ? LevelOf(data.Sheet<ClassJob>().GetRow(parent)) : 0);
         if (level < ClassUnlockLevel)
-            blockers.Add($"déblocage de classe : {first.Name.ExtractText()} (classe de départ) niveau {level}, niveau {ClassUnlockLevel} requis.");
+            blockers.Add(Loc.F("déblocage de classe : {0} (classe de départ) niveau {1}, niveau {2} requis.", first.Name.ExtractText(), level, ClassUnlockLevel));
     }
 
     private bool Qualifies(ClassJob job, int level, List<(ClassJobCategory Category, int Level)> conditions, uint requiredJob)
@@ -331,13 +343,13 @@ internal sealed class QuestAvailability
     private string DescribeJobProblem(ClassJob current, List<(ClassJobCategory Category, int Level)> conditions, uint requiredJob)
     {
         if (requiredJob > 0 && current.RowId != requiredJob && current.ClassJobParent.RowId != requiredJob)
-            return $"passe en {JobName(requiredJob)} (ou son job) pour cette quête.";
+            return Loc.F("passe en {0} (ou son job) pour cette quête.", JobName(requiredJob));
         var fitting = conditions.Where(condition => InCategory(current, condition.Category)).ToArray();
         if (fitting.Length > 0)
-            return $"niveau du job actuel {character.CurrentJobLevel}, niveau {fitting.Min(condition => condition.Level)} requis.";
-        var wanted = string.Join(" ou ", conditions.Select(condition =>
-            $"{condition.Category.Name.ExtractText()}{(condition.Level > 0 ? $" niv. {condition.Level}" : "")}"));
-        return $"job actuel incompatible (requis : {wanted}).";
+            return Loc.F("niveau du job actuel {0}, niveau {1} requis.", character.CurrentJobLevel, fitting.Min(condition => condition.Level));
+        var wanted = string.Join(Loc.T(" ou "), conditions.Select(condition =>
+            $"{condition.Category.Name.ExtractText()}{(condition.Level > 0 ? Loc.F(" niv. {0}", condition.Level) : "")}"));
+        return Loc.F("job actuel incompatible (requis : {0}).", wanted);
     }
 
     private bool InCategory(ClassJob job, ClassJobCategory category) =>
@@ -363,7 +375,7 @@ internal sealed class QuestAvailability
         return level;
     }
 
-    private string JobName(uint id) => data.Sheet<ClassJob>().GetRowOrDefault(id)?.Name.ExtractText() ?? $"classe #{id}";
+    private string JobName(uint id) => data.Sheet<ClassJob>().GetRowOrDefault(id)?.Name.ExtractText() ?? Loc.F("classe #{0}", id);
 
     // ── Other conditions ──────────────────────────────────────────────────────
 
@@ -373,16 +385,16 @@ internal sealed class QuestAvailability
         if (quest.RowId != 66971)
             return;
         if (character.EquippedMainHandId is not uint equipped)
-            unknowns.Add("arme équipée non lue. Une relique zénithéenne doit être équipée.");
+            unknowns.Add(Loc.T("arme équipée non lue. Une relique zénithéenne doit être équipée."));
         else if (equipped is not (>= 6257 and <= 6265 or 9250))
-            blockers.Add("équiper une relique zénithéenne sur le job qui l’utilise.");
+            blockers.Add(Loc.T("équiper une relique zénithéenne sur le job qui l’utilise."));
     }
 
     /// <summary>Quests of an expansion the account does not own are never offered.</summary>
     private void CheckExpansion(Quest quest, List<string> blockers)
     {
         if (character.MaxExpansion is int owned and >= 0 && quest.Expansion.RowId > owned)
-            blockers.Add($"extension {data.Sheet<ExVersion>().GetRowOrDefault(quest.Expansion.RowId)?.Name.ExtractText()} non possédée sur ce compte.");
+            blockers.Add(Loc.F("extension {0} non possédée sur ce compte.", data.Sheet<ExVersion>().GetRowOrDefault(quest.Expansion.RowId)?.Name.ExtractText()));
     }
 
     /// <summary>Grand Company quests need membership of that company and, sometimes, a minimum rank.</summary>
@@ -394,25 +406,25 @@ internal sealed class QuestAvailability
             return;
         if (character.GrandCompanyId is not { } current)
         {
-            unknowns.Add("Grande Compagnie du personnage non lue.");
+            unknowns.Add(Loc.T("Grande Compagnie du personnage non lue."));
             return;
         }
         var name = data.Sheet<GrandCompany>().GetRowOrDefault(company)?.Name.ExtractText();
         if (company != 0 && current != company)
-            blockers.Add(current == 0 ? $"rejoins une Grande Compagnie ({name})." : $"réservée aux membres de {name}.");
+            blockers.Add(current == 0 ? Loc.F("rejoins une Grande Compagnie ({0}).", name) : Loc.F("réservée aux membres de {0}.", name));
         else if (rank > 0 && character.GrandCompanyRank(company == 0 ? current : company) is { } owned && owned < rank)
-            blockers.Add($"grade de Grande Compagnie {owned}, grade {rank} requis.");
+            blockers.Add(Loc.F("grade de Grande Compagnie {0}, grade {1} requis.", owned, rank));
     }
 
     private static void CheckOtherConditions(Quest quest, List<string> unknowns)
     {
         if (quest.DailyQuestPool > 0)
-            unknowns.Add("la sélection des quêtes quotidiennes et le quota du jour se vérifient auprès du peuple allié.");
+            unknowns.Add(Loc.T("la sélection des quêtes quotidiennes et le quota du jour se vérifient auprès du peuple allié."));
         if (quest.Festival.RowId > 0)
-            unknowns.Add("événement saisonnier. L’offre dépend de l’ouverture de l’événement correspondant.");
+            unknowns.Add(Loc.T("événement saisonnier. L’offre dépend de l’ouverture de l’événement correspondant."));
         if (quest.InstanceContent.Any(row => row.RowId > 0) || quest.IsHouseRequired ||
             quest.MountRequired.RowId > 0 || quest.LevelMax > 0 || quest.BellStart != quest.BellEnd)
-            unknowns.Add("cette quête a des conditions supplémentaires dont la validation est à confirmer.");
+            unknowns.Add(Loc.T("cette quête a des conditions supplémentaires dont la validation est à confirmer."));
     }
 
     /// <summary>Beast tribe rank and reputation points.</summary>
@@ -424,12 +436,12 @@ internal sealed class QuestAvailability
 
         var rankId = quest.BeastReputationRank.RowId;
         var rank = data.Sheet<BeastReputationRank>().GetRowOrDefault(rankId);
-        var tribe = data.Sheet<BeastTribe>().GetRowOrDefault(tribeId)?.Name.ExtractText() ?? $"Peuple allié #{tribeId}";
+        var tribe = data.Sheet<BeastTribe>().GetRowOrDefault(tribeId)?.Name.ExtractText() ?? Loc.F("Peuple allié #{0}", tribeId);
         // 65535 means "the whole bar of that rank", i.e. the rank-up quest.
         var capRequired = quest.BeastReputationValue == ushort.MaxValue;
         if (capRequired && rank is null)
         {
-            unknowns.Add($"réputation {tribe} : seuil du rang {rankId} indisponible.");
+            unknowns.Add(Loc.F("réputation {0} : seuil du rang {1} indisponible.", tribe, rankId));
             return;
         }
 
@@ -438,16 +450,18 @@ internal sealed class QuestAvailability
             return;
 
         var rankName = rank?.Name.ExtractText();
-        var requirement = $"rang {rankId}{(string.IsNullOrWhiteSpace(rankName) ? "" : $" ({rankName})")}";
-        var pointsText = points > 0 ? $" et {points} points" : "";
+        var requirement = Loc.F("rang {0}{1}", rankId, string.IsNullOrWhiteSpace(rankName) ? "" : $" ({rankName})");
+        var pointsText = points > 0 ? Loc.F(" et {0} points", points) : "";
         if (character.Reputation(tribeId) is not { } current)
-            unknowns.Add($"réputation {tribe} non lue · {requirement}{pointsText} requis.");
+            unknowns.Add(Loc.F("réputation {0} non lue · {1}{2} requis.", tribe, requirement, pointsText));
         else if (current.Rank < rankId)
-            blockers.Add($"réputation {tribe} · rang actuel {current.Rank} · {requirement}{pointsText} requis.");
+            blockers.Add(Loc.F("réputation {0} · rang actuel {1} · {2}{3} requis.", tribe, current.Rank, requirement, pointsText));
         else if (current.Rank == rankId && current.Points < points)
         {
             var missing = points - current.Points;
-            blockers.Add($"réputation {tribe} · {requirement} · {current.Points}/{points} points · il manque {missing} point{(missing == 1 ? "" : "s")}. Fais les quêtes quotidiennes de ce peuple allié.");
+            blockers.Add(missing == 1
+                ? Loc.F("réputation {0} · {1} · {2}/{3} points · il manque {4} point. Fais les quêtes quotidiennes de ce peuple allié.", tribe, requirement, current.Points, points, missing)
+                : Loc.F("réputation {0} · {1} · {2}/{3} points · il manque {4} points. Fais les quêtes quotidiennes de ce peuple allié.", tribe, requirement, current.Points, points, missing));
         }
     }
 
@@ -465,7 +479,7 @@ internal sealed class QuestAvailability
             return new StartProfile(classId, city);
         }
 
-        internal static string CityName(string city) => city switch { "Fst" => "Gridania", "Sea" => "Limsa Lominsa", _ => "Ul'dah" };
+        internal static string CityName(string city) => city switch { "Fst" => Loc.T("Gridania"), "Sea" => Loc.T("Limsa Lominsa"), _ => Loc.T("Ul'dah") };
 
         private static string? CityOfTown(GameCatalog data, uint townId)
         {
