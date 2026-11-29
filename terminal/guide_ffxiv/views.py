@@ -702,6 +702,7 @@ def cleanup(reply) -> Presentation:
     data = reply.data
     totals = data.get("totaux") or {}
     tables = []
+    kept = {str(ident) for ident in data.get("garder") or []}   # ids, not the translated "motif" text
     for key, title, value_label in (("vendre", "À vendre au PNJ", "Gils PNJ"), ("sceaux", "Sceaux de grande compagnie", "Sceaux"),
                                     ("verifier", "À vérifier toi-même", "Gils PNJ"), ("recycler", "Recyclables", "Gils PNJ"),
                                     ("marche", "Garder pour le tableau des ventes", "Marché"), ("proteges", "Protégés", "Gils PNJ")):
@@ -714,7 +715,7 @@ def cleanup(reply) -> Presentation:
             value = item.get("sceaux") if key == "sceaux" else item.get("gilsMarche") if key == "marche" else item.get("gilsPnj")
             rarity = _(RARITY.get(item.get("rarete"), "—"))
             actions = [(_("Fiche de l’objet"), ("objet", ident), "open"), (_("Prix par monde"), ("prix", ident), "open")]
-            if key != "proteges" or not mentions(str(item.get("motif")), "garder"):
+            if key != "proteges" or ident not in kept:
                 actions.append((_("Toujours garder"), ("nettoyage", "garder", ident), "note"))
             if key in ("verifier", "marche", "recycler"):
                 actions.append((_("Ajouter à la liste « vendre »"), ("nettoyage", "vendre", ident), "note"))
