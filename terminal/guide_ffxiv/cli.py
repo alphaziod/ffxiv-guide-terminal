@@ -3,10 +3,11 @@
 import argparse
 import re
 try:
-    from . import diagnostic, paths
+    from . import diagnostic, i18n, paths
     from .commands import COMMANDS, normalize
 except ImportError:  # run as a plain script
     import diagnostic
+    import i18n
     import paths
     from commands import COMMANDS, normalize
 import json
@@ -112,6 +113,7 @@ def module_request(argv):
 
 def main():
     paths.setup_console()
+    sys.argv[1:] = i18n.take_option(sys.argv[1:])   # --langue fr|en|de|ja, for this process and its children
     argv = sys.argv[1:]
     first = next((word for word in argv if word != "--json"), None)
     command = COMMANDS.get(first)
@@ -183,6 +185,7 @@ def send(message, mode):
         raise FileNotFoundError(f"GuideFFXIVTerminal est indisponible (dossier cherché : {bridge}). Lance le jeu et active le plugin"
                                 " dans Dalamud ; pour une installation ailleurs, indique le dossier dans la variable FFXIV_GUIDE_DIR.")
     name = uuid4().hex
+    message = {**message, "langue": message.get("langue") or i18n.current()}   # answers in the chosen language
     request = bridge / "requests" / (name + ".json")
     temporary = request.with_suffix(".tmp")
     reply = bridge / "replies" / request.name

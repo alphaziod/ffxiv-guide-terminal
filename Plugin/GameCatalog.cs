@@ -81,8 +81,26 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
     private QuestGraph? graph;
     internal QuestGraph Graph => graph ??= BuildGraph();
 
+    private Language language = Language.French;
+
+    /// <summary>Game data in the answer language. Every index built from names is rebuilt after a change.</summary>
+    internal void UseLanguage(Language wanted)
+    {
+        if (wanted == language)
+            return;
+        language = wanted;
+        flights = null;
+        zones = null;
+        sources = null;
+        crafts = null;
+        starters = null;
+        unlockVariants = null;
+        questIds = null;
+        graph = null;
+    }
+
     internal ExcelSheet<T> Sheet<T>(string? name = null) where T : struct, IExcelRow<T> =>
-        game.GetExcelSheet<T>(Language.French, name) ?? throw new InvalidDataException($"Table FFXIV manquante : {name ?? typeof(T).Name}.");
+        game.GetExcelSheet<T>(language, name) ?? throw new InvalidDataException($"Table FFXIV manquante : {name ?? typeof(T).Name}.");
 
     internal QuestGraph BuildGraph() => new(Sheet<Quest>()
         .Where(row => row.RowId >= 65_536 && !string.IsNullOrWhiteSpace(row.Name.ExtractText()))
@@ -196,13 +214,13 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
     internal string? Place(uint id) => id == 0 ? null : Sheet<PlaceName>().GetRowOrDefault(id)?.Name.ExtractText();
 
     internal IEnumerable<GilShopItem> GilShopItems() =>
-        game.GetSubrowExcelSheet<GilShopItem>(Language.French)?.Flatten() ?? Enumerable.Empty<GilShopItem>();
+        game.GetSubrowExcelSheet<GilShopItem>(language)?.Flatten() ?? Enumerable.Empty<GilShopItem>();
 
     internal IEnumerable<T> Subrows<T>() where T : struct, IExcelSubrow<T> =>
-        game.GetSubrowExcelSheet<T>(Language.French)?.Flatten() ?? Enumerable.Empty<T>();
+        game.GetSubrowExcelSheet<T>(language)?.Flatten() ?? Enumerable.Empty<T>();
 
     internal IEnumerable<MapMarker> MapMarkers() =>
-        game.GetSubrowExcelSheet<MapMarker>(Language.French)?.Flatten() ?? Enumerable.Empty<MapMarker>();
+        game.GetSubrowExcelSheet<MapMarker>(language)?.Flatten() ?? Enumerable.Empty<MapMarker>();
 
     internal string? ClassJobAbbreviation(uint id) =>
         game.GetExcelSheet<ClassJob>(Language.English)?.GetRowOrDefault(id)?.Abbreviation.ExtractText();

@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from cockpit_fake import NEWS_NOW, lodestone_snapshot
 from guide_ffxiv import lodestone
+import os as _os
+_os.environ.setdefault("FFXIV_GUIDE_LANG", "fr")  # the tests read the French texts
 
 
 class DatesTest(unittest.TestCase):

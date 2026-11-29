@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "terminal"))
 
 from guide_ffxiv import tui
 from guide_ffxiv.cockpit_data import document, split_outside
+import os as _os
+_os.environ.setdefault("FFXIV_GUIDE_LANG", "fr")  # the tests read the French texts
 
 # Exactly how the plugin words a `carte vents` answer.
 MAP_LINES = [

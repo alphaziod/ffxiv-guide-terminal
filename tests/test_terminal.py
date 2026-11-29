@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import time
 import unittest
+import os as _os
+_os.environ.setdefault("FFXIV_GUIDE_LANG", "fr")  # the tests read the French texts
 
 CLI = Path(__file__).resolve().parents[1] / "ffxiv-guide"
 # Run through the current Python so the test also works on Windows (no shebang there).
@@ -76,7 +78,7 @@ class TerminalTest(unittest.TestCase):
             (bridge / "replies").mkdir()
             (bridge / "ready").touch()
             env = os.environ | {"FFXIV_GUIDE_DIR": tmp, "TZ": "Europe/Paris"}
-            expected = expected | {"fuseau": ZONE}
+            expected = expected | {"fuseau": ZONE, "langue": "fr"}
             with subprocess.Popen(
                 [*RUN, "--json", *arguments],
                 env=env,

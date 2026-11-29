@@ -15,3 +15,6 @@ ff14 = "guide_ffxiv.tui:main"
 
 [tool.setuptools]
 packages = ["guide_ffxiv"]
+
+[tool.setuptools.package-data]
+guide_ffxiv = ["locales/*.json"]

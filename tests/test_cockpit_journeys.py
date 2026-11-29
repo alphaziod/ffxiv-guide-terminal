@@ -15,6 +15,8 @@ from cockpit_fake import FakeGuide
 from guide_ffxiv import paths, tui
 from guide_ffxiv.cockpit import Cockpit
 from textual.widgets import OptionList, Select
+import os as _os
+_os.environ.setdefault("FFXIV_GUIDE_LANG", "fr")  # the tests read the French texts
 
 
 class Journey(unittest.IsolatedAsyncioTestCase):

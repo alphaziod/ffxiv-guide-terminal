@@ -17,6 +17,8 @@ internal sealed class Guide(GameCatalog data, ICharacter character, IMarket? mar
 
     internal GuideReply Run(GuideRequest request)
     {
+        Loc.Lang = Loc.Normalize(request.Langue);   // answers and game names in the terminal's language
+        data.UseLanguage(Loc.GameLanguage);
         if (request.Version != 1 || request.Mode is null || request.Query is null ||
             request.Query.Length > 250 || request.Etherite?.Length > 250 || request.Mission?.Length > 250 ||
             request.Options?.Count > 16 || request.Options?.Any(option => option.Key.Length > 40 || option.Value is null || option.Value.Length > 250) == true ||

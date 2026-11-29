@@ -21,6 +21,7 @@
     <Reference Include="Lumina.Excel" HintPath="$(DalamudPath)/Lumina.Excel.dll" Private="false" />
     <None Update="GuideFFXIVTerminal.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="Data/HuntSpawnPoints.json" LogicalName="GuideFFXIVTerminal.HuntSpawnPoints.json" />
+    <EmbeddedResource Include="Locales/*.json" LogicalName="GuideFFXIVTerminal.Locales.%(Filename).json" />
   </ItemGroup>
   <Target Name="CheckDalamud" BeforeTargets="ResolveReferences" Condition="!Exists('$(DalamudPath)/Dalamud.dll')">
     <Error Text="Indique le dossier des DLL de Dalamud 15 avec -p:DalamudPath=/chemin/vers/Hooks/15.0.4.1." />

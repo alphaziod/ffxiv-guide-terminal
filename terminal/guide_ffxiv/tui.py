@@ -28,9 +28,10 @@ from rich.panel import Panel
 from rich.text import Text
 
 try:
-    from . import paths
+    from . import i18n, paths
     from .commands import COMMANDS, normalize
 except ImportError:  # run as a plain script
+    import i18n
     import paths
     from commands import COMMANDS, normalize
 
@@ -518,6 +519,7 @@ def run_app() -> None:
 
 def main() -> None:
     paths.setup_console()
+    sys.argv[1:] = i18n.take_option(sys.argv[1:])   # --langue fr|en|de|ja, inherited by the CLI subprocesses
     if sys.argv[1:] == ["--profil-local"]:
         if __package__:
             from . import cli

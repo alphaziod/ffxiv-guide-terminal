@@ -17,6 +17,8 @@ from guide_ffxiv.commands import COMMANDS, GROUPS, VIEWS, match_commands, view_f
 from guide_ffxiv.cockpit_data import document
 from guide_ffxiv.cockpit import Cockpit
 from guide_ffxiv.cockpit_widgets import CommandForm, ConfirmCommand
+import os as _os
+_os.environ.setdefault("FFXIV_GUIDE_LANG", "fr")  # the tests read the French texts
 
 
 class RegistryTest(unittest.TestCase):
