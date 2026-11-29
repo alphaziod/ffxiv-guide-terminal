@@ -166,7 +166,7 @@ internal static class StructuredDataModuleTests
             && P(azimRegion, "ventsObtenus").GetInt32() == 2 && P(azimRegion, "ventsTotal").GetInt32() == 4
             && P(azimRegion, "quetesFaites").GetInt32() == 1 && P(azimRegion, "quetesTotal").GetInt32() == 5, "vol : Steppe d’Azim 2/4 vents, 1/5 quêtes : " + azimRegion.GetRawText());
         var azimText = Ask(catalog, player, "vol");
-        Expect.That(azimText.Lines.Any(line => line.Contains("Steppe d'Azim : 2/4 vents du terrain · 4/5 quêtes de vol")), "vol : le texte reste cohérent (restants 2/4, 4/5)");
+        Expect.That(azimText.Lines.Any(line => line.Contains("Steppe d'Azim : vents du terrain 2/4 obtenus · quêtes de vol 1/5 faites (4 restantes")), "vol : le texte dit ce qui est obtenu (2/4) et fait (1/5)");
         var detail = Json(Ask(catalog, player, "vol", "Steppe d'Azim"));
         var currents = P(detail, "vents");
         Expect.That(P(detail, "zone").GetString() == "Steppe d'Azim" && P(detail, "territoire").GetUInt32() == 622 && currents.GetArrayLength() == 9

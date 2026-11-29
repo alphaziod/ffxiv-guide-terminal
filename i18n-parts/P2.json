@@ -1,1072 +1,1072 @@
 {
-  "Aucune progression du vol répertoriée pour la zone actuelle.": {
-    "en": "No flight progression is listed for the current zone.",
-    "de": "Für das aktuelle Gebiet ist kein Flugfortschritt verzeichnet.",
-    "ja": "現在のエリアに登録された飛行解放の進行状況はありません。"
-  },
-  "Aucune zone de vol trouvée pour « {0} ».": {
-    "en": "No flight zone found for \"{0}\".",
-    "de": "Kein Flug-Gebiet zu „{0}“ gefunden.",
-    "ja": "「{0}」に該当する飛行エリアが見つかりません。"
-  },
-  "Précise le nom de la zone :": {
-    "en": "Specify the zone name:",
-    "de": "Gib den Namen des Gebiets genauer an:",
-    "ja": "エリア名を詳しく指定してください:"
-  },
-  "Vol — {0} progression(s) restante(s), {1} débloquée(s).": {
-    "en": "Flying — {0} progression(s) remaining, {1} unlocked.",
-    "de": "Fliegen — {0} Fortschritt(e) offen, {1} freigeschaltet.",
-    "ja": "飛行 — 未解放 {0} 件、解放済み {1} 件。"
-  },
-  "A Realm Reborn (zones de départ)": {
-    "en": "A Realm Reborn (starting zones)",
-    "de": "A Realm Reborn (Startgebiete)",
-    "ja": "新生エオルゼア（開始エリア）"
-  },
-  "Zone #{0}": {
-    "en": "Zone #{0}",
-    "de": "Gebiet #{0}",
-    "ja": "エリア #{0}"
-  },
-  " · {0} bleue(s) restante(s) dans la zone": {
-    "en": " · {0} blue quest(s) left in the zone",
-    "de": " · {0} blaue Quest(s) im Gebiet übrig",
-    "ja": " · エリア内の青クエスト残り {0} 件"
-  },
-  "  - {0} : {1}{2}": {
-    "en": "  - {0}: {1}{2}",
-    "de": "  - {0}: {1}{2}",
-    "ja": "  - {0}：{1}{2}"
-  },
-  "Pour voir les coordonnées et les quêtes précises, lance « vol » avec le nom d’une zone.": {
-    "en": "To see the exact coordinates and quests, run “vol” with a zone name.",
-    "de": "Für genaue Koordinaten und Quests starte „vol“ mit einem Gebietsnamen.",
-    "ja": "正確な座標やクエストを見るには、エリア名を付けて「vol」を実行してください。"
-  },
-  "vol débloqué": {
-    "en": "flying unlocked",
-    "de": "Fliegen freigeschaltet",
-    "ja": "飛行解放済み"
-  },
-  "vol à débloquer": {
-    "en": "flying not yet unlocked",
-    "de": "Fliegen noch nicht freigeschaltet",
-    "ja": "飛行未解放"
-  },
-  "état du vol à confirmer": {
-    "en": "flying status to be confirmed",
-    "de": "Flugstatus unklar",
-    "ja": "飛行の状態は要確認"
-  },
-  "{0} — {1}": {
-    "en": "{0} — {1}",
-    "de": "{0} — {1}",
-    "ja": "{0} — {1}"
-  },
-  "Quêtes bleues restantes dans la zone : {0}.": {
-    "en": "Blue quests left in the zone: {0}.",
-    "de": "Verbleibende blaue Quests im Gebiet: {0}.",
-    "ja": "エリア内の青クエスト残り：{0} 件。"
-  },
-  "Restants : {0}.": {
-    "en": "Remaining: {0}.",
-    "de": "Noch offen: {0}.",
-    "ja": "残り：{0}。"
-  },
-  "Ce déblocage par l’épopée est commun aux zones de départ d’A Realm Reborn.": {
-    "en": "This unlock through the main scenario is shared by the A Realm Reborn starting zones.",
-    "de": "Diese Freischaltung über das Hauptszenario gilt für alle Startgebiete von A Realm Reborn.",
-    "ja": "このメインクエストによる解放は、新生エオルゼアの開始エリア共通です。"
-  },
-  "  - Vent du terrain n°{0} [#{1}]": {
-    "en": "  - Field current no. {0} [#{1}]",
-    "de": "  - Feld-Ätherstrom Nr. {0} [#{1}]",
-    "ja": "  - フィールドのエーテル流 {0}番 [#{1}]"
-  },
-  " · TP {0}{1}": {
-    "en": " · TP {0}{1}",
-    "de": " · TP {0}{1}",
-    "ja": " · テレポ {0}{1}"
-  },
-  " (à harmoniser)": {
-    "en": " (not attuned yet)",
-    "de": " (noch nicht verbunden)",
-    "ja": "（未登録）"
-  },
-  " — coordonnées indisponibles. Utilise la boussole éthéréenne dans cette zone": {
-    "en": " — coordinates unavailable. Use the aether compass in this zone",
-    "de": " — Koordinaten nicht verfügbar. Nutze den Ätherkompass in diesem Gebiet",
-    "ja": " — 座標は不明です。このエリアでエーテル探知器を使ってください"
-  },
-  "Sur la carte du jeu : carte vents {0}": {
-    "en": "On the game map: carte vents {0}",
-    "de": "Auf der Spielkarte: carte vents {0}",
-    "ja": "ゲーム内マップで：carte vents {0}"
-  },
-  "Vent du terrain n°{0}": {
-    "en": "Field current no. {0}",
-    "de": "Feld-Ätherstrom Nr. {0}",
-    "ja": "フィールドのエーテル流 {0}番"
-  },
-  "{0}/{1} vents du terrain · {2}/{3} quêtes de vol (dont {4} bleues)": {
-    "en": "{0}/{1} field currents · {2}/{3} flight quests ({4} of them blue)",
-    "de": "{0}/{1} Feld-Ätherströme · {2}/{3} Flug-Quests (davon {4} blau)",
-    "ja": "フィールドのエーテル流 {0}/{1} · 飛行クエスト {2}/{3}（うち青 {4}）"
-  },
-  "Quête bleue de vol": {
-    "en": "Blue flight quest",
-    "de": "Blaue Flug-Quest",
-    "ja": "飛行の青クエスト"
-  },
-  "Épopée": {
-    "en": "Main scenario",
-    "de": "Hauptszenario",
-    "ja": "メインクエスト"
-  },
-  "Quête de vol": {
-    "en": "Flight quest",
-    "de": "Flug-Quest",
-    "ja": "飛行クエスト"
-  },
-  "en cours": {
-    "en": "in progress",
-    "de": "in Bearbeitung",
-    "ja": "進行中"
-  },
-  "quête terminée, vent à confirmer": {
-    "en": "quest completed, current to be confirmed",
-    "de": "Quest abgeschlossen, Ätherstrom unklar",
-    "ja": "クエスト完了済み、エーテル流は要確認"
-  },
-  "accessibilité à confirmer": {
-    "en": "availability to confirm",
-    "de": "Verfügbarkeit zu bestätigen",
-    "ja": "受注可否は要確認"
-  },
-  "  - {0} : {1} · {2}.": {
-    "en": "  - {0}: {1} · {2}.",
-    "de": "  - {0}: {1} · {2}.",
-    "ja": "  - {0}：{1} · {2}。"
-  },
-  "    Objectif : {0}.": {
-    "en": "    Objective: {0}.",
-    "de": "    Ziel: {0}.",
-    "ja": "    目標：{0}。"
-  },
-  "    Départ : {0}.": {
-    "en": "    Start: {0}.",
-    "de": "    Start: {0}.",
-    "ja": "    開始地点：{0}。"
-  },
-  "    - À vérifier : {0}": {
-    "en": "    - To check: {0}",
-    "de": "    - Zu prüfen: {0}",
-    "ja": "    - 要確認：{0}"
-  },
-  "taxe de {0} %": {
-    "en": "{0} % tax",
-    "de": "{0} % Steuer",
-    "ja": "税 {0} %"
-  },
-  "taxe de {0} % déduite (servant à {1}, la ville la moins taxée cette semaine)": {
-    "en": "{0} % tax deducted (retainer in {1}, the least taxed city this week)",
-    "de": "{0} % Steuer abgezogen (Gehilfe in {1}, der am niedrigsten besteuerten Stadt dieser Woche)",
-    "ja": "税 {0} % を差し引き済み（今週もっとも税率が低い {1} のリテイナー）"
-  },
-  "taxe de {0} % déduite": {
-    "en": "{0} % tax deducted",
-    "de": "{0} % Steuer abgezogen",
-    "ja": "税 {0} % を差し引き済み"
-  },
-  "Aucun objet échangeable au tableau des ventes dans les sacs, l’arsenal et les sacoches lus.": {
-    "en": "No item that can be sold on the market board in the bags, armoury chest and saddlebags that were read.",
-    "de": "Keine auf dem Marktbrett handelbaren Gegenstände in den gelesenen Taschen, der Waffenkammer und den Chocobo-Satteltaschen.",
-    "ja": "読み取った所持品・アーマリーチェスト・チョコボ鞄に、マーケットボードで売れるアイテムはありません。"
-  },
-  "Inventaire au tableau des ventes · {0} · prix Universalis, {1}.": {
-    "en": "Inventory on the market board · {0} · Universalis prices, {1}.",
-    "de": "Inventar am Marktbrett · {0} · Universalis-Preise, {1}.",
-    "ja": "マーケットボードの所持品 · {0} · Universalis の価格、{1}。"
-  },
-  "Seuil « rentable » : au moins {0} de plus qu’à la revente au PNJ et {1} vente(s) par jour.": {
-    "en": "“Worth it” threshold: at least {0} more than selling to an NPC and {1} sale(s) per day.",
-    "de": "Schwelle „lohnend“: mindestens {0} mehr als beim Verkauf an NPCs und {1} Verkauf/Verkäufe pro Tag.",
-    "ja": "「お得」の基準：NPC売却より {0} 以上高く、1日 {1} 件以上売れること。"
-  },
-  "À mettre en vente ({0}) · total estimé {1}": {
-    "en": "To list for sale ({0}) · estimated total {1}",
-    "de": "Zum Verkauf einstellen ({0}) · geschätzte Summe {1}",
-    "ja": "出品向き（{0}）· 推定合計 {1}"
-  },
-  "  … {0} autres objets rentables.": {
-    "en": "  … {0} more profitable items.",
-    "de": "  … {0} weitere lohnende Gegenstände.",
-    "ja": "  … ほか {0} 個の利益が出るアイテム。"
-  },
-  "Rentables mais lents à partir ({0}) · moins de {1} vente par jour sur {2}": {
-    "en": "Profitable but slow to sell ({0}) · fewer than {1} sale per day on {2}",
-    "de": "Lohnend, aber langsam im Verkauf ({0}) · weniger als {1} Verkauf pro Tag auf {2}",
-    "ja": "利益は出るが売れにくい（{0}）· {2} で1日 {1} 件未満"
-  },
-  "Sous le seuil ({0}) · total {1} : ": {
-    "en": "Below the threshold ({0}) · total {1}: ",
-    "de": "Unter der Schwelle ({0}) · Summe {1}: ",
-    "ja": "基準未満（{0}）· 合計 {1}："
-  },
-  "Plus rentables chez un PNJ ({0}) : ": {
-    "en": "Better sold to an NPC ({0}): ",
-    "de": "Beim NPC lohnender ({0}): ",
-    "ja": "NPCに売った方が得（{0}）："
-  },
-  "Prix douteux, aucune vente récente ({0}) : ": {
-    "en": "Doubtful price, no recent sale ({0}): ",
-    "de": "Zweifelhafter Preis, kein aktueller Verkauf ({0}): ",
-    "ja": "価格に疑問あり、最近の売買なし（{0}）："
-  },
-  "{0} (annonce à {1})": {
-    "en": "{0} (listed at {1})",
-    "de": "{0} (angeboten für {1})",
-    "ja": "{0}（出品価格 {1}）"
-  },
-  "Sans prix connu sur {0} : {1} objet(s).": {
-    "en": "No known price on {0}: {1} item(s).",
-    "de": "Kein bekannter Preis auf {0}: {1} Gegenstand/Gegenstände.",
-    "ja": "{0} で価格不明：{1} 個。"
-  },
-  "Transformations qui rapportent plus que la vente brute (détail : transfo NOM)": {
-    "en": "Conversions that earn more than selling as is (details: transfo NAME)",
-    "de": "Umwandlungen, die mehr einbringen als der direkte Verkauf (Details: transfo NAME)",
-    "ja": "そのまま売るより儲かる加工（詳細：transfo 名前）"
-  },
-  "  - {0} [#{1}] · bénéfice ≈ {2} · {3}": {
-    "en": "  - {0} [#{1}] · profit ≈ {2} · {3}",
-    "de": "  - {0} [#{1}] · Gewinn ≈ {2} · {3}",
-    "ja": "  - {0} [#{1}] · 利益 ≈ {2} · {3}"
-  },
-  "Servants : seuls ceux dont l’inventaire a été ouvert pendant la session sont comptés.": {
-    "en": "Retainers: only those whose inventory was opened during this session are counted.",
-    "de": "Gehilfen: Es werden nur die gezählt, deren Inventar in dieser Sitzung geöffnet wurde.",
-    "ja": "リテイナー：このセッション中に所持品を開いたものだけが対象です。"
-  },
-  "Transformations rentables depuis ton inventaire · {0}": {
-    "en": "Profitable conversions from your inventory · {0}",
-    "de": "Lohnende Umwandlungen aus deinem Inventar · {0}",
-    "ja": "所持品からできる儲かる加工 · {0}"
-  },
-  "Transformations de {0} [#{1}] · {2}": {
-    "en": "Conversions of {0} [#{1}] · {2}",
-    "de": "Umwandlungen von {0} [#{1}] · {2}",
-    "ja": "{0} [#{1}] の加工 · {2}"
-  },
-  "Bénéfice = vente du produit ({0}) − valeur de tes ingrédients au marché − achat des ingrédients manquants.": {
-    "en": "Profit = sale of the product ({0}) − market value of your ingredients − purchase of the missing ingredients.",
-    "de": "Gewinn = Verkauf des Produkts ({0}) − Marktwert deiner Zutaten − Kauf der fehlenden Zutaten.",
-    "ja": "利益 ＝ 完成品の売却額（{0}）− 手持ち素材の相場価値 − 不足素材の購入費。"
-  },
-  "Vente brute : {0} l’unité · {1} vente(s)/jour.": {
-    "en": "Sale as is: {0} each · {1} sale(s)/day.",
-    "de": "Direktverkauf: {0} pro Stück · {1} Verkauf/Verkäufe pro Tag.",
-    "ja": "そのまま売却：1個 {0} · 1日 {1} 件。"
-  },
-  "Aucune transformation plus rentable que la vente brute avec les prix actuels.": {
-    "en": "No conversion is more profitable than selling as is at current prices.",
-    "de": "Bei den aktuellen Preisen lohnt sich keine Umwandlung mehr als der direkte Verkauf.",
-    "ja": "現在の価格では、そのまま売るより儲かる加工はありません。"
-  },
-  "Aucune recette n’utilise cet objet, ou aucun produit n’a de prix connu.": {
-    "en": "No recipe uses this item, or no product has a known price.",
-    "de": "Kein Rezept verwendet diesen Gegenstand, oder kein Produkt hat einen bekannten Preis.",
-    "ja": "このアイテムを使うレシピがないか、完成品の価格が不明です。"
-  },
-  "bénéfice ≈ {0}": {
-    "en": "profit ≈ {0}",
-    "de": "Gewinn ≈ {0}",
-    "ja": "利益 ≈ {0}"
-  },
-  "bénéfice inconnu": {
-    "en": "profit unknown",
-    "de": "Gewinn unbekannt",
-    "ja": "利益不明"
-  },
-  "- {0} [#{1}] · {2} · {3}": {
-    "en": "- {0} [#{1}] · {2} · {3}",
-    "de": "- {0} [#{1}] · {2} · {3}",
-    "ja": "- {0} [#{1}] · {2} · {3}"
-  },
-  "Les prix du marché sont indisponibles dans cette session.": {
-    "en": "Market prices are unavailable in this session.",
-    "de": "Die Marktpreise sind in dieser Sitzung nicht verfügbar.",
-    "ja": "このセッションではマーケットの価格を取得できません。"
-  },
-  "Monde d’origine inconnu. Connecte ton personnage puis relance la commande.": {
-    "en": "Home world unknown. Log your character in, then run the command again.",
-    "de": "Heimatwelt unbekannt. Melde deinen Charakter an und starte den Befehl erneut.",
-    "ja": "所属ワールドが不明です。キャラクターにログインしてから、もう一度コマンドを実行してください。"
-  },
-  "Universalis est injoignable pour le moment. Réessaie dans un instant.": {
-    "en": "Universalis cannot be reached right now. Try again in a moment.",
-    "de": "Universalis ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
-    "ja": "現在 Universalis に接続できません。しばらくしてからもう一度お試しください。"
-  },
-  "Aucun objet trouvé pour « {0} ».": {
-    "en": "No item found for \"{0}\".",
-    "de": "Kein Gegenstand zu „{0}“ gefunden.",
-    "ja": "「{0}」に該当するアイテムが見つかりません。"
-  },
-  "Plusieurs objets correspondent. Choisis un ID :": {
-    "en": "Several items match. Pick an ID:",
-    "de": "Mehrere Gegenstände passen. Wähle eine ID:",
-    "ja": "複数のアイテムが該当します。IDを選んでください:"
-  },
-  "date inconnue": {
-    "en": "date unknown",
-    "de": "Datum unbekannt",
-    "ja": "日時不明"
-  },
-  "plus bas {0}": {
-    "en": "lowest {0}",
-    "de": "niedrigster {0}",
-    "ja": "最安 {0}"
-  },
-  "aucune annonce": {
-    "en": "no listing",
-    "de": "kein Angebot",
-    "ja": "出品なし"
-  },
-  "moyenne {0}": {
-    "en": "average {0}",
-    "de": "Durchschnitt {0}",
-    "ja": "平均 {0}"
-  },
-  "moyenne inconnue": {
-    "en": "average unknown",
-    "de": "Durchschnitt unbekannt",
-    "ja": "平均不明"
-  },
-  "  - {0} [#{1}] ×{2} · ≈ {3} net · {4} · {5}": {
-    "en": "  - {0} [#{1}] ×{2} · ≈ {3} net · {4} · {5}",
-    "de": "  - {0} [#{1}] ×{2} · ≈ {3} netto · {4} · {5}",
-    "ja": "  - {0} [#{1}] ×{2} · ≈ {3}（手取り）· {4} · {5}"
-  },
-  " · {0} vente(s)/jour · PNJ {1} · relevé {2} · {3}": {
-    "en": " · {0} sale(s)/day · NPC {1} · data from {2} · {3}",
-    "de": " · {0} Verkauf/Verkäufe pro Tag · NPC {1} · Stand {2} · {3}",
-    "ja": " · 1日 {0} 件 · NPC {1} · 取得 {2} · {3}"
-  },
-  "il y a {0} min": {
-    "en": "{0} min ago",
-    "de": "vor {0} Min.",
-    "ja": "{0}分前"
-  },
-  "il y a {0} h": {
-    "en": "{0} h ago",
-    "de": "vor {0} Std.",
-    "ja": "{0}時間前"
-  },
-  "il y a {0} j": {
-    "en": "{0} d ago",
-    "de": "vor {0} Tg.",
-    "ja": "{0}日前"
-  },
-  "monde #{0}": {
-    "en": "world #{0}",
-    "de": "Welt #{0}",
-    "ja": "ワールド #{0}"
-  },
-  "Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal).": {
-    "en": "No hunt bill in progress. Bills are obtained from the hunt boards (Grand Company, Ishgard, Kugane, the Crystarium, Old Sharlayan, Tuliyollal).",
-    "de": "Keine Jagdaufträge aktiv. Jagdaufträge erhältst du an den Jagdbüros (Staatliche Gesellschaft, Ishgard, Kugane, Kristarium, Alt-Sharlayan, Tuliyollal).",
-    "ja": "進行中の手配書はありません。手配書は各地の手配書窓口（グランドカンパニー、イシュガルド、クガネ、クリスタリウム、オールド・シャーレアン、トライヨラ）で受け取れます。"
-  },
-  "Chasse en cours · {0} billet(s)": {
-    "en": "Hunts in progress · {0} bill(s)",
-    "de": "Laufende Jagd · {0} Auftrag/Aufträge",
-    "ja": "進行中の討伐 · 手配書 {0} 枚"
-  },
-  "{0} — {1}/{2} cible(s) terminée(s)": {
-    "en": "{0} — {1}/{2} target(s) done",
-    "de": "{0} — {1}/{2} Ziel(e) erledigt",
-    "ja": "{0} — {1}/{2} 件の対象が完了"
-  },
-  "terminée": {
-    "en": "completed",
-    "de": "abgeschlossen",
-    "ja": "完了"
-  },
-  "zone inconnue": {
-    "en": "unknown zone",
-    "de": "unbekanntes Gebiet",
-    "ja": "エリア不明"
-  },
-  "  - {0} · {1} · {2}": {
-    "en": "  - {0} · {1} · {2}",
-    "de": "  - {0} · {1} · {2}",
-    "ja": "  - {0} · {1} · {2}"
-  },
-  "    N’apparaît que pendant l’ALÉA « {0} ».": {
-    "en": "    Only appears during the FATE “{0}”.",
-    "de": "    Erscheint nur während des FATE „{0}“.",
-    "ja": "    FATE「{0}」の間のみ出現します。"
-  },
-  "    Peut se trouver ici : {0}.": {
-    "en": "    May be found here: {0}.",
-    "de": "    Kann hier zu finden sein: {0}.",
-    "ja": "    ここにいる可能性があります：{0}。"
-  },
-  "    … et {0} autre(s) point(s) relevé(s).": {
-    "en": "    … and {0} other recorded point(s).",
-    "de": "    … und {0} weitere erfasste Punkt(e).",
-    "ja": "    … ほか {0} か所の記録地点。"
-  },
-  "    Aussi relevé ailleurs : {0}.": {
-    "en": "    Also seen elsewhere: {0}.",
-    "de": "    Auch anderswo gesichtet: {0}.",
-    "ja": "    他の場所でも確認：{0}。"
-  },
-  "    Position précise non répertoriée. La carte du billet en jeu montre la zone d’apparition.": {
-    "en": "    Exact position not listed. The in-game bill map shows the spawn area.",
-    "de": "    Genaue Position nicht verzeichnet. Die Karte des Auftrags im Spiel zeigt das Erscheinungsgebiet.",
-    "ja": "    正確な位置は未登録です。ゲーム内の手配書のマップに出現エリアが表示されます。"
-  },
-  "Pour afficher les cibles restantes sur la carte : carte chasse.": {
-    "en": "To show the remaining targets on the map: carte chasse.",
-    "de": "Um die verbleibenden Ziele auf der Karte anzuzeigen: carte chasse.",
-    "ja": "残りの対象をマップに表示するには：carte chasse"
-  },
-  "Billet de chasse #{0}": {
-    "en": "Hunt bill #{0}",
-    "de": "Jagdauftrag #{0}",
-    "ja": "手配書 #{0}"
-  },
-  "Cible #{0}": {
-    "en": "Target #{0}",
-    "de": "Ziel #{0}",
-    "ja": "対象 #{0}"
-  },
-  "ALÉA {0}": {
-    "en": "FATE {0}",
-    "de": "FATE {0}",
-    "ja": "FATE {0}"
-  },
-  "{0} · point d’apparition possible": {
-    "en": "{0} · possible spawn point",
-    "de": "{0} · möglicher Erscheinungspunkt",
-    "ja": "{0} · 出現地点の候補"
-  },
-  "Les tables locales de butin par boss sont indisponibles. Elles sont fournies par Allagan Tools.": {
-    "en": "The local loot-per-boss tables are unavailable. They are provided by Allagan Tools.",
-    "de": "Die lokalen Beutetabellen pro Boss sind nicht verfügbar. Sie stammen von Allagan Tools.",
-    "ja": "ボスごとのドロップ表が利用できません。この表は Allagan Tools が提供しています。"
-  },
-  "Indique le nom de la mission pour préciser le boss.": {
-    "en": "Give the duty name to specify the boss.",
-    "de": "Gib den Namen des Inhalts an, um den Boss einzugrenzen.",
-    "ja": "ボスを絞り込むには、コンテンツ名を指定してください。"
-  },
-  "Plusieurs boss correspondent. Précise le nom ou ajoute --mission.": {
-    "en": "Several bosses match. Be more specific or add --mission.",
-    "de": "Mehrere Bosse passen. Präzisiere den Namen oder füge --mission hinzu.",
-    "ja": "該当するボスが複数あります。名前を絞り込むか --mission を追加してください。"
-  },
-  "  - {0} · {1}": {
-    "en": "  - {0} · {1}",
-    "de": "  - {0} · {1}",
-    "ja": "  - {0} · {1}"
-  },
-  "Boss « {0} » non répertorié pour {1}.": {
-    "en": "Boss “{0}” is not listed for {1}.",
-    "de": "Boss „{0}“ ist für {1} nicht verzeichnet.",
-    "ja": "ボス「{0}」は {1} に登録されていません。"
-  },
-  "débloquée": {
-    "en": "unlocked",
-    "de": "freigeschaltet",
-    "ja": "解放済み"
-  },
-  "à débloquer": {
-    "en": "to unlock",
-    "de": "noch freizuschalten",
-    "ja": "未解放"
-  },
-  "déblocage à vérifier": {
-    "en": "unlock status to check",
-    "de": "Freischaltung unklar",
-    "ja": "解放状況は要確認"
-  },
-  "désync autorisé en Sans restriction": {
-    "en": "unsync allowed in Unrestricted Party",
-    "de": "Unsync in der Uneingeschränkten Gruppe erlaubt",
-    "ja": "制限解除では解除（アンシンク）可"
-  },
-  "désync indisponible": {
-    "en": "unsync unavailable",
-    "de": "Unsync nicht möglich",
-    "ja": "アンシンク不可"
-  },
-  "{0} — {1} · niv. {2} · {3}.": {
-    "en": "{0} — {1} · lvl {2} · {3}.",
-    "de": "{0} — {1} · Stufe {2} · {3}.",
-    "ja": "{0} — {1} · Lv{2} · {3}。"
-  },
-  "Boss {0} — {1}": {
-    "en": "Boss {0} — {1}",
-    "de": "Boss {0} — {1}",
-    "ja": "ボス {0} — {1}"
-  },
-  "nom non répertorié": {
-    "en": "name not listed",
-    "de": "Name nicht verzeichnet",
-    "ja": "名前未登録"
-  },
-  "Autres récompenses de la mission · boss non identifié": {
-    "en": "Other rewards of the duty · boss not identified",
-    "de": "Weitere Belohnungen des Inhalts · Boss nicht identifiziert",
-    "ja": "コンテンツのその他の報酬 · ボス不明"
-  },
-  "Aucun butin répertorié pour cette mission dans les tables locales.": {
-    "en": "No loot listed for this duty in the local tables.",
-    "de": "Für diesen Inhalt ist in den lokalen Tabellen keine Beute verzeichnet.",
-    "ja": "このコンテンツのドロップは、ローカルの表に登録されていません。"
-  },
-  "  Aucun objet répertorié pour ce combat.": {
-    "en": "  No item listed for this fight.",
-    "de": "  Für diesen Kampf ist kein Gegenstand verzeichnet.",
-    "ja": "  この戦闘のアイテムは登録されていません。"
-  },
-  "sync requis": {
-    "en": "sync required",
-    "de": "Sync erforderlich",
-    "ja": "レベルシンク必須"
-  },
-  "sync ou désync possible": {
-    "en": "sync or unsync possible",
-    "de": "Sync oder Unsync möglich",
-    "ja": "シンク・アンシンクどちらも可"
-  },
-  "sync · désync à confirmer": {
-    "en": "sync · unsync to be confirmed",
-    "de": "Sync · Unsync unklar",
-    "ja": "シンク · アンシンクは要確認"
-  },
-  "  - {0} [#{1}] · {2} · {3}": {
-    "en": "  - {0} [#{1}] · {2} · {3}",
-    "de": "  - {0} [#{1}] · {2} · {3}",
-    "ja": "  - {0} [#{1}] · {2} · {3}"
-  },
-  "Aucun boss ni mission du catalogue ne correspond à « {0} ».": {
-    "en": "No boss or duty in the catalogue matches “{0}”.",
-    "de": "Kein Boss und kein Inhalt im Katalog passt zu „{0}“.",
-    "ja": "「{0}」に該当するボスやコンテンツはカタログにありません。"
-  },
-  "Plusieurs missions correspondent. Précise le nom.": {
-    "en": "Several duties match. Be more specific.",
-    "de": "Mehrere Inhalte passen. Präzisiere den Namen.",
-    "ja": "該当するコンテンツが複数あります。名前を絞り込んでください。"
-  },
-  "artisan": {
-    "en": "crafter",
-    "de": "Handwerker",
-    "ja": "クラフター"
-  },
-  " · {0} vente(s)/jour": {
-    "en": " · {0} sale(s)/day",
-    "de": " · {0} Verkauf/Verkäufe pro Tag",
-    "ja": " · 1日 {0} 件"
-  },
-  " · ventes rares": {
-    "en": " · few sales",
-    "de": " · seltene Verkäufe",
-    "ja": " · 売れ行きが少ない"
-  },
-  "{0} niv. {1} · produit ×{2} · vente ≈ {3}{4}": {
-    "en": "{0} lvl {1} · yields ×{2} · sale ≈ {3}{4}",
-    "de": "{0} Stufe {1} · Ergebnis ×{2} · Verkauf ≈ {3}{4}",
-    "ja": "{0} Lv{1} · 完成数 ×{2} · 売却 ≈ {3}{4}"
-  },
-  "prêt à fabriquer, tout est dans l’inventaire": {
-    "en": "ready to craft, everything is in your inventory",
-    "de": "bereit zum Herstellen, alles ist im Inventar",
-    "ja": "すぐ作成可能、素材はすべて所持品にあります"
-  },
-  "acheter {0} composant(s)": {
-    "en": "buy {0} ingredient(s)",
-    "de": "{0} Zutat(en) kaufen",
-    "ja": "素材 {0} 種を購入"
-  },
-  "acheter {0} composants": {
-    "en": "buy {0} ingredients",
-    "de": "{0} Zutaten kaufen",
-    "ja": "素材 {0} 種を購入"
-  },
-  "récolter : {0}": {
-    "en": "gather: {0}",
-    "de": "sammeln: {0}",
-    "ja": "採集：{0}"
-  },
-  "farmer une instance : {0}": {
-    "en": "farm a duty: {0}",
-    "de": "einen Inhalt farmen: {0}",
-    "ja": "コンテンツ周回：{0}"
-  },
-  "source inconnue : {0}": {
-    "en": "unknown source: {0}",
-    "de": "unbekannte Quelle: {0}",
-    "ja": "入手元不明：{0}"
-  },
-  "{0} niv. {1}, niv. {2} requis": {
-    "en": "{0} lvl {1}, lvl {2} required",
-    "de": "{0} Stufe {1}, Stufe {2} erforderlich",
-    "ja": "{0} Lv{1}、Lv{2} が必要"
-  },
-  "livre « {0} » requis": {
-    "en": "book “{0}” required",
-    "de": "Buch „{0}“ erforderlich",
-    "ja": "「{0}」が必要"
-  },
-  "spécialiste requis": {
-    "en": "specialist required",
-    "de": "Spezialist erforderlich",
-    "ja": "スペシャリスト必須"
-  },
-  "recette experte": {
-    "en": "expert recipe",
-    "de": "Experten-Rezept",
-    "ja": "エキスパートレシピ"
-  },
-  "{0} ×{1} · en stock": {
-    "en": "{0} ×{1} · in stock",
-    "de": "{0} ×{1} · vorrätig",
-    "ja": "{0} ×{1} · 所持"
-  },
-  "PNJ": {
-    "en": "NPC",
-    "de": "NPC",
-    "ja": "NPC"
-  },
-  "HDV du centre de données": {
-    "en": "data center market board",
-    "de": "Marktbrett des Datenzentrums",
-    "ja": "データセンターのマーケットボード"
-  },
-  "{0} ×{1} · stock {2} · acheter {3} ({4}, ≈ {5})": {
-    "en": "{0} ×{1} · stock {2} · buy {3} ({4}, ≈ {5})",
-    "de": "{0} ×{1} · Vorrat {2} · {3} kaufen ({4}, ≈ {5})",
-    "ja": "{0} ×{1} · 所持 {2} · {3} 個購入（{4}、≈ {5}）"
-  },
-  "{0} ×{1} · stock {2} · manque {3} · butin d’instance (objet {4} pour les sources)": {
-    "en": "{0} ×{1} · stock {2} · missing {3} · duty loot (objet {4} for the sources)",
-    "de": "{0} ×{1} · Vorrat {2} · fehlt {3} · Beute aus Inhalten (objet {4} für die Quellen)",
-    "ja": "{0} ×{1} · 所持 {2} · 不足 {3} · コンテンツのドロップ（入手元は objet {4}）"
-  },
-  "{0} ×{1} · stock {2} · manque {3} · à récolter (carte objet {4})": {
-    "en": "{0} ×{1} · stock {2} · missing {3} · to gather (carte objet {4})",
-    "de": "{0} ×{1} · Vorrat {2} · fehlt {3} · zu sammeln (carte objet {4})",
-    "ja": "{0} ×{1} · 所持 {2} · 不足 {3} · 採集が必要（carte objet {4}）"
-  },
-  "{0} ×{1} · stock {2} · manque {3} · source à vérifier": {
-    "en": "{0} ×{1} · stock {2} · missing {3} · source to check",
-    "de": "{0} ×{1} · Vorrat {2} · fehlt {3} · Quelle prüfen",
-    "ja": "{0} ×{1} · 所持 {2} · 不足 {3} · 入手元は要確認"
-  },
-  "Nettoyage": {
-    "en": "Cleanup",
-    "de": "Aufräumen",
-    "ja": "整理"
-  },
-  "Analyse en cours…": {
-    "en": "Scanning…",
-    "de": "Analyse läuft …",
-    "ja": "解析中…"
-  },
-  "Scanner : quoi vendre ?": {
-    "en": "Scan: what to sell?",
-    "de": "Scannen: Was verkaufen?",
-    "ja": "スキャン：何を売る？"
-  },
-  "Pas encore scanné.": {
-    "en": "Not scanned yet.",
-    "de": "Noch nicht gescannt.",
-    "ja": "まだスキャンしていません。"
-  },
-  "Couleurs coupées.": {
-    "en": "Colours turned off.",
-    "de": "Farben ausgeschaltet.",
-    "ja": "色表示はオフです。"
-  },
-  "{0} à virer (rouge)": {
-    "en": "{0} to get rid of (red)",
-    "de": "{0} loswerden (rot)",
-    "ja": "手放す {0} 個（赤）"
-  },
-  "{0} à vérifier (jaune)": {
-    "en": "{0} to check (yellow)",
-    "de": "{0} prüfen (gelb)",
-    "ja": "要確認 {0} 個（黄）"
-  },
-  "Scanné à l’instant · rien n’est vendu": {
-    "en": "Scanned just now · nothing is sold",
-    "de": "Gerade gescannt · nichts wird verkauft",
-    "ja": "たった今スキャン · 何も売却されません"
-  },
-  "Scanné il y a {0} min · rien n’est vendu": {
-    "en": "Scanned {0} min ago · nothing is sold",
-    "de": "Vor {0} Min. gescannt · nichts wird verkauft",
-    "ja": "{0}分前にスキャン · 何も売却されません"
-  },
-  "Afficher les couleurs": {
-    "en": "Show colours",
-    "de": "Farben anzeigen",
-    "ja": "色を表示"
-  },
-  "Masquer les couleurs": {
-    "en": "Hide colours",
-    "de": "Farben ausblenden",
-    "ja": "色を非表示"
-  },
-  "Butin d’instance : {0} — {1}{2}.": {
-    "en": "Duty loot: {0} — {1}{2}.",
-    "de": "Beute aus Inhalt: {0} — {1}{2}.",
-    "ja": "コンテンツのドロップ：{0} — {1}{2}。"
-  },
-  "Butin de monstre : {0}{1}.": {
-    "en": "Monster loot: {0}{1}.",
-    "de": "Monster-Beute: {0}{1}.",
-    "ja": "モンスターのドロップ：{0}{1}。"
-  },
-  " — zones relevées : {0}": {
-    "en": " — zones recorded: {0}",
-    "de": " — erfasste Gebiete: {0}",
-    "ja": " — 確認されたエリア：{0}"
-  },
-  " · niv. {0}": {
-    "en": " · lv. {0}",
-    "de": " · Stufe {0}",
-    "ja": " · Lv{0}"
-  },
-  "ALÉA : {0}{1} — conditions de récompense possibles.": {
-    "en": "FATE: {0}{1} — possible reward conditions.",
-    "de": "FATE: {0}{1} — mögliche Belohnungsbedingungen.",
-    "ja": "FATE：{0}{1} — 報酬条件あり（可能性）。"
-  },
-  "Mission de servant : {0} — récompense possible.": {
-    "en": "Retainer venture: {0} — possible reward.",
-    "de": "Gehilfen-Auftrag: {0} — mögliche Belohnung.",
-    "ja": "リテイナーベンチャー：{0} — 報酬の可能性あり。"
-  },
-  "{0} autres sources d’instance dans le catalogue.": {
-    "en": "{0} more duty sources in the catalogue.",
-    "de": "{0} weitere Inhaltsquellen im Katalog.",
-    "ja": "カタログにほか {0} 件のコンテンツ入手元があります。"
-  },
-  "{0} autres sources de monstres dans le catalogue.": {
-    "en": "{0} more monster sources in the catalogue.",
-    "de": "{0} weitere Monsterquellen im Katalog.",
-    "ja": "カタログにほか {0} 件のモンスター入手元があります。"
-  },
-  "{0} autres ALÉA dans le catalogue.": {
-    "en": "{0} more FATEs in the catalogue.",
-    "de": "{0} weitere FATEs im Katalog.",
-    "ja": "カタログにほか {0} 件の FATE があります。"
-  },
-  "{0} autres missions de servant dans le catalogue.": {
-    "en": "{0} more retainer ventures in the catalogue.",
-    "de": "{0} weitere Gehilfen-Aufträge im Katalog.",
-    "ja": "カタログにほか {0} 件のリテイナーベンチャーがあります。"
-  },
-  "Requête illisible ou version du terminal incompatible.": {
-    "en": "Unreadable request or incompatible terminal version.",
-    "de": "Anfrage nicht lesbar oder Terminal-Version nicht kompatibel.",
-    "ja": "リクエストを読み取れないか、ターミナルのバージョンが互換性がありません。"
-  },
-  "Requête trop volumineuse.": {
-    "en": "Request too large.",
-    "de": "Anfrage zu groß.",
-    "ja": "リクエストが大きすぎます。"
-  },
-  "Requête vide.": {
-    "en": "Empty request.",
-    "de": "Leere Anfrage.",
-    "ja": "リクエストが空です。"
-  },
-  "Requête JSON invalide.": {
-    "en": "Invalid JSON request.",
-    "de": "Ungültige JSON-Anfrage.",
-    "ja": "JSONリクエストが無効です。"
-  },
-  "La lecture des données FFXIV a échoué. Détails dans le journal Dalamud.": {
-    "en": "Reading the FFXIV data failed. Details are in the Dalamud log.",
-    "de": "Das Lesen der FFXIV-Daten ist fehlgeschlagen. Details stehen im Dalamud-Protokoll.",
-    "ja": "FFXIVのデータの読み取りに失敗しました。詳細は Dalamud のログを確認してください。"
-  },
-  "Mesure démarrée : temps de chaque image du jeu pendant au plus 2 minutes. `perf` pour le résultat.": {
-    "en": "Measurement started: the time of each game frame, for at most 2 minutes. Run `perf` for the result.",
-    "de": "Messung gestartet: Zeit jedes Spiel-Frames, höchstens 2 Minuten lang. Mit `perf` erhältst du das Ergebnis.",
-    "ja": "計測を開始しました。最大2分間、ゲームの各フレームの時間を記録します。結果は `perf` で確認できます。"
-  },
-  "Images mesurées : {0} sur {1:0.0} s — {2:0.0} FPS en moyenne, ": {
-    "en": "Frames measured: {0} over {1:0.0} s — {2:0.0} FPS on average, ",
-    "de": "Gemessene Frames: {0} in {1:0.0} s — durchschnittlich {2:0.0} FPS, ",
-    "ja": "計測フレーム数：{0}（{1:0.0} 秒）— 平均 {2:0.0} FPS、"
-  },
-  "1 % les plus lentes {0:0.0} FPS, image la plus longue {1:0.0} ms · détecté.": {
-    "en": "slowest 1 % {0:0.0} FPS, longest frame {1:0.0} ms · detected.",
-    "de": "langsamste 1 % {0:0.0} FPS, längster Frame {1:0.0} ms · erkannt.",
-    "ja": "下位1％は {0:0.0} FPS、最長フレーム {1:0.0} ms · 検出済み。"
-  },
-  "Images : pas de mesure en cours (lance `perf --debut`, joue ou lance des commandes, puis `perf`).": {
-    "en": "Frames: no measurement in progress (run `perf --debut`, play or run commands, then `perf`).",
-    "de": "Frames: keine Messung aktiv (starte `perf --debut`, spiele oder führe Befehle aus, dann `perf`).",
-    "ja": "フレーム：計測中ではありません（`perf --debut` を実行し、プレイやコマンド実行のあと `perf` を実行してください）。"
-  },
-  "Commandes du guide pendant la mesure : {0} · plus longue pause du jeu d’un seul coup {1:0.0} ms ({2}), ": {
-    "en": "Guide commands during the measurement: {0} · longest single game pause {1:0.0} ms ({2}), ",
-    "de": "Guide-Befehle während der Messung: {0} · längste einzelne Spielpause {1:0.0} ms ({2}), ",
-    "ja": "計測中のガイドのコマンド：{0} 件 · ゲームの最長の一時停止 {1:0.0} ms（{2}）、"
-  },
-  "{0:0.0} ms de fil du jeu au total · détecté.": {
-    "en": "{0:0.0} ms of game thread in total · detected.",
-    "de": "insgesamt {0:0.0} ms im Spiel-Thread · erkannt.",
-    "ja": "ゲームスレッド合計 {0:0.0} ms · 検出済み。"
-  },
-  "  {0} ×{1} — pause max {2:0.0} ms (fil du jeu {3:0.0} ms au total), calcul {4:0} ms max (hors du fil du jeu)": {
-    "en": "  {0} ×{1} — max pause {2:0.0} ms (game thread {3:0.0} ms in total), computation {4:0} ms max (off the game thread)",
-    "de": "  {0} ×{1} — max. Pause {2:0.0} ms (Spiel-Thread insgesamt {3:0.0} ms), Berechnung max. {4:0} ms (außerhalb des Spiel-Threads)",
-    "ja": "  {0} ×{1} — 最大停止 {2:0.0} ms（ゲームスレッド合計 {3:0.0} ms）、計算 最大 {4:0} ms（ゲームスレッド外）"
-  },
-  "Mémoire : processus du jeu {0} Mo (jeu + Dalamud + tous les plugins), tas .NET partagé {1} Mo · détecté.": {
-    "en": "Memory: game process {0} MB (game + Dalamud + all plugins), shared .NET heap {1} MB · detected.",
-    "de": "Speicher: Spielprozess {0} MB (Spiel + Dalamud + alle Plugins), gemeinsamer .NET-Heap {1} MB · erkannt.",
-    "ja": "メモリ：ゲームのプロセス {0} MB（ゲーム＋Dalamud＋全プラグイン）、共有 .NET ヒープ {1} MB · 検出済み。"
-  },
-  "Le guide n’a pas de fenêtre ni de travail par image : hors commande, son fil dort (réveil toutes les 350 ms pour lire le dossier).": {
-    "en": "The guide has no window and does no per-frame work: outside a command, its thread sleeps (it wakes every 350 ms to read the folder).",
-    "de": "Der Guide hat kein Fenster und arbeitet nicht pro Frame: außerhalb eines Befehls schläft sein Thread (er wacht alle 350 ms auf, um den Ordner zu lesen).",
-    "ja": "このガイドにはウィンドウもフレームごとの処理もありません。コマンド以外では、スレッドは待機します（350 ms ごとにフォルダを確認）。"
-  },
-  "Indique la zone puis les coordonnées, par exemple : carte zone \"Solution Neuf\" 22.3 16.7": {
-    "en": "Give the zone, then the coordinates, for example: carte zone \"Solution Nine\" 22.3 16.7",
-    "de": "Gib das Gebiet und dann die Koordinaten an, zum Beispiel: carte zone \"Solution Neun\" 22.3 16.7",
-    "ja": "エリア名のあとに座標を指定してください。例：carte zone \"ソリューション・ナイン\" 22.3 16.7"
-  },
-  "Les coordonnées d'une carte vont de 1 à 45.": {
-    "en": "Map coordinates range from 1 to 45.",
-    "de": "Kartenkoordinaten reichen von 1 bis 45.",
-    "ja": "マップの座標は 1 から 45 の範囲です。"
-  },
-  "Zone introuvable pour « {0} ».": {
-    "en": "Zone not found for \"{0}\".",
-    "de": "Kein Gebiet zu „{0}“ gefunden.",
-    "ja": "「{0}」に該当するエリアが見つかりません。"
-  },
-  "Précise le nom de la zone : {0}": {
-    "en": "Give the zone name more precisely: {0}",
-    "de": "Präzisiere den Gebietsnamen: {0}",
-    "ja": "エリア名を絞り込んでください：{0}"
-  },
-  "Point X {0} · Y {1}": {
-    "en": "Point X {0} · Y {1}",
-    "de": "Punkt X {0} · Y {1}",
-    "ja": "地点 X {0} · Y {1}"
-  },
-  "{0} : cette zone n'a pas de carte.": {
-    "en": "{0}: this zone has no map.",
-    "de": "{0}: Dieses Gebiet hat keine Karte.",
-    "ja": "{0}：このエリアにはマップがありません。"
-  },
-  "La carte du jeu n’est pas accessible dans cette session.": {
-    "en": "The game map is not accessible in this session.",
-    "de": "Die Spielkarte ist in dieser Sitzung nicht verfügbar.",
-    "ja": "このセッションではゲーム内マップを利用できません。"
-  },
-  "Marqueur retiré de la carte.": {
-    "en": "Marker removed from the map.",
-    "de": "Markierung von der Karte entfernt.",
-    "ja": "マップからマーカーを消去しました。"
-  },
-  "Indique quoi marquer : quete, objet, vents, chasse, zone ou efface.": {
-    "en": "Say what to mark: quete, objet, vents, chasse, zone or efface.",
-    "de": "Gib an, was markiert werden soll: quete, objet, vents, chasse, zone oder efface.",
-    "ja": "マークする対象を指定してください：quete、objet、vents、chasse、zone、efface のいずれか。"
-  },
-  "{0} : aucune position connue à marquer.": {
-    "en": "{0}: no known position to mark.",
-    "de": "{0}: keine bekannte Position zum Markieren.",
-    "ja": "{0}: マークできる既知の位置がありません。"
-  },
-  "Carte : {0} · {1} point(s) marqué(s). Le marqueur précédent est remplacé.": {
-    "en": "Map: {0} · {1} point(s) marked. The previous marker is replaced.",
-    "de": "Karte: {0} · {1} Punkt(e) markiert. Die vorherige Markierung wird ersetzt.",
-    "ja": "マップ: {0} · {1} か所をマークしました。前のマーカーは置き換えられます。"
-  },
-  "Autres points sur d’autres cartes ({0}) :": {
-    "en": "Other points on other maps ({0}):",
-    "de": "Weitere Punkte auf anderen Karten ({0}):",
-    "ja": "ほかのマップ上の地点（{0}件）:"
-  },
-  "La carte du jeu limite l’affichage à {0} points.": {
-    "en": "The game map limits the display to {0} points.",
-    "de": "Die Spielkarte begrenzt die Anzeige auf {0} Punkte.",
-    "ja": "ゲーム内マップの表示は {0} か所までに制限されています。"
-  },
-  "{0} · étape en cours": {
-    "en": "{0} · current step",
-    "de": "{0} · aktueller Schritt",
-    "ja": "{0} · 現在のステップ"
-  },
-  "{0} · prochaine étape": {
-    "en": "{0} · next step",
-    "de": "{0} · nächster Schritt",
-    "ja": "{0} · 次のステップ"
-  },
-  "{0} est déjà terminée.": {
-    "en": "{0} is already completed.",
-    "de": "{0} ist bereits abgeschlossen.",
-    "ja": "{0} はすでに完了しています。"
-  },
-  "{0} · départ": {
-    "en": "{0} · start",
-    "de": "{0} · Start",
-    "ja": "{0} · 開始地点"
-  },
-  "Départ de {0}": {
-    "en": "Start of {0}",
-    "de": "Start von {0}",
-    "ja": "{0} の開始地点"
-  },
-  "Lieu de départ de {0} inconnu dans les données du client.": {
-    "en": "Starting place of {0} unknown in the client data.",
-    "de": "Startort von {0} in den Client-Daten unbekannt.",
-    "ja": "{0} の開始地点はクライアントのデータにありません。"
-  },
-  "{0} · éthérite {1}": {
-    "en": "{0} · aetheryte {1}",
-    "de": "{0} · Ätheryt {1}",
-    "ja": "{0} · エーテライト {1}"
-  },
-  "Quête #{0} introuvable.": {
-    "en": "Quest #{0} not found.",
-    "de": "Quest #{0} nicht gefunden.",
-    "ja": "クエスト #{0} が見つかりません。"
-  },
-  "Aucune quête trouvée pour « {0} ».": {
-    "en": "No quest found for \"{0}\".",
-    "de": "Keine Quest zu „{0}“ gefunden.",
-    "ja": "「{0}」に該当するクエストが見つかりません。"
-  },
-  "Plusieurs quêtes correspondent, relance avec un ID : {0}": {
-    "en": "Several quests match, run again with an ID: {0}",
-    "de": "Mehrere Quests passen, starte erneut mit einer ID: {0}",
-    "ja": "複数のクエストが該当します。IDを指定してもう一度実行してください: {0}"
-  },
-  "Plusieurs objets correspondent, relance avec un ID : {0}": {
-    "en": "Several items match, run again with an ID: {0}",
-    "de": "Mehrere Gegenstände passen, starte erneut mit einer ID: {0}",
-    "ja": "複数のアイテムが該当します。IDを指定してもう一度実行してください: {0}"
-  },
-  "Récolte": {
-    "en": "Gathering",
-    "de": "Sammeln",
-    "ja": "採集"
-  },
-  "{0} niv. {1}{2} · {3}": {
-    "en": "{0} lv. {1}{2} · {3}",
-    "de": "{0} Stufe {1}{2} · {3}",
-    "ja": "{0} Lv{1}{2} · {3}"
-  },
-  "Pêche niv. {0} · {1}": {
-    "en": "Fishing lv. {0} · {1}",
-    "de": "Angeln Stufe {0} · {1}",
-    "ja": "釣り Lv{0} · {1}"
-  },
-  "Aucune progression du vol répertoriée pour la zone actuelle. Indique un nom de zone.": {
-    "en": "No flight progression listed for the current zone. Give a zone name.",
-    "de": "Für das aktuelle Gebiet ist kein Flug-Fortschritt erfasst. Gib einen Gebietsnamen an.",
-    "ja": "現在のエリアには飛行解放の進行状況の登録がありません。エリア名を指定してください。"
-  },
-  "Précise la zone : {0}": {
-    "en": "Specify the zone: {0}",
-    "de": "Gib das Gebiet genauer an: {0}",
-    "ja": "エリアを詳しく指定してください: {0}"
-  },
-  "Le vol est déjà débloqué dans {0}.": {
-    "en": "Flying is already unlocked in {0}.",
-    "de": "Fliegen ist in {0} bereits freigeschaltet.",
-    "ja": "{0} ではすでに飛行が解放されています。"
-  },
-  "Vent éthéré n°{0}": {
-    "en": "Aether current #{0}",
-    "de": "Ätherstrom Nr. {0}",
-    "ja": "風脈 No.{0}"
-  },
-  "Quête de vol {0}": {
-    "en": "Flight quest {0}",
-    "de": "Flug-Quest {0}",
-    "ja": "飛行クエスト {0}"
-  },
-  "Aucun vent manquant localisé dans {0}.": {
-    "en": "No missing aether current located in {0}.",
-    "de": "In {0} wurde kein fehlender Ätherstrom gefunden.",
-    "ja": "{0} には位置が判明している未取得の風脈がありません。"
-  },
-  "Vents éthérés manquants · {0}": {
-    "en": "Missing aether currents · {0}",
-    "de": "Fehlende Ätherströme · {0}",
-    "ja": "未取得の風脈 · {0}"
-  },
-  "Aucun billet de chasse en cours.": {
-    "en": "No hunt bill in progress.",
-    "de": "Kein Jagdauftrag in Bearbeitung.",
-    "ja": "進行中の手配書はありません。"
-  },
-  "Toutes les cibles de tes billets sont terminées. Va valider ta chasse.": {
-    "en": "All the targets of your bills are done. Go and turn in your hunt.",
-    "de": "Alle Ziele deiner Jagdaufträge sind erledigt. Gib deine Jagd ab.",
-    "ja": "手配書の討伐対象はすべて完了しました。報告に行きましょう。"
-  },
-  "Les positions précises des cibles ne sont pas répertoriées. Ouvre le billet en jeu pour voir la zone d’apparition : {0}": {
-    "en": "The exact positions of the targets are not listed. Open the bill in game to see the spawn area: {0}",
-    "de": "Die genauen Positionen der Ziele sind nicht erfasst. Öffne den Jagdauftrag im Spiel, um das Erscheinungsgebiet zu sehen: {0}",
-    "ja": "対象の正確な位置は登録されていません。ゲーム内で手配書を開いて出現エリアを確認してください: {0}"
-  },
-  "Cibles de chasse": {
-    "en": "Hunt targets",
-    "de": "Jagdziele",
-    "ja": "討伐対象"
-  },
-  "butin": {
-    "en": "loot",
-    "de": "Beute",
-    "ja": "ドロップ"
-  },
-  "butin de boss": {
-    "en": "boss loot",
-    "de": "Boss-Beute",
-    "ja": "ボスのドロップ"
-  },
-  "coffre de boss": {
-    "en": "boss chest",
-    "de": "Boss-Truhe",
-    "ja": "ボスの宝箱"
-  },
-  "coffre": {
-    "en": "chest",
-    "de": "Truhe",
-    "ja": "宝箱"
-  },
-  "Aucun point à marquer.": {
-    "en": "No point to mark.",
-    "de": "Kein Punkt zum Markieren.",
-    "ja": "マークする地点がありません。"
-  },
-  "Les fonctions de carte du jeu sont introuvables pour cette version. Mets Dalamud à jour.": {
-    "en": "The game's map functions cannot be found for this version. Update Dalamud.",
-    "de": "Die Kartenfunktionen des Spiels wurden für diese Version nicht gefunden. Aktualisiere Dalamud.",
-    "ja": "このバージョンではゲームのマップ機能が見つかりません。Dalamud を更新してください。"
-  },
-  "La carte du jeu est indisponible.": {
-    "en": "The game map is unavailable.",
-    "de": "Die Spielkarte ist nicht verfügbar.",
-    "ja": "ゲーム内マップを利用できません。"
-  }
+ "Aucune progression du vol répertoriée pour la zone actuelle.": {
+  "en": "No flight progression is listed for the current zone.",
+  "de": "Für das aktuelle Gebiet ist kein Flugfortschritt verzeichnet.",
+  "ja": "現在のエリアに登録された飛行解放の進行状況はありません。"
+ },
+ "Aucune zone de vol trouvée pour « {0} ».": {
+  "en": "No flight zone found for \"{0}\".",
+  "de": "Kein Flug-Gebiet zu „{0}“ gefunden.",
+  "ja": "「{0}」に該当する飛行エリアが見つかりません。"
+ },
+ "Précise le nom de la zone :": {
+  "en": "Specify the zone name:",
+  "de": "Gib den Namen des Gebiets genauer an:",
+  "ja": "エリア名を詳しく指定してください:"
+ },
+ "Vol — {0} progression(s) restante(s), {1} débloquée(s).": {
+  "en": "Flying — {0} progression(s) remaining, {1} unlocked.",
+  "de": "Fliegen — {0} Fortschritt(e) offen, {1} freigeschaltet.",
+  "ja": "飛行 — 未解放 {0} 件、解放済み {1} 件。"
+ },
+ "A Realm Reborn (zones de départ)": {
+  "en": "A Realm Reborn (starting zones)",
+  "de": "A Realm Reborn (Startgebiete)",
+  "ja": "新生エオルゼア（開始エリア）"
+ },
+ "Zone #{0}": {
+  "en": "Zone #{0}",
+  "de": "Gebiet #{0}",
+  "ja": "エリア #{0}"
+ },
+ " · {0} bleue(s) restante(s) dans la zone": {
+  "en": " · {0} blue quest(s) left in the zone",
+  "de": " · {0} blaue Quest(s) im Gebiet übrig",
+  "ja": " · エリア内の青クエスト残り {0} 件"
+ },
+ "  - {0} : {1}{2}": {
+  "en": "  - {0}: {1}{2}",
+  "de": "  - {0}: {1}{2}",
+  "ja": "  - {0}：{1}{2}"
+ },
+ "Pour voir les coordonnées et les quêtes précises, lance « vol » avec le nom d’une zone.": {
+  "en": "To see the exact coordinates and quests, run “vol” with a zone name.",
+  "de": "Für genaue Koordinaten und Quests starte „vol“ mit einem Gebietsnamen.",
+  "ja": "正確な座標やクエストを見るには、エリア名を付けて「vol」を実行してください。"
+ },
+ "vol débloqué": {
+  "en": "flying unlocked",
+  "de": "Fliegen freigeschaltet",
+  "ja": "飛行解放済み"
+ },
+ "vol à débloquer": {
+  "en": "flying not yet unlocked",
+  "de": "Fliegen noch nicht freigeschaltet",
+  "ja": "飛行未解放"
+ },
+ "état du vol à confirmer": {
+  "en": "flying status to be confirmed",
+  "de": "Flugstatus unklar",
+  "ja": "飛行の状態は要確認"
+ },
+ "{0} — {1}": {
+  "en": "{0} — {1}",
+  "de": "{0} — {1}",
+  "ja": "{0} — {1}"
+ },
+ "Quêtes bleues restantes dans la zone : {0}.": {
+  "en": "Blue quests left in the zone: {0}.",
+  "de": "Verbleibende blaue Quests im Gebiet: {0}.",
+  "ja": "エリア内の青クエスト残り：{0} 件。"
+ },
+ "Ce déblocage par l’épopée est commun aux zones de départ d’A Realm Reborn.": {
+  "en": "This unlock through the main scenario is shared by the A Realm Reborn starting zones.",
+  "de": "Diese Freischaltung über das Hauptszenario gilt für alle Startgebiete von A Realm Reborn.",
+  "ja": "このメインクエストによる解放は、新生エオルゼアの開始エリア共通です。"
+ },
+ "  - Vent du terrain n°{0} [#{1}]": {
+  "en": "  - Field current no. {0} [#{1}]",
+  "de": "  - Feld-Ätherstrom Nr. {0} [#{1}]",
+  "ja": "  - フィールドのエーテル流 {0}番 [#{1}]"
+ },
+ " · TP {0}{1}": {
+  "en": " · TP {0}{1}",
+  "de": " · TP {0}{1}",
+  "ja": " · テレポ {0}{1}"
+ },
+ " (à harmoniser)": {
+  "en": " (not attuned yet)",
+  "de": " (noch nicht verbunden)",
+  "ja": "（未登録）"
+ },
+ " — coordonnées indisponibles. Utilise la boussole éthéréenne dans cette zone": {
+  "en": " — coordinates unavailable. Use the aether compass in this zone",
+  "de": " — Koordinaten nicht verfügbar. Nutze den Ätherkompass in diesem Gebiet",
+  "ja": " — 座標は不明です。このエリアでエーテル探知器を使ってください"
+ },
+ "Sur la carte du jeu : carte vents {0}": {
+  "en": "On the game map: carte vents {0}",
+  "de": "Auf der Spielkarte: carte vents {0}",
+  "ja": "ゲーム内マップで：carte vents {0}"
+ },
+ "Vent du terrain n°{0}": {
+  "en": "Field current no. {0}",
+  "de": "Feld-Ätherstrom Nr. {0}",
+  "ja": "フィールドのエーテル流 {0}番"
+ },
+ "Quête bleue de vol": {
+  "en": "Blue flight quest",
+  "de": "Blaue Flug-Quest",
+  "ja": "飛行の青クエスト"
+ },
+ "Épopée": {
+  "en": "Main scenario",
+  "de": "Hauptszenario",
+  "ja": "メインクエスト"
+ },
+ "Quête de vol": {
+  "en": "Flight quest",
+  "de": "Flug-Quest",
+  "ja": "飛行クエスト"
+ },
+ "en cours": {
+  "en": "in progress",
+  "de": "in Bearbeitung",
+  "ja": "進行中"
+ },
+ "quête terminée, vent à confirmer": {
+  "en": "quest completed, current to be confirmed",
+  "de": "Quest abgeschlossen, Ätherstrom unklar",
+  "ja": "クエスト完了済み、エーテル流は要確認"
+ },
+ "accessibilité à confirmer": {
+  "en": "availability to confirm",
+  "de": "Verfügbarkeit zu bestätigen",
+  "ja": "受注可否は要確認"
+ },
+ "  - {0} : {1} · {2}.": {
+  "en": "  - {0}: {1} · {2}.",
+  "de": "  - {0}: {1} · {2}.",
+  "ja": "  - {0}：{1} · {2}。"
+ },
+ "    Objectif : {0}.": {
+  "en": "    Objective: {0}.",
+  "de": "    Ziel: {0}.",
+  "ja": "    目標：{0}。"
+ },
+ "    Départ : {0}.": {
+  "en": "    Start: {0}.",
+  "de": "    Start: {0}.",
+  "ja": "    開始地点：{0}。"
+ },
+ "    - À vérifier : {0}": {
+  "en": "    - To check: {0}",
+  "de": "    - Zu prüfen: {0}",
+  "ja": "    - 要確認：{0}"
+ },
+ "taxe de {0} %": {
+  "en": "{0} % tax",
+  "de": "{0} % Steuer",
+  "ja": "税 {0} %"
+ },
+ "taxe de {0} % déduite (servant à {1}, la ville la moins taxée cette semaine)": {
+  "en": "{0} % tax deducted (retainer in {1}, the least taxed city this week)",
+  "de": "{0} % Steuer abgezogen (Gehilfe in {1}, der am niedrigsten besteuerten Stadt dieser Woche)",
+  "ja": "税 {0} % を差し引き済み（今週もっとも税率が低い {1} のリテイナー）"
+ },
+ "taxe de {0} % déduite": {
+  "en": "{0} % tax deducted",
+  "de": "{0} % Steuer abgezogen",
+  "ja": "税 {0} % を差し引き済み"
+ },
+ "Aucun objet échangeable au tableau des ventes dans les sacs, l’arsenal et les sacoches lus.": {
+  "en": "No item that can be sold on the market board in the bags, armoury chest and saddlebags that were read.",
+  "de": "Keine auf dem Marktbrett handelbaren Gegenstände in den gelesenen Taschen, der Waffenkammer und den Chocobo-Satteltaschen.",
+  "ja": "読み取った所持品・アーマリーチェスト・チョコボ鞄に、マーケットボードで売れるアイテムはありません。"
+ },
+ "Inventaire au tableau des ventes · {0} · prix Universalis, {1}.": {
+  "en": "Inventory on the market board · {0} · Universalis prices, {1}.",
+  "de": "Inventar am Marktbrett · {0} · Universalis-Preise, {1}.",
+  "ja": "マーケットボードの所持品 · {0} · Universalis の価格、{1}。"
+ },
+ "Seuil « rentable » : au moins {0} de plus qu’à la revente au PNJ et {1} vente(s) par jour.": {
+  "en": "“Worth it” threshold: at least {0} more than selling to an NPC and {1} sale(s) per day.",
+  "de": "Schwelle „lohnend“: mindestens {0} mehr als beim Verkauf an NPCs und {1} Verkauf/Verkäufe pro Tag.",
+  "ja": "「お得」の基準：NPC売却より {0} 以上高く、1日 {1} 件以上売れること。"
+ },
+ "À mettre en vente ({0}) · total estimé {1}": {
+  "en": "To list for sale ({0}) · estimated total {1}",
+  "de": "Zum Verkauf einstellen ({0}) · geschätzte Summe {1}",
+  "ja": "出品向き（{0}）· 推定合計 {1}"
+ },
+ "  … {0} autres objets rentables.": {
+  "en": "  … {0} more profitable items.",
+  "de": "  … {0} weitere lohnende Gegenstände.",
+  "ja": "  … ほか {0} 個の利益が出るアイテム。"
+ },
+ "Rentables mais lents à partir ({0}) · moins de {1} vente par jour sur {2}": {
+  "en": "Profitable but slow to sell ({0}) · fewer than {1} sale per day on {2}",
+  "de": "Lohnend, aber langsam im Verkauf ({0}) · weniger als {1} Verkauf pro Tag auf {2}",
+  "ja": "利益は出るが売れにくい（{0}）· {2} で1日 {1} 件未満"
+ },
+ "Sous le seuil ({0}) · total {1} : ": {
+  "en": "Below the threshold ({0}) · total {1}: ",
+  "de": "Unter der Schwelle ({0}) · Summe {1}: ",
+  "ja": "基準未満（{0}）· 合計 {1}："
+ },
+ "Plus rentables chez un PNJ ({0}) : ": {
+  "en": "Better sold to an NPC ({0}): ",
+  "de": "Beim NPC lohnender ({0}): ",
+  "ja": "NPCに売った方が得（{0}）："
+ },
+ "Prix douteux, aucune vente récente ({0}) : ": {
+  "en": "Doubtful price, no recent sale ({0}): ",
+  "de": "Zweifelhafter Preis, kein aktueller Verkauf ({0}): ",
+  "ja": "価格に疑問あり、最近の売買なし（{0}）："
+ },
+ "{0} (annonce à {1})": {
+  "en": "{0} (listed at {1})",
+  "de": "{0} (angeboten für {1})",
+  "ja": "{0}（出品価格 {1}）"
+ },
+ "Sans prix connu sur {0} : {1} objet(s).": {
+  "en": "No known price on {0}: {1} item(s).",
+  "de": "Kein bekannter Preis auf {0}: {1} Gegenstand/Gegenstände.",
+  "ja": "{0} で価格不明：{1} 個。"
+ },
+ "Transformations qui rapportent plus que la vente brute (détail : transfo NOM)": {
+  "en": "Conversions that earn more than selling as is (details: transfo NAME)",
+  "de": "Umwandlungen, die mehr einbringen als der direkte Verkauf (Details: transfo NAME)",
+  "ja": "そのまま売るより儲かる加工（詳細：transfo 名前）"
+ },
+ "  - {0} [#{1}] · bénéfice ≈ {2} · {3}": {
+  "en": "  - {0} [#{1}] · profit ≈ {2} · {3}",
+  "de": "  - {0} [#{1}] · Gewinn ≈ {2} · {3}",
+  "ja": "  - {0} [#{1}] · 利益 ≈ {2} · {3}"
+ },
+ "Servants : seuls ceux dont l’inventaire a été ouvert pendant la session sont comptés.": {
+  "en": "Retainers: only those whose inventory was opened during this session are counted.",
+  "de": "Gehilfen: Es werden nur die gezählt, deren Inventar in dieser Sitzung geöffnet wurde.",
+  "ja": "リテイナー：このセッション中に所持品を開いたものだけが対象です。"
+ },
+ "Transformations rentables depuis ton inventaire · {0}": {
+  "en": "Profitable conversions from your inventory · {0}",
+  "de": "Lohnende Umwandlungen aus deinem Inventar · {0}",
+  "ja": "所持品からできる儲かる加工 · {0}"
+ },
+ "Transformations de {0} [#{1}] · {2}": {
+  "en": "Conversions of {0} [#{1}] · {2}",
+  "de": "Umwandlungen von {0} [#{1}] · {2}",
+  "ja": "{0} [#{1}] の加工 · {2}"
+ },
+ "Bénéfice = vente du produit ({0}) − valeur de tes ingrédients au marché − achat des ingrédients manquants.": {
+  "en": "Profit = sale of the product ({0}) − market value of your ingredients − purchase of the missing ingredients.",
+  "de": "Gewinn = Verkauf des Produkts ({0}) − Marktwert deiner Zutaten − Kauf der fehlenden Zutaten.",
+  "ja": "利益 ＝ 完成品の売却額（{0}）− 手持ち素材の相場価値 − 不足素材の購入費。"
+ },
+ "Vente brute : {0} l’unité · {1} vente(s)/jour.": {
+  "en": "Sale as is: {0} each · {1} sale(s)/day.",
+  "de": "Direktverkauf: {0} pro Stück · {1} Verkauf/Verkäufe pro Tag.",
+  "ja": "そのまま売却：1個 {0} · 1日 {1} 件。"
+ },
+ "Aucune transformation plus rentable que la vente brute avec les prix actuels.": {
+  "en": "No conversion is more profitable than selling as is at current prices.",
+  "de": "Bei den aktuellen Preisen lohnt sich keine Umwandlung mehr als der direkte Verkauf.",
+  "ja": "現在の価格では、そのまま売るより儲かる加工はありません。"
+ },
+ "Aucune recette n’utilise cet objet, ou aucun produit n’a de prix connu.": {
+  "en": "No recipe uses this item, or no product has a known price.",
+  "de": "Kein Rezept verwendet diesen Gegenstand, oder kein Produkt hat einen bekannten Preis.",
+  "ja": "このアイテムを使うレシピがないか、完成品の価格が不明です。"
+ },
+ "bénéfice ≈ {0}": {
+  "en": "profit ≈ {0}",
+  "de": "Gewinn ≈ {0}",
+  "ja": "利益 ≈ {0}"
+ },
+ "bénéfice inconnu": {
+  "en": "profit unknown",
+  "de": "Gewinn unbekannt",
+  "ja": "利益不明"
+ },
+ "- {0} [#{1}] · {2} · {3}": {
+  "en": "- {0} [#{1}] · {2} · {3}",
+  "de": "- {0} [#{1}] · {2} · {3}",
+  "ja": "- {0} [#{1}] · {2} · {3}"
+ },
+ "Les prix du marché sont indisponibles dans cette session.": {
+  "en": "Market prices are unavailable in this session.",
+  "de": "Die Marktpreise sind in dieser Sitzung nicht verfügbar.",
+  "ja": "このセッションではマーケットの価格を取得できません。"
+ },
+ "Monde d’origine inconnu. Connecte ton personnage puis relance la commande.": {
+  "en": "Home world unknown. Log your character in, then run the command again.",
+  "de": "Heimatwelt unbekannt. Melde deinen Charakter an und starte den Befehl erneut.",
+  "ja": "所属ワールドが不明です。キャラクターにログインしてから、もう一度コマンドを実行してください。"
+ },
+ "Universalis est injoignable pour le moment. Réessaie dans un instant.": {
+  "en": "Universalis cannot be reached right now. Try again in a moment.",
+  "de": "Universalis ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
+  "ja": "現在 Universalis に接続できません。しばらくしてからもう一度お試しください。"
+ },
+ "Aucun objet trouvé pour « {0} ».": {
+  "en": "No item found for \"{0}\".",
+  "de": "Kein Gegenstand zu „{0}“ gefunden.",
+  "ja": "「{0}」に該当するアイテムが見つかりません。"
+ },
+ "Plusieurs objets correspondent. Choisis un ID :": {
+  "en": "Several items match. Pick an ID:",
+  "de": "Mehrere Gegenstände passen. Wähle eine ID:",
+  "ja": "複数のアイテムが該当します。IDを選んでください:"
+ },
+ "date inconnue": {
+  "en": "date unknown",
+  "de": "Datum unbekannt",
+  "ja": "日時不明"
+ },
+ "plus bas {0}": {
+  "en": "lowest {0}",
+  "de": "niedrigster {0}",
+  "ja": "最安 {0}"
+ },
+ "aucune annonce": {
+  "en": "no listing",
+  "de": "kein Angebot",
+  "ja": "出品なし"
+ },
+ "moyenne {0}": {
+  "en": "average {0}",
+  "de": "Durchschnitt {0}",
+  "ja": "平均 {0}"
+ },
+ "moyenne inconnue": {
+  "en": "average unknown",
+  "de": "Durchschnitt unbekannt",
+  "ja": "平均不明"
+ },
+ "  - {0} [#{1}] ×{2} · ≈ {3} net · {4} · {5}": {
+  "en": "  - {0} [#{1}] ×{2} · ≈ {3} net · {4} · {5}",
+  "de": "  - {0} [#{1}] ×{2} · ≈ {3} netto · {4} · {5}",
+  "ja": "  - {0} [#{1}] ×{2} · ≈ {3}（手取り）· {4} · {5}"
+ },
+ " · {0} vente(s)/jour · PNJ {1} · relevé {2} · {3}": {
+  "en": " · {0} sale(s)/day · NPC {1} · data from {2} · {3}",
+  "de": " · {0} Verkauf/Verkäufe pro Tag · NPC {1} · Stand {2} · {3}",
+  "ja": " · 1日 {0} 件 · NPC {1} · 取得 {2} · {3}"
+ },
+ "il y a {0} min": {
+  "en": "{0} min ago",
+  "de": "vor {0} Min.",
+  "ja": "{0}分前"
+ },
+ "il y a {0} h": {
+  "en": "{0} h ago",
+  "de": "vor {0} Std.",
+  "ja": "{0}時間前"
+ },
+ "il y a {0} j": {
+  "en": "{0} d ago",
+  "de": "vor {0} Tg.",
+  "ja": "{0}日前"
+ },
+ "monde #{0}": {
+  "en": "world #{0}",
+  "de": "Welt #{0}",
+  "ja": "ワールド #{0}"
+ },
+ "Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal).": {
+  "en": "No hunt bill in progress. Bills are obtained from the hunt boards (Grand Company, Ishgard, Kugane, the Crystarium, Old Sharlayan, Tuliyollal).",
+  "de": "Keine Jagdaufträge aktiv. Jagdaufträge erhältst du an den Jagdbüros (Staatliche Gesellschaft, Ishgard, Kugane, Kristarium, Alt-Sharlayan, Tuliyollal).",
+  "ja": "進行中の手配書はありません。手配書は各地の手配書窓口（グランドカンパニー、イシュガルド、クガネ、クリスタリウム、オールド・シャーレアン、トライヨラ）で受け取れます。"
+ },
+ "Chasse en cours · {0} billet(s)": {
+  "en": "Hunts in progress · {0} bill(s)",
+  "de": "Laufende Jagd · {0} Auftrag/Aufträge",
+  "ja": "進行中の討伐 · 手配書 {0} 枚"
+ },
+ "{0} — {1}/{2} cible(s) terminée(s)": {
+  "en": "{0} — {1}/{2} target(s) done",
+  "de": "{0} — {1}/{2} Ziel(e) erledigt",
+  "ja": "{0} — {1}/{2} 件の対象が完了"
+ },
+ "terminée": {
+  "en": "completed",
+  "de": "abgeschlossen",
+  "ja": "完了"
+ },
+ "zone inconnue": {
+  "en": "unknown zone",
+  "de": "unbekanntes Gebiet",
+  "ja": "エリア不明"
+ },
+ "  - {0} · {1} · {2}": {
+  "en": "  - {0} · {1} · {2}",
+  "de": "  - {0} · {1} · {2}",
+  "ja": "  - {0} · {1} · {2}"
+ },
+ "    N’apparaît que pendant l’ALÉA « {0} ».": {
+  "en": "    Only appears during the FATE “{0}”.",
+  "de": "    Erscheint nur während des FATE „{0}“.",
+  "ja": "    FATE「{0}」の間のみ出現します。"
+ },
+ "    Peut se trouver ici : {0}.": {
+  "en": "    May be found here: {0}.",
+  "de": "    Kann hier zu finden sein: {0}.",
+  "ja": "    ここにいる可能性があります：{0}。"
+ },
+ "    … et {0} autre(s) point(s) relevé(s).": {
+  "en": "    … and {0} other recorded point(s).",
+  "de": "    … und {0} weitere erfasste Punkt(e).",
+  "ja": "    … ほか {0} か所の記録地点。"
+ },
+ "    Aussi relevé ailleurs : {0}.": {
+  "en": "    Also seen elsewhere: {0}.",
+  "de": "    Auch anderswo gesichtet: {0}.",
+  "ja": "    他の場所でも確認：{0}。"
+ },
+ "    Position précise non répertoriée. La carte du billet en jeu montre la zone d’apparition.": {
+  "en": "    Exact position not listed. The in-game bill map shows the spawn area.",
+  "de": "    Genaue Position nicht verzeichnet. Die Karte des Auftrags im Spiel zeigt das Erscheinungsgebiet.",
+  "ja": "    正確な位置は未登録です。ゲーム内の手配書のマップに出現エリアが表示されます。"
+ },
+ "Pour afficher les cibles restantes sur la carte : carte chasse.": {
+  "en": "To show the remaining targets on the map: carte chasse.",
+  "de": "Um die verbleibenden Ziele auf der Karte anzuzeigen: carte chasse.",
+  "ja": "残りの対象をマップに表示するには：carte chasse"
+ },
+ "Billet de chasse #{0}": {
+  "en": "Hunt bill #{0}",
+  "de": "Jagdauftrag #{0}",
+  "ja": "手配書 #{0}"
+ },
+ "Cible #{0}": {
+  "en": "Target #{0}",
+  "de": "Ziel #{0}",
+  "ja": "対象 #{0}"
+ },
+ "ALÉA {0}": {
+  "en": "FATE {0}",
+  "de": "FATE {0}",
+  "ja": "FATE {0}"
+ },
+ "{0} · point d’apparition possible": {
+  "en": "{0} · possible spawn point",
+  "de": "{0} · möglicher Erscheinungspunkt",
+  "ja": "{0} · 出現地点の候補"
+ },
+ "Les tables locales de butin par boss sont indisponibles. Elles sont fournies par Allagan Tools.": {
+  "en": "The local loot-per-boss tables are unavailable. They are provided by Allagan Tools.",
+  "de": "Die lokalen Beutetabellen pro Boss sind nicht verfügbar. Sie stammen von Allagan Tools.",
+  "ja": "ボスごとのドロップ表が利用できません。この表は Allagan Tools が提供しています。"
+ },
+ "Indique le nom de la mission pour préciser le boss.": {
+  "en": "Give the duty name to specify the boss.",
+  "de": "Gib den Namen des Inhalts an, um den Boss einzugrenzen.",
+  "ja": "ボスを絞り込むには、コンテンツ名を指定してください。"
+ },
+ "Plusieurs boss correspondent. Précise le nom ou ajoute --mission.": {
+  "en": "Several bosses match. Be more specific or add --mission.",
+  "de": "Mehrere Bosse passen. Präzisiere den Namen oder füge --mission hinzu.",
+  "ja": "該当するボスが複数あります。名前を絞り込むか --mission を追加してください。"
+ },
+ "  - {0} · {1}": {
+  "en": "  - {0} · {1}",
+  "de": "  - {0} · {1}",
+  "ja": "  - {0} · {1}"
+ },
+ "Boss « {0} » non répertorié pour {1}.": {
+  "en": "Boss “{0}” is not listed for {1}.",
+  "de": "Boss „{0}“ ist für {1} nicht verzeichnet.",
+  "ja": "ボス「{0}」は {1} に登録されていません。"
+ },
+ "débloquée": {
+  "en": "unlocked",
+  "de": "freigeschaltet",
+  "ja": "解放済み"
+ },
+ "à débloquer": {
+  "en": "to unlock",
+  "de": "noch freizuschalten",
+  "ja": "未解放"
+ },
+ "déblocage à vérifier": {
+  "en": "unlock status to check",
+  "de": "Freischaltung unklar",
+  "ja": "解放状況は要確認"
+ },
+ "désync autorisé en Sans restriction": {
+  "en": "unsync allowed in Unrestricted Party",
+  "de": "Unsync in der Uneingeschränkten Gruppe erlaubt",
+  "ja": "制限解除では解除（アンシンク）可"
+ },
+ "désync indisponible": {
+  "en": "unsync unavailable",
+  "de": "Unsync nicht möglich",
+  "ja": "アンシンク不可"
+ },
+ "{0} — {1} · niv. {2} · {3}.": {
+  "en": "{0} — {1} · lvl {2} · {3}.",
+  "de": "{0} — {1} · Stufe {2} · {3}.",
+  "ja": "{0} — {1} · Lv{2} · {3}。"
+ },
+ "Boss {0} — {1}": {
+  "en": "Boss {0} — {1}",
+  "de": "Boss {0} — {1}",
+  "ja": "ボス {0} — {1}"
+ },
+ "nom non répertorié": {
+  "en": "name not listed",
+  "de": "Name nicht verzeichnet",
+  "ja": "名前未登録"
+ },
+ "Autres récompenses de la mission · boss non identifié": {
+  "en": "Other rewards of the duty · boss not identified",
+  "de": "Weitere Belohnungen des Inhalts · Boss nicht identifiziert",
+  "ja": "コンテンツのその他の報酬 · ボス不明"
+ },
+ "Aucun butin répertorié pour cette mission dans les tables locales.": {
+  "en": "No loot listed for this duty in the local tables.",
+  "de": "Für diesen Inhalt ist in den lokalen Tabellen keine Beute verzeichnet.",
+  "ja": "このコンテンツのドロップは、ローカルの表に登録されていません。"
+ },
+ "  Aucun objet répertorié pour ce combat.": {
+  "en": "  No item listed for this fight.",
+  "de": "  Für diesen Kampf ist kein Gegenstand verzeichnet.",
+  "ja": "  この戦闘のアイテムは登録されていません。"
+ },
+ "sync requis": {
+  "en": "sync required",
+  "de": "Sync erforderlich",
+  "ja": "レベルシンク必須"
+ },
+ "sync ou désync possible": {
+  "en": "sync or unsync possible",
+  "de": "Sync oder Unsync möglich",
+  "ja": "シンク・アンシンクどちらも可"
+ },
+ "sync · désync à confirmer": {
+  "en": "sync · unsync to be confirmed",
+  "de": "Sync · Unsync unklar",
+  "ja": "シンク · アンシンクは要確認"
+ },
+ "  - {0} [#{1}] · {2} · {3}": {
+  "en": "  - {0} [#{1}] · {2} · {3}",
+  "de": "  - {0} [#{1}] · {2} · {3}",
+  "ja": "  - {0} [#{1}] · {2} · {3}"
+ },
+ "Aucun boss ni mission du catalogue ne correspond à « {0} ».": {
+  "en": "No boss or duty in the catalogue matches “{0}”.",
+  "de": "Kein Boss und kein Inhalt im Katalog passt zu „{0}“.",
+  "ja": "「{0}」に該当するボスやコンテンツはカタログにありません。"
+ },
+ "Plusieurs missions correspondent. Précise le nom.": {
+  "en": "Several duties match. Be more specific.",
+  "de": "Mehrere Inhalte passen. Präzisiere den Namen.",
+  "ja": "該当するコンテンツが複数あります。名前を絞り込んでください。"
+ },
+ "artisan": {
+  "en": "crafter",
+  "de": "Handwerker",
+  "ja": "クラフター"
+ },
+ " · {0} vente(s)/jour": {
+  "en": " · {0} sale(s)/day",
+  "de": " · {0} Verkauf/Verkäufe pro Tag",
+  "ja": " · 1日 {0} 件"
+ },
+ " · ventes rares": {
+  "en": " · few sales",
+  "de": " · seltene Verkäufe",
+  "ja": " · 売れ行きが少ない"
+ },
+ "{0} niv. {1} · produit ×{2} · vente ≈ {3}{4}": {
+  "en": "{0} lvl {1} · yields ×{2} · sale ≈ {3}{4}",
+  "de": "{0} Stufe {1} · Ergebnis ×{2} · Verkauf ≈ {3}{4}",
+  "ja": "{0} Lv{1} · 完成数 ×{2} · 売却 ≈ {3}{4}"
+ },
+ "prêt à fabriquer, tout est dans l’inventaire": {
+  "en": "ready to craft, everything is in your inventory",
+  "de": "bereit zum Herstellen, alles ist im Inventar",
+  "ja": "すぐ作成可能、素材はすべて所持品にあります"
+ },
+ "acheter {0} composant(s)": {
+  "en": "buy {0} ingredient(s)",
+  "de": "{0} Zutat(en) kaufen",
+  "ja": "素材 {0} 種を購入"
+ },
+ "acheter {0} composants": {
+  "en": "buy {0} ingredients",
+  "de": "{0} Zutaten kaufen",
+  "ja": "素材 {0} 種を購入"
+ },
+ "récolter : {0}": {
+  "en": "gather: {0}",
+  "de": "sammeln: {0}",
+  "ja": "採集：{0}"
+ },
+ "farmer une instance : {0}": {
+  "en": "farm a duty: {0}",
+  "de": "einen Inhalt farmen: {0}",
+  "ja": "コンテンツ周回：{0}"
+ },
+ "source inconnue : {0}": {
+  "en": "unknown source: {0}",
+  "de": "unbekannte Quelle: {0}",
+  "ja": "入手元不明：{0}"
+ },
+ "{0} niv. {1}, niv. {2} requis": {
+  "en": "{0} lvl {1}, lvl {2} required",
+  "de": "{0} Stufe {1}, Stufe {2} erforderlich",
+  "ja": "{0} Lv{1}、Lv{2} が必要"
+ },
+ "livre « {0} » requis": {
+  "en": "book “{0}” required",
+  "de": "Buch „{0}“ erforderlich",
+  "ja": "「{0}」が必要"
+ },
+ "spécialiste requis": {
+  "en": "specialist required",
+  "de": "Spezialist erforderlich",
+  "ja": "スペシャリスト必須"
+ },
+ "recette experte": {
+  "en": "expert recipe",
+  "de": "Experten-Rezept",
+  "ja": "エキスパートレシピ"
+ },
+ "{0} ×{1} · en stock": {
+  "en": "{0} ×{1} · in stock",
+  "de": "{0} ×{1} · vorrätig",
+  "ja": "{0} ×{1} · 所持"
+ },
+ "PNJ": {
+  "en": "NPC",
+  "de": "NPC",
+  "ja": "NPC"
+ },
+ "HDV du centre de données": {
+  "en": "data center market board",
+  "de": "Marktbrett des Datenzentrums",
+  "ja": "データセンターのマーケットボード"
+ },
+ "{0} ×{1} · stock {2} · acheter {3} ({4}, ≈ {5})": {
+  "en": "{0} ×{1} · stock {2} · buy {3} ({4}, ≈ {5})",
+  "de": "{0} ×{1} · Vorrat {2} · {3} kaufen ({4}, ≈ {5})",
+  "ja": "{0} ×{1} · 所持 {2} · {3} 個購入（{4}、≈ {5}）"
+ },
+ "{0} ×{1} · stock {2} · manque {3} · butin d’instance (objet {4} pour les sources)": {
+  "en": "{0} ×{1} · stock {2} · missing {3} · duty loot (objet {4} for the sources)",
+  "de": "{0} ×{1} · Vorrat {2} · fehlt {3} · Beute aus Inhalten (objet {4} für die Quellen)",
+  "ja": "{0} ×{1} · 所持 {2} · 不足 {3} · コンテンツのドロップ（入手元は objet {4}）"
+ },
+ "{0} ×{1} · stock {2} · manque {3} · à récolter (carte objet {4})": {
+  "en": "{0} ×{1} · stock {2} · missing {3} · to gather (carte objet {4})",
+  "de": "{0} ×{1} · Vorrat {2} · fehlt {3} · zu sammeln (carte objet {4})",
+  "ja": "{0} ×{1} · 所持 {2} · 不足 {3} · 採集が必要（carte objet {4}）"
+ },
+ "{0} ×{1} · stock {2} · manque {3} · source à vérifier": {
+  "en": "{0} ×{1} · stock {2} · missing {3} · source to check",
+  "de": "{0} ×{1} · Vorrat {2} · fehlt {3} · Quelle prüfen",
+  "ja": "{0} ×{1} · 所持 {2} · 不足 {3} · 入手元は要確認"
+ },
+ "Nettoyage": {
+  "en": "Cleanup",
+  "de": "Aufräumen",
+  "ja": "整理"
+ },
+ "Analyse en cours…": {
+  "en": "Scanning…",
+  "de": "Analyse läuft …",
+  "ja": "解析中…"
+ },
+ "Scanner : quoi vendre ?": {
+  "en": "Scan: what to sell?",
+  "de": "Scannen: Was verkaufen?",
+  "ja": "スキャン：何を売る？"
+ },
+ "Pas encore scanné.": {
+  "en": "Not scanned yet.",
+  "de": "Noch nicht gescannt.",
+  "ja": "まだスキャンしていません。"
+ },
+ "Couleurs coupées.": {
+  "en": "Colours turned off.",
+  "de": "Farben ausgeschaltet.",
+  "ja": "色表示はオフです。"
+ },
+ "{0} à virer (rouge)": {
+  "en": "{0} to get rid of (red)",
+  "de": "{0} loswerden (rot)",
+  "ja": "手放す {0} 個（赤）"
+ },
+ "{0} à vérifier (jaune)": {
+  "en": "{0} to check (yellow)",
+  "de": "{0} prüfen (gelb)",
+  "ja": "要確認 {0} 個（黄）"
+ },
+ "Scanné à l’instant · rien n’est vendu": {
+  "en": "Scanned just now · nothing is sold",
+  "de": "Gerade gescannt · nichts wird verkauft",
+  "ja": "たった今スキャン · 何も売却されません"
+ },
+ "Scanné il y a {0} min · rien n’est vendu": {
+  "en": "Scanned {0} min ago · nothing is sold",
+  "de": "Vor {0} Min. gescannt · nichts wird verkauft",
+  "ja": "{0}分前にスキャン · 何も売却されません"
+ },
+ "Afficher les couleurs": {
+  "en": "Show colours",
+  "de": "Farben anzeigen",
+  "ja": "色を表示"
+ },
+ "Masquer les couleurs": {
+  "en": "Hide colours",
+  "de": "Farben ausblenden",
+  "ja": "色を非表示"
+ },
+ "Butin d’instance : {0} — {1}{2}.": {
+  "en": "Duty loot: {0} — {1}{2}.",
+  "de": "Beute aus Inhalt: {0} — {1}{2}.",
+  "ja": "コンテンツのドロップ：{0} — {1}{2}。"
+ },
+ "Butin de monstre : {0}{1}.": {
+  "en": "Monster loot: {0}{1}.",
+  "de": "Monster-Beute: {0}{1}.",
+  "ja": "モンスターのドロップ：{0}{1}。"
+ },
+ " — zones relevées : {0}": {
+  "en": " — zones recorded: {0}",
+  "de": " — erfasste Gebiete: {0}",
+  "ja": " — 確認されたエリア：{0}"
+ },
+ " · niv. {0}": {
+  "en": " · lv. {0}",
+  "de": " · Stufe {0}",
+  "ja": " · Lv{0}"
+ },
+ "ALÉA : {0}{1} — conditions de récompense possibles.": {
+  "en": "FATE: {0}{1} — possible reward conditions.",
+  "de": "FATE: {0}{1} — mögliche Belohnungsbedingungen.",
+  "ja": "FATE：{0}{1} — 報酬条件あり（可能性）。"
+ },
+ "Mission de servant : {0} — récompense possible.": {
+  "en": "Retainer venture: {0} — possible reward.",
+  "de": "Gehilfen-Auftrag: {0} — mögliche Belohnung.",
+  "ja": "リテイナーベンチャー：{0} — 報酬の可能性あり。"
+ },
+ "{0} autres sources d’instance dans le catalogue.": {
+  "en": "{0} more duty sources in the catalogue.",
+  "de": "{0} weitere Inhaltsquellen im Katalog.",
+  "ja": "カタログにほか {0} 件のコンテンツ入手元があります。"
+ },
+ "{0} autres sources de monstres dans le catalogue.": {
+  "en": "{0} more monster sources in the catalogue.",
+  "de": "{0} weitere Monsterquellen im Katalog.",
+  "ja": "カタログにほか {0} 件のモンスター入手元があります。"
+ },
+ "{0} autres ALÉA dans le catalogue.": {
+  "en": "{0} more FATEs in the catalogue.",
+  "de": "{0} weitere FATEs im Katalog.",
+  "ja": "カタログにほか {0} 件の FATE があります。"
+ },
+ "{0} autres missions de servant dans le catalogue.": {
+  "en": "{0} more retainer ventures in the catalogue.",
+  "de": "{0} weitere Gehilfen-Aufträge im Katalog.",
+  "ja": "カタログにほか {0} 件のリテイナーベンチャーがあります。"
+ },
+ "Requête illisible ou version du terminal incompatible.": {
+  "en": "Unreadable request or incompatible terminal version.",
+  "de": "Anfrage nicht lesbar oder Terminal-Version nicht kompatibel.",
+  "ja": "リクエストを読み取れないか、ターミナルのバージョンが互換性がありません。"
+ },
+ "Requête trop volumineuse.": {
+  "en": "Request too large.",
+  "de": "Anfrage zu groß.",
+  "ja": "リクエストが大きすぎます。"
+ },
+ "Requête vide.": {
+  "en": "Empty request.",
+  "de": "Leere Anfrage.",
+  "ja": "リクエストが空です。"
+ },
+ "Requête JSON invalide.": {
+  "en": "Invalid JSON request.",
+  "de": "Ungültige JSON-Anfrage.",
+  "ja": "JSONリクエストが無効です。"
+ },
+ "La lecture des données FFXIV a échoué. Détails dans le journal Dalamud.": {
+  "en": "Reading the FFXIV data failed. Details are in the Dalamud log.",
+  "de": "Das Lesen der FFXIV-Daten ist fehlgeschlagen. Details stehen im Dalamud-Protokoll.",
+  "ja": "FFXIVのデータの読み取りに失敗しました。詳細は Dalamud のログを確認してください。"
+ },
+ "Mesure démarrée : temps de chaque image du jeu pendant au plus 2 minutes. `perf` pour le résultat.": {
+  "en": "Measurement started: the time of each game frame, for at most 2 minutes. Run `perf` for the result.",
+  "de": "Messung gestartet: Zeit jedes Spiel-Frames, höchstens 2 Minuten lang. Mit `perf` erhältst du das Ergebnis.",
+  "ja": "計測を開始しました。最大2分間、ゲームの各フレームの時間を記録します。結果は `perf` で確認できます。"
+ },
+ "Images mesurées : {0} sur {1:0.0} s — {2:0.0} FPS en moyenne, ": {
+  "en": "Frames measured: {0} over {1:0.0} s — {2:0.0} FPS on average, ",
+  "de": "Gemessene Frames: {0} in {1:0.0} s — durchschnittlich {2:0.0} FPS, ",
+  "ja": "計測フレーム数：{0}（{1:0.0} 秒）— 平均 {2:0.0} FPS、"
+ },
+ "1 % les plus lentes {0:0.0} FPS, image la plus longue {1:0.0} ms · détecté.": {
+  "en": "slowest 1 % {0:0.0} FPS, longest frame {1:0.0} ms · detected.",
+  "de": "langsamste 1 % {0:0.0} FPS, längster Frame {1:0.0} ms · erkannt.",
+  "ja": "下位1％は {0:0.0} FPS、最長フレーム {1:0.0} ms · 検出済み。"
+ },
+ "Images : pas de mesure en cours (lance `perf --debut`, joue ou lance des commandes, puis `perf`).": {
+  "en": "Frames: no measurement in progress (run `perf --debut`, play or run commands, then `perf`).",
+  "de": "Frames: keine Messung aktiv (starte `perf --debut`, spiele oder führe Befehle aus, dann `perf`).",
+  "ja": "フレーム：計測中ではありません（`perf --debut` を実行し、プレイやコマンド実行のあと `perf` を実行してください）。"
+ },
+ "Commandes du guide pendant la mesure : {0} · plus longue pause du jeu d’un seul coup {1:0.0} ms ({2}), ": {
+  "en": "Guide commands during the measurement: {0} · longest single game pause {1:0.0} ms ({2}), ",
+  "de": "Guide-Befehle während der Messung: {0} · längste einzelne Spielpause {1:0.0} ms ({2}), ",
+  "ja": "計測中のガイドのコマンド：{0} 件 · ゲームの最長の一時停止 {1:0.0} ms（{2}）、"
+ },
+ "{0:0.0} ms de fil du jeu au total · détecté.": {
+  "en": "{0:0.0} ms of game thread in total · detected.",
+  "de": "insgesamt {0:0.0} ms im Spiel-Thread · erkannt.",
+  "ja": "ゲームスレッド合計 {0:0.0} ms · 検出済み。"
+ },
+ "  {0} ×{1} — pause max {2:0.0} ms (fil du jeu {3:0.0} ms au total), calcul {4:0} ms max (hors du fil du jeu)": {
+  "en": "  {0} ×{1} — max pause {2:0.0} ms (game thread {3:0.0} ms in total), computation {4:0} ms max (off the game thread)",
+  "de": "  {0} ×{1} — max. Pause {2:0.0} ms (Spiel-Thread insgesamt {3:0.0} ms), Berechnung max. {4:0} ms (außerhalb des Spiel-Threads)",
+  "ja": "  {0} ×{1} — 最大停止 {2:0.0} ms（ゲームスレッド合計 {3:0.0} ms）、計算 最大 {4:0} ms（ゲームスレッド外）"
+ },
+ "Mémoire : processus du jeu {0} Mo (jeu + Dalamud + tous les plugins), tas .NET partagé {1} Mo · détecté.": {
+  "en": "Memory: game process {0} MB (game + Dalamud + all plugins), shared .NET heap {1} MB · detected.",
+  "de": "Speicher: Spielprozess {0} MB (Spiel + Dalamud + alle Plugins), gemeinsamer .NET-Heap {1} MB · erkannt.",
+  "ja": "メモリ：ゲームのプロセス {0} MB（ゲーム＋Dalamud＋全プラグイン）、共有 .NET ヒープ {1} MB · 検出済み。"
+ },
+ "Le guide n’a pas de fenêtre ni de travail par image : hors commande, son fil dort (réveil toutes les 350 ms pour lire le dossier).": {
+  "en": "The guide has no window and does no per-frame work: outside a command, its thread sleeps (it wakes every 350 ms to read the folder).",
+  "de": "Der Guide hat kein Fenster und arbeitet nicht pro Frame: außerhalb eines Befehls schläft sein Thread (er wacht alle 350 ms auf, um den Ordner zu lesen).",
+  "ja": "このガイドにはウィンドウもフレームごとの処理もありません。コマンド以外では、スレッドは待機します（350 ms ごとにフォルダを確認）。"
+ },
+ "Indique la zone puis les coordonnées, par exemple : carte zone \"Solution Neuf\" 22.3 16.7": {
+  "en": "Give the zone, then the coordinates, for example: carte zone \"Solution Nine\" 22.3 16.7",
+  "de": "Gib das Gebiet und dann die Koordinaten an, zum Beispiel: carte zone \"Solution Neun\" 22.3 16.7",
+  "ja": "エリア名のあとに座標を指定してください。例：carte zone \"ソリューション・ナイン\" 22.3 16.7"
+ },
+ "Les coordonnées d'une carte vont de 1 à 45.": {
+  "en": "Map coordinates range from 1 to 45.",
+  "de": "Kartenkoordinaten reichen von 1 bis 45.",
+  "ja": "マップの座標は 1 から 45 の範囲です。"
+ },
+ "Zone introuvable pour « {0} ».": {
+  "en": "Zone not found for \"{0}\".",
+  "de": "Kein Gebiet zu „{0}“ gefunden.",
+  "ja": "「{0}」に該当するエリアが見つかりません。"
+ },
+ "Précise le nom de la zone : {0}": {
+  "en": "Give the zone name more precisely: {0}",
+  "de": "Präzisiere den Gebietsnamen: {0}",
+  "ja": "エリア名を絞り込んでください：{0}"
+ },
+ "Point X {0} · Y {1}": {
+  "en": "Point X {0} · Y {1}",
+  "de": "Punkt X {0} · Y {1}",
+  "ja": "地点 X {0} · Y {1}"
+ },
+ "{0} : cette zone n'a pas de carte.": {
+  "en": "{0}: this zone has no map.",
+  "de": "{0}: Dieses Gebiet hat keine Karte.",
+  "ja": "{0}：このエリアにはマップがありません。"
+ },
+ "La carte du jeu n’est pas accessible dans cette session.": {
+  "en": "The game map is not accessible in this session.",
+  "de": "Die Spielkarte ist in dieser Sitzung nicht verfügbar.",
+  "ja": "このセッションではゲーム内マップを利用できません。"
+ },
+ "Marqueur retiré de la carte.": {
+  "en": "Marker removed from the map.",
+  "de": "Markierung von der Karte entfernt.",
+  "ja": "マップからマーカーを消去しました。"
+ },
+ "Indique quoi marquer : quete, objet, vents, chasse, zone ou efface.": {
+  "en": "Say what to mark: quete, objet, vents, chasse, zone or efface.",
+  "de": "Gib an, was markiert werden soll: quete, objet, vents, chasse, zone oder efface.",
+  "ja": "マークする対象を指定してください：quete、objet、vents、chasse、zone、efface のいずれか。"
+ },
+ "{0} : aucune position connue à marquer.": {
+  "en": "{0}: no known position to mark.",
+  "de": "{0}: keine bekannte Position zum Markieren.",
+  "ja": "{0}: マークできる既知の位置がありません。"
+ },
+ "Carte : {0} · {1} point(s) marqué(s). Le marqueur précédent est remplacé.": {
+  "en": "Map: {0} · {1} point(s) marked. The previous marker is replaced.",
+  "de": "Karte: {0} · {1} Punkt(e) markiert. Die vorherige Markierung wird ersetzt.",
+  "ja": "マップ: {0} · {1} か所をマークしました。前のマーカーは置き換えられます。"
+ },
+ "Autres points sur d’autres cartes ({0}) :": {
+  "en": "Other points on other maps ({0}):",
+  "de": "Weitere Punkte auf anderen Karten ({0}):",
+  "ja": "ほかのマップ上の地点（{0}件）:"
+ },
+ "La carte du jeu limite l’affichage à {0} points.": {
+  "en": "The game map limits the display to {0} points.",
+  "de": "Die Spielkarte begrenzt die Anzeige auf {0} Punkte.",
+  "ja": "ゲーム内マップの表示は {0} か所までに制限されています。"
+ },
+ "{0} · étape en cours": {
+  "en": "{0} · current step",
+  "de": "{0} · aktueller Schritt",
+  "ja": "{0} · 現在のステップ"
+ },
+ "{0} · prochaine étape": {
+  "en": "{0} · next step",
+  "de": "{0} · nächster Schritt",
+  "ja": "{0} · 次のステップ"
+ },
+ "{0} est déjà terminée.": {
+  "en": "{0} is already completed.",
+  "de": "{0} ist bereits abgeschlossen.",
+  "ja": "{0} はすでに完了しています。"
+ },
+ "{0} · départ": {
+  "en": "{0} · start",
+  "de": "{0} · Start",
+  "ja": "{0} · 開始地点"
+ },
+ "Départ de {0}": {
+  "en": "Start of {0}",
+  "de": "Start von {0}",
+  "ja": "{0} の開始地点"
+ },
+ "Lieu de départ de {0} inconnu dans les données du client.": {
+  "en": "Starting place of {0} unknown in the client data.",
+  "de": "Startort von {0} in den Client-Daten unbekannt.",
+  "ja": "{0} の開始地点はクライアントのデータにありません。"
+ },
+ "{0} · éthérite {1}": {
+  "en": "{0} · aetheryte {1}",
+  "de": "{0} · Ätheryt {1}",
+  "ja": "{0} · エーテライト {1}"
+ },
+ "Quête #{0} introuvable.": {
+  "en": "Quest #{0} not found.",
+  "de": "Quest #{0} nicht gefunden.",
+  "ja": "クエスト #{0} が見つかりません。"
+ },
+ "Aucune quête trouvée pour « {0} ».": {
+  "en": "No quest found for \"{0}\".",
+  "de": "Keine Quest zu „{0}“ gefunden.",
+  "ja": "「{0}」に該当するクエストが見つかりません。"
+ },
+ "Plusieurs quêtes correspondent, relance avec un ID : {0}": {
+  "en": "Several quests match, run again with an ID: {0}",
+  "de": "Mehrere Quests passen, starte erneut mit einer ID: {0}",
+  "ja": "複数のクエストが該当します。IDを指定してもう一度実行してください: {0}"
+ },
+ "Plusieurs objets correspondent, relance avec un ID : {0}": {
+  "en": "Several items match, run again with an ID: {0}",
+  "de": "Mehrere Gegenstände passen, starte erneut mit einer ID: {0}",
+  "ja": "複数のアイテムが該当します。IDを指定してもう一度実行してください: {0}"
+ },
+ "Récolte": {
+  "en": "Gathering",
+  "de": "Sammeln",
+  "ja": "採集"
+ },
+ "{0} niv. {1}{2} · {3}": {
+  "en": "{0} lv. {1}{2} · {3}",
+  "de": "{0} Stufe {1}{2} · {3}",
+  "ja": "{0} Lv{1}{2} · {3}"
+ },
+ "Pêche niv. {0} · {1}": {
+  "en": "Fishing lv. {0} · {1}",
+  "de": "Angeln Stufe {0} · {1}",
+  "ja": "釣り Lv{0} · {1}"
+ },
+ "Aucune progression du vol répertoriée pour la zone actuelle. Indique un nom de zone.": {
+  "en": "No flight progression listed for the current zone. Give a zone name.",
+  "de": "Für das aktuelle Gebiet ist kein Flug-Fortschritt erfasst. Gib einen Gebietsnamen an.",
+  "ja": "現在のエリアには飛行解放の進行状況の登録がありません。エリア名を指定してください。"
+ },
+ "Précise la zone : {0}": {
+  "en": "Specify the zone: {0}",
+  "de": "Gib das Gebiet genauer an: {0}",
+  "ja": "エリアを詳しく指定してください: {0}"
+ },
+ "Le vol est déjà débloqué dans {0}.": {
+  "en": "Flying is already unlocked in {0}.",
+  "de": "Fliegen ist in {0} bereits freigeschaltet.",
+  "ja": "{0} ではすでに飛行が解放されています。"
+ },
+ "Vent éthéré n°{0}": {
+  "en": "Aether current #{0}",
+  "de": "Ätherstrom Nr. {0}",
+  "ja": "風脈 No.{0}"
+ },
+ "Quête de vol {0}": {
+  "en": "Flight quest {0}",
+  "de": "Flug-Quest {0}",
+  "ja": "飛行クエスト {0}"
+ },
+ "Aucun vent manquant localisé dans {0}.": {
+  "en": "No missing aether current located in {0}.",
+  "de": "In {0} wurde kein fehlender Ätherstrom gefunden.",
+  "ja": "{0} には位置が判明している未取得の風脈がありません。"
+ },
+ "Vents éthérés manquants · {0}": {
+  "en": "Missing aether currents · {0}",
+  "de": "Fehlende Ätherströme · {0}",
+  "ja": "未取得の風脈 · {0}"
+ },
+ "Aucun billet de chasse en cours.": {
+  "en": "No hunt bill in progress.",
+  "de": "Kein Jagdauftrag in Bearbeitung.",
+  "ja": "進行中の手配書はありません。"
+ },
+ "Toutes les cibles de tes billets sont terminées. Va valider ta chasse.": {
+  "en": "All the targets of your bills are done. Go and turn in your hunt.",
+  "de": "Alle Ziele deiner Jagdaufträge sind erledigt. Gib deine Jagd ab.",
+  "ja": "手配書の討伐対象はすべて完了しました。報告に行きましょう。"
+ },
+ "Les positions précises des cibles ne sont pas répertoriées. Ouvre le billet en jeu pour voir la zone d’apparition : {0}": {
+  "en": "The exact positions of the targets are not listed. Open the bill in game to see the spawn area: {0}",
+  "de": "Die genauen Positionen der Ziele sind nicht erfasst. Öffne den Jagdauftrag im Spiel, um das Erscheinungsgebiet zu sehen: {0}",
+  "ja": "対象の正確な位置は登録されていません。ゲーム内で手配書を開いて出現エリアを確認してください: {0}"
+ },
+ "Cibles de chasse": {
+  "en": "Hunt targets",
+  "de": "Jagdziele",
+  "ja": "討伐対象"
+ },
+ "butin": {
+  "en": "loot",
+  "de": "Beute",
+  "ja": "ドロップ"
+ },
+ "butin de boss": {
+  "en": "boss loot",
+  "de": "Boss-Beute",
+  "ja": "ボスのドロップ"
+ },
+ "coffre de boss": {
+  "en": "boss chest",
+  "de": "Boss-Truhe",
+  "ja": "ボスの宝箱"
+ },
+ "coffre": {
+  "en": "chest",
+  "de": "Truhe",
+  "ja": "宝箱"
+ },
+ "Aucun point à marquer.": {
+  "en": "No point to mark.",
+  "de": "Kein Punkt zum Markieren.",
+  "ja": "マークする地点がありません。"
+ },
+ "Les fonctions de carte du jeu sont introuvables pour cette version. Mets Dalamud à jour.": {
+  "en": "The game's map functions cannot be found for this version. Update Dalamud.",
+  "de": "Die Kartenfunktionen des Spiels wurden für diese Version nicht gefunden. Aktualisiere Dalamud.",
+  "ja": "このバージョンではゲームのマップ機能が見つかりません。Dalamud を更新してください。"
+ },
+ "La carte du jeu est indisponible.": {
+  "en": "The game map is unavailable.",
+  "de": "Die Spielkarte ist nicht verfügbar.",
+  "ja": "ゲーム内マップを利用できません。"
+ },
+ "Progression : {0}.": {
+  "en": "Progress: {0}.",
+  "de": "Fortschritt: {0}.",
+  "ja": "進行状況：{0}。"
+ },
+ "vents du terrain {0}/{1} obtenus · quêtes de vol {2}/{3} faites ({4} restantes, dont {5} bleues)": {
+  "en": "field aether currents {0}/{1} attuned · flight quests {2}/{3} done ({4} left, {5} of them blue)",
+  "de": "Feld-Ätherströme {0}/{1} gefunden · Flug-Quests {2}/{3} erledigt ({4} offen, davon {5} blau)",
+  "ja": "フィールドの風脈 {0}/{1} 交信済み・飛行クエスト {2}/{3} 完了（残り {4}、うち青 {5}）"
+ }
 }

@@ -174,7 +174,7 @@ var flights = guide.Run(new(1, "vol", ""));
 Check(flights.Ok && flights.Lines.Any(line => line.Contains("Steppe d’Azim") || line.Contains("Steppe d'Azim"))
     && !flights.Lines.Any(line => line.Contains("A Realm Reborn")), string.Join(Environment.NewLine, flights.Lines));
 var steppe = guide.Run(new(1, "vol", "steppe d'azim"));
-Check(steppe.Ok && steppe.Lines.Any(line => line.Contains("2/4 vents du terrain") && line.Contains("4/5 quêtes de vol") && line.Contains("3 bleues")),
+Check(steppe.Ok && steppe.Lines.Any(line => line.Contains("vents du terrain 2/4 obtenus") && line.Contains("quêtes de vol 1/5 faites") && line.Contains("4 restantes, dont 3 bleues")),
     string.Join(Environment.NewLine, steppe.Lines));
 Check(steppe.Lines.Any(line => line.Contains("#2818212") && line.Contains("X 23.6") && line.Contains("Y 20.5"))
     && !steppe.Lines.Any(line => line.Contains("#2818208")), "les vents déjà obtenus sont exclus et les manquants ont les bonnes coordonnées");
@@ -191,7 +191,7 @@ var startingPlayer = new TestCharacter
 };
 var startFlight = new GuideFFXIVTerminal.Guide(catalog, startingPlayer).Run(new(1, "vol", "Noscea orientale"));
 Check(startFlight.Ok && startFlight.Lines.Any(line => line.Contains("vol à débloquer"))
-    && startFlight.Lines.Any(line => line.Contains("0/0 vents du terrain") && line.Contains("1/1 quêtes de vol"))
+    && startFlight.Lines.Any(line => line.Contains("vents du terrain 0/0 obtenus") && line.Contains("quêtes de vol 0/1 faites"))
     && startFlight.Lines.Any(line => line.Contains("#70058")), string.Join(Environment.NewLine, startFlight.Lines));
 var ore = guide.Run(new(1, "objet", "Minerai de cuivre"));
 Check(ore.Ok && ore.Lines.Any(x => x.Contains("Récolte")), string.Join(Environment.NewLine, ore.Lines));

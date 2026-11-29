@@ -121,7 +121,7 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
         if (unlocked)
             return new GuideReply(true, lines) { Data = structured };
 
-        lines.Add(Loc.F("Restants : {0}.", Counts(region, missing)));
+        lines.Add(Loc.F("Progression : {0}.", Counts(region, missing)));
         if (region.Set.RowId == RealmRebornFlightSet)
             lines.Add(Loc.T("Ce déblocage par l’épopée est commun aux zones de départ d’A Realm Reborn."));
         foreach (var current in missing.Where(row => row.QuestId == 0))
@@ -169,7 +169,11 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
         var field = missing.Count(row => row.QuestId == 0);
         var blue = missing.Count(row => row.QuestId != 0 && IsBlue(row.QuestId));
         var maximumFields = region.Currents.Count(row => row.QuestId == 0);
-        return Loc.F("{0}/{1} vents du terrain · {2}/{3} quêtes de vol (dont {4} bleues)", field, maximumFields, missing.Length - field, region.Currents.Length - maximumFields, blue);
+        var maximumQuests = region.Currents.Length - maximumFields;
+        var questsLeft = missing.Length - field;
+        // Written as what the player HAS ("2/4 obtenus"): "remaining/total" read backwards on the overview page.
+        return Loc.F("vents du terrain {0}/{1} obtenus · quêtes de vol {2}/{3} faites ({4} restantes, dont {5} bleues)",
+            maximumFields - field, maximumFields, maximumQuests - questsLeft, maximumQuests, questsLeft, blue);
     }
 
     private bool IsBlue(uint id) =>
