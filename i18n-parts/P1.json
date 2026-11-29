@@ -1,0 +1,1202 @@
+{
+  "Requête illisible ou version du terminal incompatible.": {
+    "en": "Unreadable request or incompatible terminal version.",
+    "de": "Anfrage nicht lesbar oder Terminal-Version nicht kompatibel.",
+    "ja": "リクエストを読み取れないか、ターミナルのバージョンが互換性がありません。"
+  },
+  "Connecte ton personnage dans FFXIV avant de consulter sa progression.": {
+    "en": "Log your character in to FFXIV before checking their progress.",
+    "de": "Melde deinen Charakter in FFXIV an, bevor du seinen Fortschritt abfragst.",
+    "ja": "進行状況を確認する前に、FFXIVでキャラクターにログインしてください。"
+  },
+  "Commande inconnue.": {
+    "en": "Unknown command.",
+    "de": "Unbekannter Befehl.",
+    "ja": "不明なコマンドです。"
+  },
+  "Carte du jeu ouverte sur les cibles restantes (`carte efface` pour retirer les marqueurs).": {
+    "en": "Game map opened on the remaining targets (`carte efface` removes the markers).",
+    "de": "Spielkarte mit den verbleibenden Zielen geöffnet (`carte efface` entfernt die Markierungen).",
+    "ja": "残りの討伐対象をゲーム内マップに表示しました（`carte efface` でマーカーを消去）。"
+  },
+  "Carte du jeu non ouverte : {0}": {
+    "en": "Game map not opened: {0}",
+    "de": "Spielkarte nicht geöffnet: {0}",
+    "ja": "ゲーム内マップを開けませんでした: {0}"
+  },
+  "raison inconnue": {
+    "en": "unknown reason",
+    "de": "Grund unbekannt",
+    "ja": "理由不明"
+  },
+  "inconnu": {
+    "en": "unknown",
+    "de": "unbekannt",
+    "ja": "不明"
+  },
+  "Japon": {
+    "en": "Japan",
+    "de": "Japan",
+    "ja": "日本"
+  },
+  "Amérique du Nord": {
+    "en": "North America",
+    "de": "Nordamerika",
+    "ja": "北米"
+  },
+  "Europe": {
+    "en": "Europe",
+    "de": "Europa",
+    "ja": "ヨーロッパ"
+  },
+  "Océanie": {
+    "en": "Oceania",
+    "de": "Ozeanien",
+    "ja": "オセアニア"
+  },
+  "Job actuel : ": {
+    "en": "Current job: ",
+    "de": "Aktueller Job: ",
+    "ja": "現在のジョブ: "
+  },
+  "{0} niveau {1} · zone : {2}.": {
+    "en": "{0} level {1} · zone: {2}.",
+    "de": "{0} Stufe {1} · Gebiet: {2}.",
+    "ja": "{0} Lv{1} · エリア: {2}。"
+  },
+  "Monde d’origine : ": {
+    "en": "Home world: ",
+    "de": "Heimatwelt: ",
+    "ja": "所属ワールド: "
+  },
+  "Monde actuel : {0} (voyage en cours).": {
+    "en": "Current world: {0} (visiting).",
+    "de": "Aktuelle Welt: {0} (Weltenbesuch).",
+    "ja": "現在のワールド: {0}（ワールド間移動中）。"
+  },
+  "Client du jeu : langue {0}{1}.": {
+    "en": "Game client: language {0}{1}.",
+    "de": "Spiel-Client: Sprache {0}{1}.",
+    "ja": "ゲームクライアント: 言語 {0}{1}。"
+  },
+  " · version {0}": {
+    "en": " · version {0}",
+    "de": " · Version {0}",
+    "ja": " · バージョン {0}"
+  },
+  "Extension la plus récente possédée : {0}.": {
+    "en": "Most recent expansion owned: {0}.",
+    "de": "Neueste vorhandene Erweiterung: {0}.",
+    "ja": "所持している最新の拡張パッケージ: {0}。"
+  },
+  "inconnue": {
+    "en": "unknown",
+    "de": "unbekannt",
+    "ja": "不明"
+  },
+  "Grande Compagnie : {0}.": {
+    "en": "Grand Company: {0}.",
+    "de": "Staatliche Gesellschaft: {0}.",
+    "ja": "グランドカンパニー: {0}。"
+  },
+  "aucune": {
+    "en": "none",
+    "de": "keine",
+    "ja": "なし"
+  },
+  "{0} (grade {1})": {
+    "en": "{0} (rank {1})",
+    "de": "{0} (Rang {1})",
+    "ja": "{0}（階級 {1}）"
+  },
+  "Classes et jobs : {0}.": {
+    "en": "Classes and jobs: {0}.",
+    "de": "Klassen und Jobs: {0}.",
+    "ja": "クラスとジョブ: {0}。"
+  },
+  "Quêtes terminées lues : {0} · en cours : {1}.": {
+    "en": "Completed quests read: {0} · in progress: {1}.",
+    "de": "Gelesene abgeschlossene Quests: {0} · in Bearbeitung: {1}.",
+    "ja": "確認できた完了済みクエスト: {0} · 進行中: {1}。"
+  },
+  "Aucune quête ordinaire en cours dans le journal.": {
+    "en": "No regular quest in progress in the journal.",
+    "de": "Keine normale Quest im Journal in Bearbeitung.",
+    "ja": "ジャーナルに進行中の通常クエストはありません。"
+  },
+  "{0}/{1} terminées dans cette sélection.": {
+    "en": "{0}/{1} completed in this selection.",
+    "de": "{0}/{1} in dieser Auswahl abgeschlossen.",
+    "ja": "この選択範囲で {0}/{1} 件完了。"
+  },
+  "Dernière terminée dans l’ordre de la sélection : {0}.": {
+    "en": "Last completed in the selection order: {0}.",
+    "de": "Zuletzt abgeschlossen in der Reihenfolge der Auswahl: {0}.",
+    "ja": "選択範囲の順で最後に完了したクエスト: {0}。"
+  },
+  "Dernière terminée": {
+    "en": "Last completed",
+    "de": "Zuletzt abgeschlossen",
+    "ja": "最後に完了したクエスト"
+  },
+  "Première quête restante et ses prérequis :": {
+    "en": "First remaining quest and its prerequisites:",
+    "de": "Erste verbleibende Quest und ihre Voraussetzungen:",
+    "ja": "最初の未完了クエストと前提クエスト:"
+  },
+  "Prochaines quêtes selon les conditions connues :": {
+    "en": "Next quests according to the known conditions:",
+    "de": "Nächste Quests nach den bekannten Bedingungen:",
+    "ja": "判明している条件に基づく次のクエスト:"
+  },
+  "Restantes hors journal ({0}) :": {
+    "en": "Remaining, not in the journal ({0}):",
+    "de": "Verbleibend, nicht im Journal ({0}):",
+    "ja": "ジャーナル外の未完了クエスト（{0}件）:"
+  },
+  "Variantes écartées pour ce personnage (choix déjà fait ou autre départ) : {0}. Détail : quete ID.": {
+    "en": "Variants ruled out for this character (choice already made or other start): {0}. Details: quete ID.",
+    "de": "Für diesen Charakter ausgeschlossene Varianten (Entscheidung bereits getroffen oder anderer Start): {0}. Details: quete ID.",
+    "ja": "このキャラクターでは対象外のバリエーション（選択済みまたは別の開始地点）: {0}件。詳細: quete ID。"
+  },
+  "Quêtes terminées :": {
+    "en": "Completed quests:",
+    "de": "Abgeschlossene Quests:",
+    "ja": "完了済みクエスト:"
+  },
+  "Quête #{0} introuvable.": {
+    "en": "Quest #{0} not found.",
+    "de": "Quest #{0} nicht gefunden.",
+    "ja": "クエスト #{0} が見つかりません。"
+  },
+  "Aucune quête trouvée pour « {0} ». Essaie son nom affiché dans le jeu.": {
+    "en": "No quest found for \"{0}\". Try its name as shown in the game.",
+    "de": "Keine Quest zu „{0}“ gefunden. Versuche den im Spiel angezeigten Namen.",
+    "ja": "「{0}」に該当するクエストが見つかりません。ゲーム内に表示される名前で試してください。"
+  },
+  "Plusieurs quêtes correspondent. Choisis un ID :": {
+    "en": "Several quests match. Pick an ID:",
+    "de": "Mehrere Quests passen. Wähle eine ID:",
+    "ja": "複数のクエストが該当します。IDを選んでください:"
+  },
+  "en cours (séquence {0})": {
+    "en": "in progress (sequence {0})",
+    "de": "in Bearbeitung (Sequenz {0})",
+    "ja": "進行中（シーケンス {0}）"
+  },
+  "terminée": {
+    "en": "completed",
+    "de": "abgeschlossen",
+    "ja": "完了"
+  },
+  "Objectif détaillé indisponible. Consulte ton journal en jeu.": {
+    "en": "Detailed objective unavailable. Check your journal in game.",
+    "de": "Detailliertes Ziel nicht verfügbar. Sieh in deinem Journal im Spiel nach.",
+    "ja": "詳しい目標を取得できません。ゲーム内のジャーナルを確認してください。"
+  },
+  "Objectif du journal : {0}": {
+    "en": "Journal objective: {0}",
+    "de": "Journal-Ziel: {0}",
+    "ja": "ジャーナルの目標: {0}"
+  },
+  "Niveau requis : {0}{1}.": {
+    "en": "Required level: {0}{1}.",
+    "de": "Erforderliche Stufe: {0}{1}.",
+    "ja": "必要レベル: {0}{1}。"
+  },
+  "Départ : {0} · carte quete {1}": {
+    "en": "Start: {0} · carte quete {1}",
+    "de": "Start: {0} · carte quete {1}",
+    "ja": "開始地点: {0} · carte quete {1}"
+  },
+  "Quêtes prérequises restantes ({0}, dans l’ordre) :": {
+    "en": "Remaining prerequisite quests ({0}, in order):",
+    "de": "Verbleibende Voraussetzungs-Quests ({0}, der Reihe nach):",
+    "ja": "残りの前提クエスト（{0}件、順番どおり）:"
+  },
+  "Une de ces quêtes alternatives suffit : {0}.": {
+    "en": "One of these alternative quests is enough: {0}.",
+    "de": "Eine dieser alternativen Quests genügt: {0}.",
+    "ja": "次の代替クエストのどれか1つで十分です: {0}。"
+  },
+  "Une de ces quêtes alternatives": {
+    "en": "One of these alternative quests",
+    "de": "Eine dieser alternativen Quests",
+    "ja": "次の代替クエストのどれか1つ"
+  },
+  "Blocage : {0}": {
+    "en": "Blocker: {0}",
+    "de": "Blockade: {0}",
+    "ja": "ブロック要因: {0}"
+  },
+  "Job : {0}": {
+    "en": "Job: {0}",
+    "de": "Job: {0}",
+    "ja": "ジョブ: {0}"
+  },
+  "À vérifier : {0}": {
+    "en": "To check: {0}",
+    "de": "Zu prüfen: {0}",
+    "ja": "要確認: {0}"
+  },
+  "Activités prérequises : {0}.": {
+    "en": "Prerequisite duties: {0}.",
+    "de": "Voraussetzungs-Inhalte: {0}.",
+    "ja": "前提となるコンテンツ: {0}。"
+  },
+  "{0} [#{1}] · possédé {2}": {
+    "en": "{0} [#{1}] · owned {2}",
+    "de": "{0} [#{1}] · vorhanden {2}",
+    "ja": "{0} [#{1}] · 所持数 {2}"
+  },
+  "Objets demandés au cours de la quête : ": {
+    "en": "Items requested during the quest: ",
+    "de": "Im Verlauf der Quest verlangte Gegenstände: ",
+    "ja": "クエスト中に要求されるアイテム: "
+  },
+  "Objets répertoriés sur l’ensemble de la quête (Allagan Tools) :": {
+    "en": "Items listed for the whole quest (Allagan Tools):",
+    "de": "Für die gesamte Quest aufgelistete Gegenstände (Allagan Tools):",
+    "ja": "クエスト全体で必要なアイテム（Allagan Tools）:"
+  },
+  " · manque {0}": {
+    "en": " · missing {0}",
+    "de": " · es fehlen {0}",
+    "ja": " · 不足 {0}"
+  },
+  "inventaire {0}": {
+    "en": "inventory {0}",
+    "de": "Inventar {0}",
+    "ja": "所持数 {0}"
+  },
+  "Aucun objet trouvé pour « {0} ».": {
+    "en": "No item found for \"{0}\".",
+    "de": "Kein Gegenstand zu „{0}“ gefunden.",
+    "ja": "「{0}」に該当するアイテムが見つかりません。"
+  },
+  "Plusieurs objets correspondent. Choisis un ID :": {
+    "en": "Several items match. Pick an ID:",
+    "de": "Mehrere Gegenstände passen. Wähle eine ID:",
+    "ja": "複数のアイテムが該当します。IDを選んでください:"
+  },
+  "Recette : {0} niv. {1} · produit {2}.": {
+    "en": "Recipe: {0} lv. {1} · yields {2}.",
+    "de": "Rezept: {0} Stufe {1} · ergibt {2}.",
+    "ja": "レシピ: {0} Lv{1} · 完成数 {2}。"
+  },
+  "Vendeur {0}": {
+    "en": "Vendor {0}",
+    "de": "Händler {0}",
+    "ja": "販売員 {0}"
+  },
+  "Inventaire du personnage : {0}.": {
+    "en": "Character inventory: {0}.",
+    "de": "Inventar des Charakters: {0}.",
+    "ja": "キャラクターの所持数: {0}。"
+  },
+  "Récompense déjà enregistrée.": {
+    "en": "Reward already registered.",
+    "de": "Belohnung bereits registriert.",
+    "ja": "報酬は登録済みです。"
+  },
+  "Récompense à enregistrer.": {
+    "en": "Reward still to register.",
+    "de": "Belohnung noch zu registrieren.",
+    "ja": "報酬は未登録です。"
+  },
+  "{0} [#{1}] ×{2} · inventaire {3} · manque {4}": {
+    "en": "{0} [#{1}] ×{2} · inventory {3} · missing {4}",
+    "de": "{0} [#{1}] ×{2} · Inventar {3} · es fehlen {4}",
+    "ja": "{0} [#{1}] ×{2} · 所持数 {3} · 不足 {4}"
+  },
+  "Autres recettes disponibles dans le carnet d’artisanat.": {
+    "en": "More recipes are available in the crafting log.",
+    "de": "Weitere Rezepte findest du im Handwerksnotizbuch.",
+    "ja": "ほかのレシピは製作手帳で確認できます。"
+  },
+  "Source d’origine inconnue dans le catalogue local. Les tables de butin ne sont pas toutes exposées par le jeu.": {
+    "en": "Original source unknown in the local catalog. The game does not expose every loot table.",
+    "de": "Ursprüngliche Quelle im lokalen Katalog unbekannt. Das Spiel stellt nicht alle Beutetabellen bereit.",
+    "ja": "ローカルのカタログでは入手元が不明です。ゲームはすべてのドロップテーブルを公開しているわけではありません。"
+  },
+  "Sur la carte du jeu : carte objet {0}": {
+    "en": "On the game map: carte objet {0}",
+    "de": "Auf der Spielkarte: carte objet {0}",
+    "ja": "ゲーム内マップで表示: carte objet {0}"
+  },
+  "épopée": {
+    "en": "Legacy Main Scenario Quests",
+    "de": "Hauptszenario - 6. Ära des Lichts",
+    "ja": "メインクエスト：レガシー"
+  },
+  "Plusieurs activités correspondent. Précise le nom :": {
+    "en": "Several duties match. Specify the name:",
+    "de": "Mehrere Inhalte passen. Gib den Namen genauer an:",
+    "ja": "複数のコンテンツが該当します。名前を詳しく指定してください:"
+  },
+  "débloqué": {
+    "en": "unlocked",
+    "de": "freigeschaltet",
+    "ja": "解放済み"
+  },
+  "à débloquer": {
+    "en": "to unlock",
+    "de": "noch freizuschalten",
+    "ja": "未解放"
+  },
+  "état inconnu": {
+    "en": "unknown status",
+    "de": "Status unbekannt",
+    "ja": "状態不明"
+  },
+  "Niveau requis : {0}. Niveau d’objet requis : {1}.": {
+    "en": "Required level: {0}. Required item level: {1}.",
+    "de": "Erforderliche Stufe: {0}. Erforderliche Gegenstandsstufe: {1}.",
+    "ja": "必要レベル: {0}。必要アイテムレベル: {1}。"
+  },
+  "Le catalogue local ne relie pas cette activité à une quête précise.": {
+    "en": "The local catalog does not link this duty to a specific quest.",
+    "de": "Der lokale Katalog verknüpft diesen Inhalt mit keiner bestimmten Quest.",
+    "ja": "ローカルのカタログでは、このコンテンツと特定のクエストが結び付けられていません。"
+  },
+  "Monture : {0}.": {
+    "en": "Mount: {0}.",
+    "de": "Reittier: {0}.",
+    "ja": "マウント: {0}。"
+  },
+  "Mascotte : {0}.": {
+    "en": "Minion: {0}.",
+    "de": "Begleiter: {0}.",
+    "ja": "ミニオン: {0}。"
+  },
+  "Objet de déblocage inconnu dans le catalogue local.": {
+    "en": "Unlock item unknown in the local catalog.",
+    "de": "Freischaltgegenstand im lokalen Katalog unbekannt.",
+    "ja": "ローカルのカタログでは解放用アイテムが不明です。"
+  },
+  "{0} — débloqué, niveau {1}.": {
+    "en": "{0} — unlocked, level {1}.",
+    "de": "{0} — freigeschaltet, Stufe {1}.",
+    "ja": "{0} — 解放済み、Lv{1}。"
+  },
+  "{0} — non débloqué. Quête de déblocage inconnue dans les données locales.": {
+    "en": "{0} — not unlocked. Unlock quest unknown in the local data.",
+    "de": "{0} — nicht freigeschaltet. Freischalt-Quest in den lokalen Daten unbekannt.",
+    "ja": "{0} — 未解放。ローカルのデータでは解放クエストが不明です。"
+  },
+  "{0} — {1}/{2} étapes débloquées.": {
+    "en": "{0} — {1}/{2} stages unlocked.",
+    "de": "{0} — {1}/{2} Stufen freigeschaltet.",
+    "ja": "{0} — {1}/{2} 段階が解放済み。"
+  },
+  " · niv. {0}": {
+    "en": " · lv. {0}",
+    "de": " · Stufe {0}",
+    "ja": " · Lv{0}"
+  },
+  "Prochaine étape : termine {0} pour débloquer {1}.": {
+    "en": "Next step: complete {0} to unlock {1}.",
+    "de": "Nächster Schritt: Schließe {0} ab, um {1} freizuschalten.",
+    "ja": "次のステップ: {0} を完了して {1} を解放しましょう。"
+  },
+  "Prochaine étape : débloquer {0}.": {
+    "en": "Next step: unlock {0}.",
+    "de": "Nächster Schritt: {0} freischalten.",
+    "ja": "次のステップ: {0} を解放しましょう。"
+  },
+  "Cartes au trésor niveau 70 · Stormblood": {
+    "en": "Level 70 treasure maps · Stormblood",
+    "de": "Schatzkarten der Stufe 70 · Stormblood",
+    "ja": "レベル70の宝の地図 · 紅蓮のリベレーター"
+  },
+  "Chasse aux trésors": {
+    "en": "Treasure hunt",
+    "de": "Schatzsuche",
+    "ja": "トレジャーハント"
+  },
+  "Déchiffrage et Excavation : acquis.": {
+    "en": "Decipher and Dig: learned.",
+    "de": "Entschlüsseln und Ausgraben: erlernt.",
+    "ja": "「解読」と「発掘」: 習得済み。"
+  },
+  "solo": {
+    "en": "solo",
+    "de": "solo",
+    "ja": "ソロ"
+  },
+  "groupe · chance de portail vers Uznair": {
+    "en": "group · chance of a portal to Uznair",
+    "de": "Gruppe · Chance auf ein Portal nach Uznair",
+    "ja": "パーティ · ウズネアカナルへのポータルが出る可能性あり"
+  },
+  "{0} [#{1}] · {2} · inventaire {3}.": {
+    "en": "{0} [#{1}] · {2} · inventory {3}.",
+    "de": "{0} [#{1}] · {2} · Inventar {3}.",
+    "ja": "{0} [#{1}] · {2} · 所持数 {3}。"
+  },
+  "Tes niveaux : {0}.": {
+    "en": "Your levels: {0}.",
+    "de": "Deine Stufen: {0}.",
+    "ja": "現在のレベル: {0}。"
+  },
+  "Obtiens une carte au tableau des ventes ou sur un point de récolte niv. 70 dans Stormblood.": {
+    "en": "Get a map from the market board or from a level 70 gathering point in Stormblood.",
+    "de": "Besorge dir eine Karte am Marktbrett oder an einem Sammelpunkt der Stufe 70 in Stormblood.",
+    "ja": "マーケットボード、または紅蓮のリベレーターのレベル70の採集ポイントで地図を入手しましょう。"
+  },
+  "Exemple aux Lacs, près de Porta Praetoria : mineur X 11,4 · Y 16,6 ou botaniste X 28,4 · Y 9,8.": {
+    "en": "Example in The Lochs, near Porta Praetoria: miner X 11.4 · Y 16.6 or botanist X 28.4 · Y 9.8.",
+    "de": "Beispiel im Fenn, nahe Porta Praetoria: Minenarbeiter X 11,4 · Y 16,6 oder Botaniker X 28,4 · Y 9,8.",
+    "ja": "例: ギラバニア湖畔地帯のポルタ・プレトリア付近 — 採掘師 X 11.4 · Y 16.6、または園芸師 X 28.4 · Y 9.8。"
+  },
+  "Prochaine action : utilise Déchiffrage sur une carte de ton inventaire.": {
+    "en": "Next action: use Decipher on a map in your inventory.",
+    "de": "Nächste Aktion: Benutze Entschlüsseln auf einer Karte in deinem Inventar.",
+    "ja": "次の行動: 所持している地図に「解読」を使いましょう。"
+  },
+  "Prochaine action : procure-toi la vieille carte choisie.": {
+    "en": "Next action: get the timeworn map you picked.",
+    "de": "Nächste Aktion: Besorge dir die gewählte alte Karte.",
+    "ja": "次の行動: 選んだ古い地図を入手しましょう。"
+  },
+  "Après déchiffrage, rejoins le lieu dessiné et utilise Excavation.": {
+    "en": "After deciphering, go to the marked place and use Dig.",
+    "de": "Begib dich nach dem Entschlüsseln zum eingezeichneten Ort und benutze Ausgraben.",
+    "ja": "解読後、示された場所へ向かい「発掘」を使いましょう。"
+  },
+  "choix déjà fait": {
+    "en": "choice already made",
+    "de": "Entscheidung bereits getroffen",
+    "ja": "選択済み"
+  },
+  "autre départ du personnage": {
+    "en": "character started elsewhere",
+    "de": "anderer Start des Charakters",
+    "ja": "キャラクターの開始地点が別"
+  },
+  "classe ou job déjà débloqué": {
+    "en": "class or job already unlocked",
+    "de": "Klasse oder Job bereits freigeschaltet",
+    "ja": "クラスまたはジョブは解放済み"
+  },
+  "exclue ({0})": {
+    "en": "excluded ({0})",
+    "de": "ausgeschlossen ({0})",
+    "ja": "対象外（{0}）"
+  },
+  "bloquée": {
+    "en": "blocked",
+    "de": "blockiert",
+    "ja": "ブロック中"
+  },
+  "accessibilité à confirmer": {
+    "en": "availability to confirm",
+    "de": "Verfügbarkeit zu bestätigen",
+    "ja": "受注可否は要確認"
+  },
+  "accessible en changeant de job": {
+    "en": "available by switching job",
+    "de": "mit Jobwechsel verfügbar",
+    "ja": "ジョブ変更で受注可能"
+  },
+  "accessible": {
+    "en": "available",
+    "de": "verfügbar",
+    "ja": "受注可能"
+  },
+  "Classe de départ retenue : {0} (lue en jeu : {1}).": {
+    "en": "Starting class used: {0} (read in game: {1}).",
+    "de": "Verwendete Startklasse: {0} (im Spiel gelesen: {1}).",
+    "ja": "採用した開始クラス: {0}（ゲームから取得: {1}）。"
+  },
+  "Cité de départ retenue : {0} (lue en jeu : {1}).": {
+    "en": "Starting city-state used: {0} (read in game: {1}).",
+    "de": "Verwendete Startstadt: {0} (im Spiel gelesen: {1}).",
+    "ja": "採用した開始都市: {0}（ゲームから取得: {1}）。"
+  },
+  "Aucune quête d’introduction terminée trouvée.": {
+    "en": "No completed introduction quest found.",
+    "de": "Keine abgeschlossene Einführungs-Quest gefunden.",
+    "ja": "完了済みの導入クエストが見つかりません。"
+  },
+  "Quêtes d’introduction terminées : {0}.": {
+    "en": "Completed introduction quests: {0}.",
+    "de": "Abgeschlossene Einführungs-Quests: {0}.",
+    "ja": "完了済みの導入クエスト: {0}。"
+  },
+  "montures à posséder : {0} (condition du serveur, absente des données du jeu ; lue sur tes montures).": {
+    "en": "mounts required: {0} (server-side condition, absent from the game data; read from your mounts).",
+    "de": "erforderliche Reittiere: {0} (Server-Bedingung, nicht in den Spieldaten enthalten; aus deinen Reittieren gelesen).",
+    "ja": "必要なマウント: {0}（サーバー側の条件でゲームデータには含まれません。所持マウントから確認）。"
+  },
+  "montures à posséder, état non lu : {0}.": {
+    "en": "mounts required, status not read: {0}.",
+    "de": "erforderliche Reittiere, Status nicht gelesen: {0}.",
+    "ja": "必要なマウント（状態を取得できません）: {0}。"
+  },
+  "une des quêtes prérequises": {
+    "en": "one of the prerequisite quests",
+    "de": "eine der Voraussetzungs-Quests",
+    "ja": "前提クエストのいずれか"
+  },
+  "quête prérequise": {
+    "en": "prerequisite quest",
+    "de": "Voraussetzungs-Quest",
+    "ja": "前提クエスト"
+  },
+  "réservée aux personnages qui ont commencé en {0}": {
+    "en": "reserved for characters who started as {0}",
+    "de": "nur für Charaktere, die als {0} begonnen haben",
+    "ja": "開始クラスが {0} のキャラクター専用"
+  },
+  "{0} est la classe de départ du personnage : ce déblocage pour une classe rejointe plus tard ne lui est jamais proposé": {
+    "en": "{0} is the character's starting class: this unlock, meant for a class joined later, is never offered to them",
+    "de": "{0} ist die Startklasse des Charakters: Diese Freischaltung für eine später beigetretene Klasse wird ihm nie angeboten",
+    "ja": "{0} はこのキャラクターの開始クラスです。後から加入するクラス向けのこの解放クエストは受注できません"
+  },
+  "{0} est déjà débloqué : cette variante de la quête de déblocage n’a plus d’objet": {
+    "en": "{0} is already unlocked: this variant of the unlock quest no longer serves a purpose",
+    "de": "{0} ist bereits freigeschaltet: Diese Variante der Freischalt-Quest ist überflüssig",
+    "ja": "{0} は解放済みです。この解放クエストのバリエーションはもう不要です"
+  },
+  "aucune quête prérequise n’est encore possible ({0})": {
+    "en": "no prerequisite quest is possible anymore ({0})",
+    "de": "keine Voraussetzungs-Quest ist mehr möglich ({0})",
+    "ja": "受注可能な前提クエストがもうありません（{0}）"
+  },
+  "prérequis {0} : {1}": {
+    "en": "prerequisite {0}: {1}",
+    "de": "Voraussetzung {0}: {1}",
+    "ja": "前提クエスト {0}: {1}"
+  },
+  "choix incompatible déjà terminé : {0}": {
+    "en": "incompatible choice already completed: {0}",
+    "de": "unvereinbare Entscheidung bereits abgeschlossen: {0}",
+    "ja": "両立しない選択がすでに完了済み: {0}"
+  },
+  "réservée aux personnages qui ont commencé à {0}": {
+    "en": "reserved for characters who started in {0}",
+    "de": "nur für Charaktere, die in {0} begonnen haben",
+    "ja": "開始都市が {0} のキャラクター専用"
+  },
+  "niveau du job actuel indisponible.": {
+    "en": "current job level unavailable.",
+    "de": "Stufe des aktuellen Jobs nicht verfügbar.",
+    "ja": "現在のジョブのレベルを取得できません。"
+  },
+  "job actuel non lu.": {
+    "en": "current job not read.",
+    "de": "aktueller Job nicht gelesen.",
+    "ja": "現在のジョブを取得できません。"
+  },
+  "passe en {0} (niv. {1}).": {
+    "en": "switch to {0} (lv. {1}).",
+    "de": "wechsle zu {0} (Stufe {1}).",
+    "ja": "{0} に切り替えてください（Lv{1}）。"
+  },
+  "déblocage de classe : la classe de départ doit avoir atteint le niveau {0}.": {
+    "en": "class unlock: the starting class must have reached level {0}.",
+    "de": "Klassenfreischaltung: Die Startklasse muss Stufe {0} erreicht haben.",
+    "ja": "クラス解放: 開始クラスがLv{0}に達している必要があります。"
+  },
+  "déblocage de classe : {0} (classe de départ) niveau {1}, niveau {2} requis.": {
+    "en": "class unlock: {0} (starting class) level {1}, level {2} required.",
+    "de": "Klassenfreischaltung: {0} (Startklasse) Stufe {1}, Stufe {2} erforderlich.",
+    "ja": "クラス解放: {0}（開始クラス）はLv{1}、Lv{2}が必要です。"
+  },
+  "passe en {0} (ou son job) pour cette quête.": {
+    "en": "switch to {0} (or its job) for this quest.",
+    "de": "wechsle für diese Quest zu {0} (oder dessen Job).",
+    "ja": "このクエストには {0}（またはそのジョブ）に切り替えてください。"
+  },
+  "niveau du job actuel {0}, niveau {1} requis.": {
+    "en": "current job level {0}, level {1} required.",
+    "de": "aktuelle Jobstufe {0}, Stufe {1} erforderlich.",
+    "ja": "現在のジョブはLv{0}、Lv{1}が必要です。"
+  },
+  " ou ": {
+    "en": " or ",
+    "de": " oder ",
+    "ja": " または "
+  },
+  " niv. {0}": {
+    "en": " lv. {0}",
+    "de": " Stufe {0}",
+    "ja": " Lv{0}"
+  },
+  "job actuel incompatible (requis : {0}).": {
+    "en": "current job not compatible (required: {0}).",
+    "de": "aktueller Job nicht kompatibel (erforderlich: {0}).",
+    "ja": "現在のジョブでは受注できません（必要: {0}）。"
+  },
+  "classe #{0}": {
+    "en": "class #{0}",
+    "de": "Klasse #{0}",
+    "ja": "クラス #{0}"
+  },
+  "arme équipée non lue. Une relique zénithéenne doit être équipée.": {
+    "en": "equipped weapon not read. A Zenith relic must be equipped.",
+    "de": "Ausgerüstete Waffe nicht gelesen. Eine Zenit-Reliktwaffe muss ausgerüstet sein.",
+    "ja": "装備中の武器を取得できません。ゼニス・レリックの装備が必要です。"
+  },
+  "équiper une relique zénithéenne sur le job qui l’utilise.": {
+    "en": "equip a Zenith relic on the job that uses it.",
+    "de": "Rüste eine Zenit-Reliktwaffe auf dem Job aus, der sie verwendet.",
+    "ja": "対応するジョブでゼニス・レリックを装備してください。"
+  },
+  "extension {0} non possédée sur ce compte.": {
+    "en": "expansion {0} not owned on this account.",
+    "de": "Erweiterung {0} auf diesem Konto nicht vorhanden.",
+    "ja": "このアカウントは拡張パッケージ「{0}」を所持していません。"
+  },
+  "Grande Compagnie du personnage non lue.": {
+    "en": "The character's Grand Company was not read.",
+    "de": "Staatliche Gesellschaft des Charakters nicht gelesen.",
+    "ja": "キャラクターのグランドカンパニーを取得できません。"
+  },
+  "rejoins une Grande Compagnie ({0}).": {
+    "en": "join a Grand Company ({0}).",
+    "de": "tritt einer Staatlichen Gesellschaft bei ({0}).",
+    "ja": "グランドカンパニー（{0}）に加入してください。"
+  },
+  "réservée aux membres de {0}.": {
+    "en": "reserved for members of {0}.",
+    "de": "nur für Mitglieder von {0}.",
+    "ja": "{0} の所属メンバー専用。"
+  },
+  "grade de Grande Compagnie {0}, grade {1} requis.": {
+    "en": "Grand Company rank {0}, rank {1} required.",
+    "de": "Rang in der Staatlichen Gesellschaft {0}, Rang {1} erforderlich.",
+    "ja": "グランドカンパニーの階級は {0}、{1} 以上が必要です。"
+  },
+  "la sélection des quêtes quotidiennes et le quota du jour se vérifient auprès du peuple allié.": {
+    "en": "the selection of daily quests and today's quota must be checked with the allied society.",
+    "de": "Die Auswahl der täglichen Quests und das Tageskontingent musst du beim Stamm prüfen.",
+    "ja": "日替わりクエストの選出と本日の受注枠は、友好部族のところで確認してください。"
+  },
+  "événement saisonnier. L’offre dépend de l’ouverture de l’événement correspondant.": {
+    "en": "seasonal event. Availability depends on the event being open.",
+    "de": "saisonales Event. Die Verfügbarkeit hängt davon ab, ob das Event läuft.",
+    "ja": "シーズナルイベント。対応するイベントの開催状況によって受注可否が決まります。"
+  },
+  "cette quête a des conditions supplémentaires dont la validation est à confirmer.": {
+    "en": "this quest has extra conditions that still need to be confirmed.",
+    "de": "Diese Quest hat zusätzliche Bedingungen, deren Erfüllung noch bestätigt werden muss.",
+    "ja": "このクエストには追加の条件があり、満たしているかは要確認です。"
+  },
+  "Peuple allié #{0}": {
+    "en": "Allied society #{0}",
+    "de": "Stamm #{0}",
+    "ja": "友好部族 #{0}"
+  },
+  "réputation {0} : seuil du rang {1} indisponible.": {
+    "en": "{0} reputation: threshold for rank {1} unavailable.",
+    "de": "Ansehen bei {0}: Schwelle für Rang {1} nicht verfügbar.",
+    "ja": "{0} の友好度: ランク {1} のしきい値を取得できません。"
+  },
+  "rang {0}{1}": {
+    "en": "rank {0}{1}",
+    "de": "Rang {0}{1}",
+    "ja": "ランク {0}{1}"
+  },
+  " et {0} points": {
+    "en": " and {0} points",
+    "de": " und {0} Punkte",
+    "ja": " と {0} ポイント"
+  },
+  "réputation {0} non lue · {1}{2} requis.": {
+    "en": "{0} reputation not read · {1}{2} required.",
+    "de": "Ansehen bei {0} nicht gelesen · {1}{2} erforderlich.",
+    "ja": "{0} の友好度を取得できません · {1}{2} が必要です。"
+  },
+  "réputation {0} · rang actuel {1} · {2}{3} requis.": {
+    "en": "{0} reputation · current rank {1} · {2}{3} required.",
+    "de": "Ansehen bei {0} · aktueller Rang {1} · {2}{3} erforderlich.",
+    "ja": "{0} の友好度 · 現在のランク {1} · {2}{3} が必要です。"
+  },
+  "réputation {0} · {1} · {2}/{3} points · il manque {4} point. Fais les quêtes quotidiennes de ce peuple allié.": {
+    "en": "{0} reputation · {1} · {2}/{3} points · {4} point missing. Do the daily quests of this allied society.",
+    "de": "Ansehen bei {0} · {1} · {2}/{3} Punkte · es fehlt {4} Punkt. Erledige die täglichen Quests dieses Stammes.",
+    "ja": "{0} の友好度 · {1} · {2}/{3} ポイント · あと {4} ポイント。この友好部族の日替わりクエストを進めましょう。"
+  },
+  "réputation {0} · {1} · {2}/{3} points · il manque {4} points. Fais les quêtes quotidiennes de ce peuple allié.": {
+    "en": "{0} reputation · {1} · {2}/{3} points · {4} points missing. Do the daily quests of this allied society.",
+    "de": "Ansehen bei {0} · {1} · {2}/{3} Punkte · es fehlen {4} Punkte. Erledige die täglichen Quests dieses Stammes.",
+    "ja": "{0} の友好度 · {1} · {2}/{3} ポイント · あと {4} ポイント。この友好部族の日替わりクエストを進めましょう。"
+  },
+  "Gridania": {
+    "en": "Gridania",
+    "de": "Gridania",
+    "ja": "グリダニア"
+  },
+  "Limsa Lominsa": {
+    "en": "Limsa Lominsa",
+    "de": "Limsa Lominsa",
+    "ja": "リムサ・ロミンサ"
+  },
+  "Ul'dah": {
+    "en": "Ul'dah",
+    "de": "Ul'dah",
+    "ja": "ウルダハ"
+  },
+  "Universalis ne répond pas (pause après des échecs répétés).": {
+    "en": "Universalis is not responding (pausing after repeated failures).",
+    "de": "Universalis antwortet nicht (Pause nach wiederholten Fehlern).",
+    "ja": "Universalisが応答しません（失敗が続いたため一時停止中）。"
+  },
+  "{0} gils": {
+    "en": "{0} gil",
+    "de": "{0} Gil",
+    "ja": "{0} ギル"
+  },
+  "Table FFXIV manquante : {0}.": {
+    "en": "Missing FFXIV sheet: {0}.",
+    "de": "FFXIV-Tabelle fehlt: {0}.",
+    "ja": "FFXIVのシートがありません: {0}。"
+  },
+  "Échangeable": {
+    "en": "Tradable",
+    "de": "Handelbar",
+    "ja": "取引可能"
+  },
+  ". Cherche le nom de l’objet au tableau des ventes si tu y as accès.": {
+    "en": ". Search the item name on the market board if you have access.",
+    "de": ". Suche den Namen des Gegenstands am Marktbrett, falls du Zugang hast.",
+    "ja": "。マーケットボードを利用できるなら、アイテム名で検索してみましょう。"
+  },
+  "Source de ces données": {
+    "en": "Source of this data",
+    "de": "Quelle dieser Daten",
+    "ja": "このデータの出典"
+  },
+  " communautaires : Lumina Supplemental (Allagan Tools).": {
+    "en": " from the community: Lumina Supplemental (Allagan Tools).",
+    "de": " aus der Community: Lumina Supplemental (Allagan Tools).",
+    "ja": "（コミュニティ）: Lumina Supplemental（Allagan Tools）。"
+  },
+  " (quête associée : {0})": {
+    "en": " (related quest: {0})",
+    "de": " (zugehörige Quest: {0})",
+    "ja": "（関連クエスト: {0}）"
+  },
+  "Vendeur : {0}{1}": {
+    "en": "Vendor: {0}{1}",
+    "de": "Händler: {0}{1}",
+    "ja": "販売員: {0}{1}"
+  },
+  "Vendu en boutique (vendeur non associé dans les données locales).": {
+    "en": "Sold in a shop (vendor not linked in the local data).",
+    "de": "Im Laden erhältlich (Händler in den lokalen Daten nicht zugeordnet).",
+    "ja": "ショップで販売（ローカルのデータでは販売員が不明）。"
+  },
+  "Récolte : {0}{1} · {2} niv. {3}.": {
+    "en": "Gathering: {0}{1} · {2} lv. {3}.",
+    "de": "Sammeln: {0}{1} · {2} Stufe {3}.",
+    "ja": "採集: {0}{1} · {2} Lv{3}。"
+  },
+  "Pêche : {0} · point niv. {1}.": {
+    "en": "Fishing: {0} · spot lv. {1}.",
+    "de": "Angeln: {0} · Angelplatz Stufe {1}.",
+    "ja": "釣り: {0} · 釣り場 Lv{1}。"
+  },
+  "{0} autres points de pêche dans le carnet.": {
+    "en": "{0} more fishing spots in the fishing log.",
+    "de": "{0} weitere Angelplätze im Angelnotizbuch.",
+    "ja": "ほかに {0} か所の釣り場が釣りノートにあります。"
+  },
+  "Récompense de quête : {0} [#{1}].": {
+    "en": "Quest reward: {0} [#{1}].",
+    "de": "Quest-Belohnung: {0} [#{1}].",
+    "ja": "クエスト報酬: {0} [#{1}]。"
+  },
+  "Récompense de quête": {
+    "en": "Quest reward",
+    "de": "Quest-Belohnung",
+    "ja": "クエスト報酬"
+  },
+  "Récompense de haut fait : {0}.": {
+    "en": "Achievement reward: {0}.",
+    "de": "Errungenschafts-Belohnung: {0}.",
+    "ja": "アチーブメント報酬: {0}。"
+  },
+  "Le personnage a changé pendant la consultation.": {
+    "en": "The character changed during the lookup.",
+    "de": "Der Charakter hat sich während der Abfrage geändert.",
+    "ja": "確認中にキャラクターが切り替わりました。"
+  },
+  "Couleur inconnue. Choisis les quêtes bleues ou rouges.": {
+    "en": "Unknown colour. Pick blue or red quests.",
+    "de": "Unbekannte Farbe. Wähle blaue oder rote Quests.",
+    "ja": "不明な色です。青クエストか赤クエストを選んでください。"
+  },
+  "La zone actuelle est inconnue. Indique un nom de zone.": {
+    "en": "The current zone is unknown. Give a zone name.",
+    "de": "Das aktuelle Gebiet ist unbekannt. Gib einen Gebietsnamen an.",
+    "ja": "現在のエリアが不明です。エリア名を指定してください。"
+  },
+  "Aucune éthérite nommée « {0} ».": {
+    "en": "No aetheryte named \"{0}\".",
+    "de": "Kein Ätheryt namens „{0}“.",
+    "ja": "「{0}」という名前のエーテライトはありません。"
+  },
+  "Précise le nom de l’éthérite :": {
+    "en": "Specify the aetheryte name:",
+    "de": "Gib den Namen des Ätheryts genauer an:",
+    "ja": "エーテライトの名前を詳しく指定してください:"
+  },
+  "Zone introuvable pour « {0} ».": {
+    "en": "Zone not found for \"{0}\".",
+    "de": "Kein Gebiet zu „{0}“ gefunden.",
+    "ja": "「{0}」に該当するエリアが見つかりません。"
+  },
+  "Précise le nom de la zone :": {
+    "en": "Specify the zone name:",
+    "de": "Gib den Namen des Gebiets genauer an:",
+    "ja": "エリア名を詳しく指定してください:"
+  },
+  "quêtes bleues uniques": {
+    "en": "unique blue quests",
+    "de": "einmalige blaue Quests",
+    "ja": "単発の青クエスト"
+  },
+  "quêtes uniques": {
+    "en": "unique quests",
+    "de": "einmalige Quests",
+    "ja": "単発クエスト"
+  },
+  "Bilan des {0} · hors quotidiennes, répétables, saisonnières et variantes verrouillées par un choix.": {
+    "en": "Summary of {0} · excluding daily, repeatable and seasonal quests and variants locked by a choice.",
+    "de": "Bilanz der {0} · ohne tägliche, wiederholbare und saisonale Quests sowie durch eine Entscheidung gesperrte Varianten.",
+    "ja": "{0}の集計 · 日替わり・繰り返し・シーズナルのクエスト、および選択で受注できなくなったバリエーションは除外。"
+  },
+  "Job actuel · {0} niveau {1}. Les états reposent sur les conditions répertoriées.": {
+    "en": "Current job · {0} level {1}. The statuses rely on the listed conditions.",
+    "de": "Aktueller Job · {0} Stufe {1}. Die Status beruhen auf den erfassten Bedingungen.",
+    "ja": "現在のジョブ · {0} Lv{1}。状態は把握できている条件に基づきます。"
+  },
+  "Le bilan inclut tous les états de la sélection. Le détail rouge affiche les blocages connus avec le type d’icône d’origine.": {
+    "en": "The summary covers every status in the selection. The red detail shows the known blockers with the original icon type.",
+    "de": "Die Bilanz umfasst alle Status der Auswahl. Die Rot-Details zeigen die bekannten Blockaden mit dem ursprünglichen Symboltyp.",
+    "ja": "集計には選択範囲のすべての状態を含みます。赤の詳細では、既知のブロック要因を元のアイコンの種類とともに表示します。"
+  },
+  "Lieu de départ indéterminé": {
+    "en": "Undetermined starting place",
+    "de": "Startort unbestimmt",
+    "ja": "開始地点不明"
+  },
+  "Zone #{0}": {
+    "en": "Zone #{0}",
+    "de": "Gebiet #{0}",
+    "ja": "エリア #{0}"
+  },
+  "{0} — {1} quête(s) dans le détail": {
+    "en": "{0} — {1} quest(s) in the detail",
+    "de": "{0} — {1} Quest(s) im Detail",
+    "ja": "{0} — 詳細に {1} 件のクエスト"
+  },
+  " · via le réseau urbain": {
+    "en": " · via the city network",
+    "de": " · über das Stadtnetz",
+    "ja": " · 都市のエーテライトネットワーク経由"
+  },
+  " · TP disponible": {
+    "en": " · teleport available",
+    "de": " · Teleport verfügbar",
+    "ja": " · テレポ可能"
+  },
+  " · à harmoniser": {
+    "en": " · to attune",
+    "de": " · noch abzustimmen",
+    "ja": " · 未登録"
+  },
+  "Éthérite indéterminée": {
+    "en": "Undetermined aetheryte",
+    "de": "Ätheryt unbestimmt",
+    "ja": "エーテライト不明"
+  },
+  "en cours": {
+    "en": "in progress",
+    "de": "in Bearbeitung",
+    "ja": "進行中"
+  },
+  "bleue": {
+    "en": "blue",
+    "de": "blau",
+    "ja": "青"
+  },
+  "non bleue": {
+    "en": "not blue",
+    "de": "nicht blau",
+    "ja": "青以外"
+  },
+  "[{0} · {1}] {2} [#{3}] · niv. {4}": {
+    "en": "[{0} · {1}] {2} [#{3}] · lv. {4}",
+    "de": "[{0} · {1}] {2} [#{3}] · Stufe {4}",
+    "ja": "[{0} · {1}] {2} [#{3}] · Lv{4}"
+  },
+  "Départ : {0}.": {
+    "en": "Start: {0}.",
+    "de": "Start: {0}.",
+    "ja": "開始地点: {0}。"
+  },
+  "Autre TP disponible : {0}.": {
+    "en": "Other teleport available: {0}.",
+    "de": "Anderer verfügbarer Teleport: {0}.",
+    "ja": "ほかに利用できるテレポ先: {0}。"
+  },
+  "Objectif : {0}.": {
+    "en": "Objective: {0}.",
+    "de": "Ziel: {0}.",
+    "ja": "目標: {0}。"
+  },
+  "Suite :": {
+    "en": "Next:",
+    "de": "Danach:",
+    "ja": "続き:"
+  },
+  "Progression globale": {
+    "en": "Overall progress",
+    "de": "Gesamtfortschritt",
+    "ja": "全体の進行状況"
+  },
+  "Progression autour de {0}": {
+    "en": "Progress around {0}",
+    "de": "Fortschritt rund um {0}",
+    "ja": "{0} 周辺の進行状況"
+  },
+  "{0} faites · {1} ({2}) · pas faites · {3} ({4}).": {
+    "en": "{0} done · {1} ({2}) · not done · {3} ({4}).",
+    "de": "{0} erledigt · {1} ({2}) · nicht erledigt · {3} ({4}).",
+    "ja": "{0} 完了 · {1}（{2}） · 未完了 · {3}（{4}）。"
+  },
+  "Quêtes bleues": {
+    "en": "Blue quests",
+    "de": "Blaue Quests",
+    "ja": "青クエスト"
+  },
+  "Quêtes": {
+    "en": "Quests",
+    "de": "Quests",
+    "ja": "クエスト"
+  },
+  "Par extension": {
+    "en": "By expansion",
+    "de": "Nach Erweiterung",
+    "ja": "拡張パッケージ別"
+  },
+  "{0} — {1}/{2} faites ({3}) · {4} pas faites ({5}) · {6} accessibles · {7} bloquées · {8} en cours · {9} à confirmer": {
+    "en": "{0} — {1}/{2} done ({3}) · {4} not done ({5}) · {6} available · {7} blocked · {8} in progress · {9} to confirm",
+    "de": "{0} — {1}/{2} erledigt ({3}) · {4} nicht erledigt ({5}) · {6} verfügbar · {7} blockiert · {8} in Bearbeitung · {9} zu bestätigen",
+    "ja": "{0} — {1}/{2} 完了（{3}） · {4} 未完了（{5}） · {6} 受注可能 · {7} ブロック中 · {8} 進行中 · {9} 要確認"
+  },
+  "Extension #{0}": {
+    "en": "Expansion #{0}",
+    "de": "Erweiterung #{0}",
+    "ja": "拡張パッケージ #{0}"
+  },
+  "Détail par zone": {
+    "en": "Detail by zone",
+    "de": "Details nach Gebiet",
+    "ja": "エリア別の詳細"
+  },
+  "{0} — {1} · {2} accessibles · {3} {4} · {5} en cours · {6} à confirmer": {
+    "en": "{0} — {1} · {2} available · {3} {4} · {5} in progress · {6} to confirm",
+    "de": "{0} — {1} · {2} verfügbar · {3} {4} · {5} in Bearbeitung · {6} zu bestätigen",
+    "ja": "{0} — {1} · {2} 受注可能 · {3} {4} · {5} 進行中 · {6} 要確認"
+  },
+  "Cette éthérite ne dessert pas la zone demandée.": {
+    "en": "This aetheryte does not serve the requested zone.",
+    "de": "Dieses Ätheryt erschließt das gewünschte Gebiet nicht.",
+    "ja": "このエーテライトは指定のエリアに対応していません。"
+  },
+  "{0} %": {
+    "en": "{0}%",
+    "de": "{0} %",
+    "ja": "{0}%"
+  },
+  "{0}/{1} terminées ({2})": {
+    "en": "{0}/{1} completed ({2})",
+    "de": "{0}/{1} abgeschlossen ({2})",
+    "ja": "{0}/{1} 完了（{2}）"
+  },
+  "bloquées ({0} bleues, {1} non bleues)": {
+    "en": "blocked ({0} blue, {1} not blue)",
+    "de": "blockiert ({0} blaue, {1} nicht blaue)",
+    "ja": "ブロック中（青 {0}、青以外 {1}）"
+  },
+  "Progression — {0}.": {
+    "en": "Progress — {0}.",
+    "de": "Fortschritt — {0}.",
+    "ja": "進行状況 — {0}。"
+  },
+  "Parmi les {0} restantes — {1} accessibles · {2} {3} · {4} en cours · {5} à confirmer.": {
+    "en": "Of the {0} remaining — {1} available · {2} {3} · {4} in progress · {5} to confirm.",
+    "de": "Von den {0} verbleibenden — {1} verfügbar · {2} {3} · {4} in Bearbeitung · {5} zu bestätigen.",
+    "ja": "残り {0} 件のうち — {1} 受注可能 · {2} {3} · {4} 進行中 · {5} 要確認。"
+  },
+  "La carte du jeu n’est pas accessible dans cette session.": {
+    "en": "The game map is not accessible in this session.",
+    "de": "Die Spielkarte ist in dieser Sitzung nicht verfügbar.",
+    "ja": "このセッションではゲーム内マップを利用できません。"
+  },
+  "Marqueur retiré de la carte.": {
+    "en": "Marker removed from the map.",
+    "de": "Markierung von der Karte entfernt.",
+    "ja": "マップからマーカーを消去しました。"
+  },
+  "Indique quoi marquer : quete, objet, vents, chasse ou efface.": {
+    "en": "Say what to mark: quete, objet, vents, chasse or efface.",
+    "de": "Gib an, was markiert werden soll: quete, objet, vents, chasse oder efface.",
+    "ja": "何をマークするか指定してください: quete、objet、vents、chasse、efface。"
+  },
+  "{0} : aucune position connue à marquer.": {
+    "en": "{0}: no known position to mark.",
+    "de": "{0}: keine bekannte Position zum Markieren.",
+    "ja": "{0}: マークできる既知の位置がありません。"
+  },
+  "Carte : {0} · {1} point(s) marqué(s). Le marqueur précédent est remplacé.": {
+    "en": "Map: {0} · {1} point(s) marked. The previous marker is replaced.",
+    "de": "Karte: {0} · {1} Punkt(e) markiert. Die vorherige Markierung wird ersetzt.",
+    "ja": "マップ: {0} · {1} か所をマークしました。前のマーカーは置き換えられます。"
+  },
+  "Autres points sur d’autres cartes ({0}) :": {
+    "en": "Other points on other maps ({0}):",
+    "de": "Weitere Punkte auf anderen Karten ({0}):",
+    "ja": "ほかのマップ上の地点（{0}件）:"
+  },
+  "La carte du jeu limite l’affichage à {0} points.": {
+    "en": "The game map limits the display to {0} points.",
+    "de": "Die Spielkarte begrenzt die Anzeige auf {0} Punkte.",
+    "ja": "ゲーム内マップの表示は {0} か所までに制限されています。"
+  },
+  "{0} · étape en cours": {
+    "en": "{0} · current step",
+    "de": "{0} · aktueller Schritt",
+    "ja": "{0} · 現在のステップ"
+  },
+  "{0} · prochaine étape": {
+    "en": "{0} · next step",
+    "de": "{0} · nächster Schritt",
+    "ja": "{0} · 次のステップ"
+  },
+  "{0} est déjà terminée.": {
+    "en": "{0} is already completed.",
+    "de": "{0} ist bereits abgeschlossen.",
+    "ja": "{0} はすでに完了しています。"
+  },
+  "{0} · départ": {
+    "en": "{0} · start",
+    "de": "{0} · Start",
+    "ja": "{0} · 開始地点"
+  },
+  "Départ de {0}": {
+    "en": "Start of {0}",
+    "de": "Start von {0}",
+    "ja": "{0} の開始地点"
+  },
+  "Lieu de départ de {0} inconnu dans les données du client.": {
+    "en": "Starting place of {0} unknown in the client data.",
+    "de": "Startort von {0} in den Client-Daten unbekannt.",
+    "ja": "{0} の開始地点はクライアントのデータにありません。"
+  },
+  "{0} · éthérite {1}": {
+    "en": "{0} · aetheryte {1}",
+    "de": "{0} · Ätheryt {1}",
+    "ja": "{0} · エーテライト {1}"
+  },
+  "Aucune quête trouvée pour « {0} ».": {
+    "en": "No quest found for \"{0}\".",
+    "de": "Keine Quest zu „{0}“ gefunden.",
+    "ja": "「{0}」に該当するクエストが見つかりません。"
+  },
+  "Plusieurs quêtes correspondent, relance avec un ID : {0}": {
+    "en": "Several quests match, run again with an ID: {0}",
+    "de": "Mehrere Quests passen, starte erneut mit einer ID: {0}",
+    "ja": "複数のクエストが該当します。IDを指定してもう一度実行してください: {0}"
+  },
+  "Plusieurs objets correspondent, relance avec un ID : {0}": {
+    "en": "Several items match, run again with an ID: {0}",
+    "de": "Mehrere Gegenstände passen, starte erneut mit einer ID: {0}",
+    "ja": "複数のアイテムが該当します。IDを指定してもう一度実行してください: {0}"
+  },
+  "Récolte": {
+    "en": "Gathering",
+    "de": "Sammeln",
+    "ja": "採集"
+  },
+  "{0} niv. {1}{2} · {3}": {
+    "en": "{0} lv. {1}{2} · {3}",
+    "de": "{0} Stufe {1}{2} · {3}",
+    "ja": "{0} Lv{1}{2} · {3}"
+  },
+  "Pêche niv. {0} · {1}": {
+    "en": "Fishing lv. {0} · {1}",
+    "de": "Angeln Stufe {0} · {1}",
+    "ja": "釣り Lv{0} · {1}"
+  },
+  "Aucune progression du vol répertoriée pour la zone actuelle. Indique un nom de zone.": {
+    "en": "No flight progression listed for the current zone. Give a zone name.",
+    "de": "Für das aktuelle Gebiet ist kein Flug-Fortschritt erfasst. Gib einen Gebietsnamen an.",
+    "ja": "現在のエリアには飛行解放の進行状況の登録がありません。エリア名を指定してください。"
+  },
+  "Aucune zone de vol trouvée pour « {0} ».": {
+    "en": "No flight zone found for \"{0}\".",
+    "de": "Kein Flug-Gebiet zu „{0}“ gefunden.",
+    "ja": "「{0}」に該当する飛行エリアが見つかりません。"
+  },
+  "Précise la zone : {0}": {
+    "en": "Specify the zone: {0}",
+    "de": "Gib das Gebiet genauer an: {0}",
+    "ja": "エリアを詳しく指定してください: {0}"
+  },
+  "Le vol est déjà débloqué dans {0}.": {
+    "en": "Flying is already unlocked in {0}.",
+    "de": "Fliegen ist in {0} bereits freigeschaltet.",
+    "ja": "{0} ではすでに飛行が解放されています。"
+  },
+  "Vent éthéré n°{0}": {
+    "en": "Aether current #{0}",
+    "de": "Ätherstrom Nr. {0}",
+    "ja": "風脈 No.{0}"
+  },
+  "Quête de vol {0}": {
+    "en": "Flight quest {0}",
+    "de": "Flug-Quest {0}",
+    "ja": "飛行クエスト {0}"
+  },
+  "Aucun vent manquant localisé dans {0}.": {
+    "en": "No missing aether current located in {0}.",
+    "de": "In {0} wurde kein fehlender Ätherstrom gefunden.",
+    "ja": "{0} には位置が判明している未取得の風脈がありません。"
+  },
+  "Vents éthérés manquants · {0}": {
+    "en": "Missing aether currents · {0}",
+    "de": "Fehlende Ätherströme · {0}",
+    "ja": "未取得の風脈 · {0}"
+  },
+  "Aucun billet de chasse en cours.": {
+    "en": "No hunt bill in progress.",
+    "de": "Kein Jagdauftrag in Bearbeitung.",
+    "ja": "進行中の手配書はありません。"
+  },
+  "Toutes les cibles de tes billets sont terminées. Va valider ta chasse.": {
+    "en": "All the targets of your bills are done. Go and turn in your hunt.",
+    "de": "Alle Ziele deiner Jagdaufträge sind erledigt. Gib deine Jagd ab.",
+    "ja": "手配書の討伐対象はすべて完了しました。報告に行きましょう。"
+  },
+  "Les positions précises des cibles ne sont pas répertoriées. Ouvre le billet en jeu pour voir la zone d’apparition : {0}": {
+    "en": "The exact positions of the targets are not listed. Open the bill in game to see the spawn area: {0}",
+    "de": "Die genauen Positionen der Ziele sind nicht erfasst. Öffne den Jagdauftrag im Spiel, um das Erscheinungsgebiet zu sehen: {0}",
+    "ja": "対象の正確な位置は登録されていません。ゲーム内で手配書を開いて出現エリアを確認してください: {0}"
+  },
+  "zone inconnue": {
+    "en": "unknown zone",
+    "de": "unbekanntes Gebiet",
+    "ja": "エリア不明"
+  },
+  "Cibles de chasse": {
+    "en": "Hunt targets",
+    "de": "Jagdziele",
+    "ja": "討伐対象"
+  }
+}

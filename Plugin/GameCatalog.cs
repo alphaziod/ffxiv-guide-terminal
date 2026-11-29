@@ -100,7 +100,7 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
     }
 
     internal ExcelSheet<T> Sheet<T>(string? name = null) where T : struct, IExcelRow<T> =>
-        game.GetExcelSheet<T>(language, name) ?? throw new InvalidDataException($"Table FFXIV manquante : {name ?? typeof(T).Name}.");
+        game.GetExcelSheet<T>(language, name) ?? throw new InvalidDataException(Loc.F("Table FFXIV manquante : {0}.", name ?? typeof(T).Name));
 
     internal QuestGraph BuildGraph() => new(Sheet<Quest>()
         .Where(row => row.RowId >= 65_536 && !string.IsNullOrWhiteSpace(row.Name.ExtractText()))
@@ -198,7 +198,7 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
             var person = names.GetRowOrDefault(npc)?.Singular.ExtractText();
             if (string.IsNullOrWhiteSpace(person) || index.NpcLevels[npc].FirstOrDefault() is not { RowId: > 0 } level)
                 continue;
-            yield return Pin(level, $"Vendeur {person}") with { Icon = MapIcons.Vendor };
+            yield return Pin(level, Loc.F("Vendeur {0}", person)) with { Icon = MapIcons.Vendor };
         }
     }
 
@@ -290,13 +290,14 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
     {
         var id = item.RowId;
         if (!item.IsUntradable && item.ItemSearchCategory.RowId != 0)
-            yield return "Échangeable. Cherche le nom de l’objet au tableau des ventes si tu y as accès.";
+            // Opening words other commands look for (same keys on their side): "Échangeable", "Source de ces données".
+            yield return Loc.T("Échangeable") + Loc.T(". Cherche le nom de l’objet au tableau des ventes si tu y as accès.");
 
         var communitySources = Supplemental.ItemSources(this, id).ToArray();
         foreach (var source in communitySources)
             yield return source;
         if (communitySources.Length > 0)
-            yield return "Source de ces données communautaires : Lumina Supplemental (Allagan Tools).";
+            yield return Loc.T("Source de ces données") + Loc.T(" communautaires : Lumina Supplemental (Allagan Tools).");
 
         var index = Sources;
         var shops = index.ShopItems[id].GroupBy(row => row.RowId).ToDictionary(group => group.Key);
@@ -314,13 +315,13 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
                     var shopQuest = Sheet<GilShop>().GetRowOrDefault(shop)?.Quest.RowId ?? 0;
                     var requires = rows.SelectMany(row => row.QuestRequired)
                         .Select(row => row.RowId).Append(shopQuest).Where(row => row > 0).Distinct().ToArray();
-                    var locks = requires.Length == 0 ? "" : $" (quête associée : {string.Join(", ", requires.Select(k => $"#{k}"))})";
-                    sellers.Add($"Vendeur : {Join(person, position)}{locks}");
+                    var locks = requires.Length == 0 ? "" : Loc.F(" (quête associée : {0})", string.Join(", ", requires.Select(k => $"#{k}")));
+                    sellers.Add(Loc.F("Vendeur : {0}{1}", Join(person, position), locks));
                 }
             foreach (var seller in sellers.Distinct().Take(10))
                 yield return seller;
             if (sellers.Count == 0)
-                yield return "Vendu en boutique (vendeur non associé dans les données locales).";
+                yield return Loc.T("Vendu en boutique (vendeur non associé dans les données locales).");
         }
 
         var places = index.BasesByItem[id].SelectMany(basis => index.PointsByBase[basis.RowId].Select(row => (Basis: basis, Point: row)))
@@ -337,7 +338,7 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
                 return (Place: Join(territory, place), Name: type, Level: basis.GatheringLevel, At: at);
             }).Where(entry => entry.Place is not null).Distinct().Take(10);
         foreach (var entry in places)
-            yield return $"Récolte : {entry.Place}{(entry.At is null ? "" : $" ({entry.At})")} · {entry.Name} niv. {entry.Level}.";
+            yield return Loc.F("Récolte : {0}{1} · {2} niv. {3}.", entry.Place, entry.At is null ? "" : $" ({entry.At})", entry.Name, entry.Level);
 
         var fishingSpots = index.FishingSpots[id]
             .Select(spot => (Position: Join(Zone(spot.TerritoryType.RowId), Place(spot.PlaceName.RowId)) is { } where &&
@@ -345,17 +346,17 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
                     ? $"{where} ({at})" : Join(Zone(spot.TerritoryType.RowId), Place(spot.PlaceName.RowId)), Level: spot.GatheringLevel))
             .Where(spot => spot.Position is not null).Distinct().ToArray();
         foreach (var spot in fishingSpots.Take(12))
-            yield return $"Pêche : {spot.Position} · point niv. {spot.Level}.";
+            yield return Loc.F("Pêche : {0} · point niv. {1}.", spot.Position, spot.Level);
         if (fishingSpots.Length > 12)
-            yield return $"{fishingSpots.Length - 12} autres points de pêche dans le carnet.";
+            yield return Loc.F("{0} autres points de pêche dans le carnet.", fishingSpots.Length - 12);
 
         foreach (var quest in index.QuestRewards[id].Take(10))
             if (Sheet<Quest>().GetRowOrDefault(quest)?.Name.ExtractText() is { Length: > 0 } name)
-                yield return $"Récompense de quête : {name} [#{quest}].";
+                yield return Loc.F("Récompense de quête : {0} [#{1}].", name, quest);
 
         foreach (var achievement in index.AchievementRewards[id].Take(5))
             if (Sheet<Achievement>().GetRowOrDefault(achievement)?.Name.ExtractText() is { Length: > 0 } name)
-                yield return $"Récompense de haut fait : {name}.";
+                yield return Loc.F("Récompense de haut fait : {0}.", name);
     }
 
     internal static string? Join(string? a, string? b)

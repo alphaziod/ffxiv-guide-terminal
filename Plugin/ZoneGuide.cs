@@ -101,7 +101,6 @@ internal sealed class ZoneIndex
 
 internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAvailability? shared = null)
 {
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private readonly QuestAvailability availability = shared ?? new(data, character);
 
     internal GuideReply Run(GuideRequest request)
@@ -109,9 +108,9 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
         var colour = request.Couleur ?? "toutes";
         var global = QuestGraph.Normalize(request.Query) == "toutes";
         if (colour is not ("toutes" or "bleue" or "rouge"))
-            return GuideReply.Error("Couleur inconnue. Choisis les quêtes bleues ou rouges.");
+            return GuideReply.Error(Loc.T("Couleur inconnue. Choisis les quêtes bleues ou rouges."));
         if (string.IsNullOrWhiteSpace(request.Query) && string.IsNullOrWhiteSpace(request.Etherite) && character.TerritoryId == 0)
-            return GuideReply.Error("La zone actuelle est inconnue. Indique un nom de zone.");
+            return GuideReply.Error(Loc.T("La zone actuelle est inconnue. Indique un nom de zone."));
 
         var index = data.Zones;
         TeleportPoint? filter = null;
@@ -119,9 +118,9 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
         {
             var choices = Guide.Matches(index.Teleports, point => point.Name, request.Etherite).ToArray();
             if (choices.Length == 0)
-                return GuideReply.Error($"Aucune éthérite nommée « {request.Etherite} ».");
+                return GuideReply.Error(Loc.F("Aucune éthérite nommée « {0} ».", request.Etherite));
             if (choices.Length > 1)
-                return GuideReply.Error(["Précise le nom de l’éthérite :", .. choices.Take(12).Select(point => $"  - {point.Name} · {data.Zone(point.TerritoryId)}")]);
+                return GuideReply.Error([Loc.T("Précise le nom de l’éthérite :"), .. choices.Take(12).Select(point => $"  - {point.Name} · {data.Zone(point.TerritoryId)}")]);
             filter = choices[0];
         }
 
@@ -140,19 +139,19 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
             var zones = index.TerritoryIds.Select(id => (Id: id, Name: data.Zone(id) ?? "")).Distinct().ToArray();
             var choices = Guide.Matches(zones, zone => zone.Name, request.Query).ToArray();
             if (choices.Length == 0)
-                return GuideReply.Error($"Zone introuvable pour « {request.Query} ».");
+                return GuideReply.Error(Loc.F("Zone introuvable pour « {0} ».", request.Query));
             if (choices.Select(zone => zone.Name).Distinct().Skip(1).Any())
-                return GuideReply.Error(["Précise le nom de la zone :", .. choices.Select(zone => zone.Name).Distinct().Take(12)]);
+                return GuideReply.Error([Loc.T("Précise le nom de la zone :"), .. choices.Select(zone => zone.Name).Distinct().Take(12)]);
             territories = choices.Select(zone => zone.Id).ToArray();
         }
 
-        var scope = colour == "bleue" ? "quêtes bleues uniques" : "quêtes uniques";
-        var lines = new List<string> { $"Bilan des {scope} · hors quotidiennes, répétables, saisonnières et variantes verrouillées par un choix." };
+        var scope = colour == "bleue" ? Loc.T("quêtes bleues uniques") : Loc.T("quêtes uniques");
+        var lines = new List<string> { Loc.F("Bilan des {0} · hors quotidiennes, répétables, saisonnières et variantes verrouillées par un choix.", scope) };
         var job = data.Sheet<ClassJob>().GetRowOrDefault(character.CurrentJobId)?.Name.ExtractText();
         if (!string.IsNullOrWhiteSpace(job) && character.CurrentJobLevel > 0)
-            lines.Add($"Job actuel · {job} niveau {character.CurrentJobLevel}. Les états reposent sur les conditions répertoriées.");
+            lines.Add(Loc.F("Job actuel · {0} niveau {1}. Les états reposent sur les conditions répertoriées.", job, character.CurrentJobLevel));
         if (colour == "rouge")
-            lines.Add("Le bilan inclut tous les états de la sélection. Le détail rouge affiche les blocages connus avec le type d’icône d’origine.");
+            lines.Add(Loc.T("Le bilan inclut tous les états de la sélection. Le détail rouge affiche les blocages connus avec le type d’icône d’origine."));
         var firstSection = lines.Count;
         var sections = new List<(uint Territory, string Name, List<object> Quests)>();
         var breakdown = new List<(string Name, Progress Count)>();
@@ -164,8 +163,8 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
                 continue;
             var all = Entries(index.Quests(territory), points, filter, colour).ToArray();
             var progress = CountProgress(all);
-            var name = territory == 0 ? "Lieu de départ indéterminé" :
-                data.Zone(territory) is { Length: > 0 } label ? label : $"Zone #{territory}";
+            var name = territory == 0 ? Loc.T("Lieu de départ indéterminé") :
+                data.Zone(territory) is { Length: > 0 } label ? label : Loc.F("Zone #{0}", territory);
             if (global)
             {
                 breakdown.Add((name, progress));
@@ -174,72 +173,78 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
             }
 
             var entries = all.Where(entry => ShouldList(entry, colour)).ToArray();
-            lines.Add($"{name} — {entries.Length} quête(s) dans le détail");
+            lines.Add(Loc.F("{0} — {1} quête(s) dans le détail", name, entries.Length));
             var listed = new List<object>();
             sections.Add((territory, name, listed));
             AppendProgress(lines, progress);
             foreach (var group in entries.GroupBy(entry => entry.Nearest).OrderBy(group => group.Key?.Name, StringComparer.Ordinal))
             {
                 var aether = group.Key;
-                var network = aether is not null && aether.TerritoryId != territory ? " · via le réseau urbain" : "";
-                var transport = aether is null ? "" : character.UnlockedAetherytes.Contains(aether.Id) ? " · TP disponible" : " · à harmoniser";
-                lines.Add(aether is null ? "Éthérite indéterminée" : $"{aether.Name}{transport}{network}");
+                var network = aether is not null && aether.TerritoryId != territory ? Loc.T(" · via le réseau urbain") : "";
+                var transport = aether is null ? "" : character.UnlockedAetherytes.Contains(aether.Id) ? Loc.T(" · TP disponible") : Loc.T(" · à harmoniser");
+                lines.Add(aether is null ? Loc.T("Éthérite indéterminée") : $"{aether.Name}{transport}{network}");
                 foreach (var entry in group.OrderBy(entry => entry.Sequence is null).ThenBy(entry => entry.Access?.Blockers.Length ?? 0)
                     .ThenBy(entry => entry.Located.Quest.ClassJobLevel[0]).ThenBy(entry => entry.Located.Quest.RowId))
                 {
                     var quest = entry.Located.Quest;
-                    var state = entry.Sequence.HasValue ? "en cours" : entry.Access!.Status;
+                    var state = entry.Sequence.HasValue ? "en cours" : entry.Access!.Status;   // categories of the data, kept in French
                     var category = entry.Located.Blue ? "bleue" : "non bleue";
-                    lines.Add($"  - [{category} · {state}] {quest.Name.ExtractText()} [#{quest.RowId}] · niv. {quest.ClassJobLevel[0]}");
+                    var shownState = entry.Sequence.HasValue ? Loc.T("en cours") : entry.Access!.StatusLabel;
+                    lines.Add("  - " + Loc.F("[{0} · {1}] {2} [#{3}] · niv. {4}", Loc.T(category), shownState, quest.Name.ExtractText(), quest.RowId, quest.ClassJobLevel[0]));
                     var (x, y) = StructuredPoints.At(data, entry.Located.Start);
                     listed.Add(new { id = quest.RowId, nom = quest.Name.ExtractText(), etat = state, couleur = category, niveau = (int)quest.ClassJobLevel[0], x, y });
                     if (data.StartingPoint(quest) is { } start)
-                        lines.Add($"    Départ : {start}.");
+                        lines.Add("    " + Loc.F("Départ : {0}.", start));
                     if (entry.Alternative is { } alternate)
-                        lines.Add($"    Autre TP disponible : {alternate.Name}.");
+                        lines.Add("    " + Loc.F("Autre TP disponible : {0}.", alternate.Name));
                     if (entry.Access is { } access)
                     {
                         lines.AddRange(access.Blockers.Select(reason => $"    - {reason}"));
                         if (access.JobSwitch is { } jobHint)
                             lines.Add($"    - {jobHint}");
-                        lines.AddRange(access.Unknowns.Select(reason => $"    - À vérifier : {reason}"));
+                        lines.AddRange(access.Unknowns.Select(reason => "    - " + Loc.F("À vérifier : {0}", reason)));
                     }
                     if (entry.Sequence is byte step)
                         foreach (var task in data.ActiveObjectives(quest, step))
-                            lines.Add($"    Objectif : {task}.");
+                            lines.Add("    " + Loc.F("Objectif : {0}.", task));
                     var next = index.NextInSeries(quest.RowId).Where(node => !character.Completed(node.Id)).Take(4).ToArray();
                     if (next.Length > 0)
-                        lines.Add($"    Suite : {string.Join(" · ", next.Take(3).Select(node => data.Graph.Display(node.Id)))}{(next.Length > 3 ? " · …" : "")}.");
+                        // The terminal recognises this line by its opening word ("Suite :", same key on its side).
+                        lines.Add("    " + Loc.T("Suite :") + $" {string.Join(" · ", next.Take(3).Select(node => data.Graph.Display(node.Id)))}{(next.Length > 3 ? " · …" : "")}.");
                 }
             }
         }
 
         if (global)
         {
-            lines.Add(filter is null ? "Progression globale" : $"Progression autour de {filter.Name}");
+            lines.Add(filter is null ? Loc.T("Progression globale") : Loc.F("Progression autour de {0}", filter.Name));
             var overall = SumProgress(breakdown.Select(zone => zone.Count));
             AppendProgress(lines, overall);
-            lines.Add($"{(colour == "bleue" ? "Quêtes bleues" : "Quêtes")} faites · {overall.Done} ({Percent(overall.Done, overall.Total)}) · pas faites · {overall.Remaining} ({Percent(overall.Remaining, overall.Total)}).");
-            lines.Add("Par extension");
+            lines.Add(Loc.F("{0} faites · {1} ({2}) · pas faites · {3} ({4}).", colour == "bleue" ? Loc.T("Quêtes bleues") : Loc.T("Quêtes"),
+                overall.Done, Percent(overall.Done, overall.Total), overall.Remaining, Percent(overall.Remaining, overall.Total)));
+            lines.Add(Loc.T("Par extension"));
             foreach (var expansion in everything.GroupBy(entry => entry.Located.Quest.Expansion.RowId).OrderBy(group => group.Key))
             {
                 var count = CountProgress(expansion);
                 if (count.Total == 0)
                     continue;
                 var label = data.Sheet<ExVersion>().GetRowOrDefault(expansion.Key)?.Name.ExtractText();
-                lines.Add($"{(string.IsNullOrWhiteSpace(label) ? $"Extension #{expansion.Key}" : label)} — {count.Done}/{count.Total} faites ({Percent(count.Done, count.Total)}) · {count.Remaining} pas faites ({Percent(count.Remaining, count.Total)}) · {count.Accessible} accessibles · {count.Blocked} bloquées · {count.Active} en cours · {count.Unconfirmed} à confirmer");
+                lines.Add(Loc.F("{0} — {1}/{2} faites ({3}) · {4} pas faites ({5}) · {6} accessibles · {7} bloquées · {8} en cours · {9} à confirmer",
+                    string.IsNullOrWhiteSpace(label) ? Loc.F("Extension #{0}", expansion.Key) : label, count.Done, count.Total, Percent(count.Done, count.Total),
+                    count.Remaining, Percent(count.Remaining, count.Total), count.Accessible, count.Blocked, count.Active, count.Unconfirmed));
             }
-            lines.Add("Détail par zone");
+            lines.Add(Loc.T("Détail par zone"));
             foreach (var zone in breakdown.Where(zone => zone.Count.Total > 0).GroupBy(zone => zone.Name)
-                .OrderBy(zone => zone.Key, StringComparer.Create(French, false)))
+                .OrderBy(zone => zone.Key, StringComparer.Create(Gil.Culture, false)))
             {
                 var count = SumProgress(zone.Select(part => part.Count));
-                lines.Add($"{zone.Key} — {Completion(count)} · {count.Accessible} accessibles · {count.Blocked} {BlockedSplit(count)} · {count.Active} en cours · {count.Unconfirmed} à confirmer");
+                lines.Add(Loc.F("{0} — {1} · {2} accessibles · {3} {4} · {5} en cours · {6} à confirmer", zone.Key, Completion(count), count.Accessible, count.Blocked,
+                    BlockedSplit(count), count.Active, count.Unconfirmed));
             }
         }
 
         if (lines.Count == firstSection)
-            return GuideReply.Error("Cette éthérite ne dessert pas la zone demandée.");
+            return GuideReply.Error(Loc.T("Cette éthérite ne dessert pas la zone demandée."));
         // One zone: structured quest list. The global balance (`zone toutes`) and multi-zone answers stay text only.
         return new GuideReply(true, lines)
         {
@@ -275,17 +280,18 @@ internal sealed class ZoneGuide(GameCatalog data, ICharacter character, QuestAva
 
     private static bool IsUnique(Quest quest) => !quest.IsRepeatable && quest.DailyQuestPool == 0;
 
-    private static string Percent(int count, int total) => total == 0 ? "—" : $"{(100d * count / total).ToString("0.#", French)} %";
-    private static string Completion(Progress progress) => $"{progress.Done}/{progress.Total} terminées ({Percent(progress.Done, progress.Total)})";
-    private static string BlockedSplit(Progress progress) => $"bloquées ({progress.BlockedBlue} bleues, {progress.BlockedOther} non bleues)";
+    private static string Percent(int count, int total) => total == 0 ? "—" : Loc.F("{0} %", Gil.Rate(100d * count / total));
+    private static string Completion(Progress progress) => Loc.F("{0}/{1} terminées ({2})", progress.Done, progress.Total, Percent(progress.Done, progress.Total));
+    private static string BlockedSplit(Progress progress) => Loc.F("bloquées ({0} bleues, {1} non bleues)", progress.BlockedBlue, progress.BlockedOther);
 
     private static void AppendProgress(List<string> lines, Progress progress)
     {
-        lines.Add($"Progression — {Completion(progress)}.");
+        lines.Add(Loc.F("Progression — {0}.", Completion(progress)));
         if (progress.Remaining == 0)
             return;
         string Share(int count) => $"{count} ({Percent(count, progress.Remaining)})";
-        lines.Add($"Parmi les {progress.Remaining} restantes — {Share(progress.Accessible)} accessibles · {Share(progress.Blocked)} {BlockedSplit(progress)} · {Share(progress.Active)} en cours · {Share(progress.Unconfirmed)} à confirmer.");
+        lines.Add(Loc.F("Parmi les {0} restantes — {1} accessibles · {2} {3} · {4} en cours · {5} à confirmer.", progress.Remaining, Share(progress.Accessible),
+            Share(progress.Blocked), BlockedSplit(progress), Share(progress.Active), Share(progress.Unconfirmed)));
     }
 
     /// <summary>

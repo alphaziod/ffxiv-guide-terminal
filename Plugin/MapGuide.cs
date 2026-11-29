@@ -80,11 +80,11 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
     internal GuideReply Run(string target, string query)
     {
         if (map is null)
-            return GuideReply.Error("La carte du jeu n’est pas accessible dans cette session.");
+            return GuideReply.Error(Loc.T("La carte du jeu n’est pas accessible dans cette session."));
         var kind = QuestGraph.Normalize(target);
         if (kind is "efface" or "effacer" or "retire" or "aucun")
             return map.Clear() is { } failure ? GuideReply.Error(failure)
-                : new GuideReply(true, ["Marqueur retiré de la carte."]) { Data = new MapData(null, 0, [], [], true) };
+                : new GuideReply(true, [Loc.T("Marqueur retiré de la carte.")]) { Data = new MapData(null, 0, [], [], true) };
 
         var (title, pins, error) = kind switch
         {
@@ -92,12 +92,12 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             "objet" => Item(query),
             "vents" or "vent" or "vol" => Currents(query),
             "chasse" => Hunt(),
-            _ => ("", Array.Empty<MapPin>(), "Indique quoi marquer : quete, objet, vents, chasse ou efface."),
+            _ => ("", Array.Empty<MapPin>(), Loc.T("Indique quoi marquer : quete, objet, vents, chasse ou efface.")),
         };
         if (error is not null)
             return GuideReply.Error(error);
         if (pins.Length == 0)
-            return GuideReply.Error($"{title} : aucune position connue à marquer.");
+            return GuideReply.Error(Loc.F("{0} : aucune position connue à marquer.", title));
 
         // The game shows one map at a time: keep the map with the most points, preferring the current zone.
         var chosen = pins.GroupBy(pin => pin.MapId)
@@ -106,16 +106,16 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
         if (map.Show(chosen, title) is { } failed)
             return GuideReply.Error(failed);
 
-        var lines = new List<string> { $"Carte : {title} · {chosen.Length} point(s) marqué(s). Le marqueur précédent est remplacé." };
+        var lines = new List<string> { Loc.F("Carte : {0} · {1} point(s) marqué(s). Le marqueur précédent est remplacé.", title, chosen.Length) };
         lines.AddRange(chosen.Select(pin => $"  - {pin.Label}"));
         var elsewhere = pins.Where(pin => pin.MapId != chosen[0].MapId).ToArray();
         if (elsewhere.Length > 0)
         {
-            lines.Add($"Autres points sur d’autres cartes ({elsewhere.Length}) :");
+            lines.Add(Loc.F("Autres points sur d’autres cartes ({0}) :", elsewhere.Length));
             lines.AddRange(elsewhere.Take(8).Select(pin => $"  - {pin.Label}"));
         }
         if (pins.Length - elsewhere.Length > MaxPins)
-            lines.Add($"La carte du jeu limite l’affichage à {MaxPins} points.");
+            lines.Add(Loc.F("La carte du jeu limite l’affichage à {0} points.", MaxPins));
         return new GuideReply(true, lines)
         {
             Data = new MapData(title, chosen.Length, chosen.Select(pin => StructuredPoints.Point(data, pin)).ToArray(),
@@ -136,21 +136,21 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             var spots = quest.TodoParams.Where(entry => entry.ToDoCompleteSeq == next)
                 .SelectMany(entry => entry.ToDoLocation).Where(location => location.RowId > 0)
                 .Select(location => location.ValueNullable).OfType<Level>().Where(level => level.Territory.RowId > 0)
-                .Select(level => data.Pin(level, $"{name} · étape en cours") with { Icon = MapIcons.Quest(data, quest) }).ToArray();
+                .Select(level => data.Pin(level, Loc.F("{0} · étape en cours", name)) with { Icon = MapIcons.Quest(data, quest) }).ToArray();
             if (spots.Length > 0)
-                return ($"{name} · prochaine étape", spots, null);
+                return (Loc.F("{0} · prochaine étape", name), spots, null);
         }
         if (character.Completed(quest.RowId))
-            return ("", [], $"{name} est déjà terminée.");
+            return ("", [], Loc.F("{0} est déjà terminée.", name));
         return quest.IssuerLocation.ValueNullable is { } start && start.Territory.RowId > 0
-            ? ($"{name} · départ", [WithAetheryte(data.Pin(start, $"Départ de {name}"), start) with { Icon = MapIcons.Quest(data, quest) }], null)
-            : ("", [], $"Lieu de départ de {name} inconnu dans les données du client.");
+            ? (Loc.F("{0} · départ", name), [WithAetheryte(data.Pin(start, Loc.F("Départ de {0}", name)), start) with { Icon = MapIcons.Quest(data, quest) }], null)
+            : ("", [], Loc.F("Lieu de départ de {0} inconnu dans les données du client.", name));
     }
 
     /// <summary>Adds the nearest aetheryte to a pin's text ("… · éthérite Glas des revenants"): where to teleport.</summary>
     private MapPin WithAetheryte(MapPin pin, Level level) =>
         ZoneIndex.Nearest(level, data.Zones.TeleportsFor(level.Territory.RowId).ToArray()) is { } aetheryte
-            ? pin with { Label = $"{pin.Label} · éthérite {aetheryte.Name}" }
+            ? pin with { Label = Loc.F("{0} · éthérite {1}", pin.Label, aetheryte.Name) }
             : pin;
 
     private Quest? ResolveQuest(string query, out string? error)
@@ -163,15 +163,15 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
                 id += 65_536;
             if (graph.Quests.ContainsKey(id))
                 return data.Sheet<Quest>().GetRow(id);
-            error = $"Quête #{id} introuvable.";
+            error = Loc.F("Quête #{0} introuvable.", id);
             return null;
         }
         var results = Guide.Matches(graph.Quests.Values, row => row.Name, query).Take(12).ToArray();
         if (results.Length == 1)
             return data.Sheet<Quest>().GetRow(results[0].Id);
         error = results.Length == 0
-            ? $"Aucune quête trouvée pour « {query} »."
-            : "Plusieurs quêtes correspondent, relance avec un ID : " + string.Join(" · ", results.Select(row => graph.Display(row.Id)));
+            ? Loc.F("Aucune quête trouvée pour « {0} ».", query)
+            : Loc.F("Plusieurs quêtes correspondent, relance avec un ID : {0}", string.Join(" · ", results.Select(row => graph.Display(row.Id))));
         return null;
     }
 
@@ -182,8 +182,8 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             ? sheet.Where(item => item.RowId == id && id > 0).ToArray()
             : Guide.Matches(sheet.Where(item => item.RowId > 0), item => item.Name.ExtractText(), query).Take(12).ToArray();
         if (items.Length != 1)
-            return ("", [], items.Length == 0 ? $"Aucun objet trouvé pour « {query} »."
-                : "Plusieurs objets correspondent, relance avec un ID : " + string.Join(" · ", items.Select(item => $"{item.Name.ExtractText()} [#{item.RowId}]")));
+            return ("", [], items.Length == 0 ? Loc.F("Aucun objet trouvé pour « {0} ».", query)
+                : Loc.F("Plusieurs objets correspondent, relance avec un ID : {0}", string.Join(" · ", items.Select(item => $"{item.Name.ExtractText()} [#{item.RowId}]"))));
         var target = items[0];
         var name = target.Name.ExtractText();
         var pins = new List<MapPin>();
@@ -195,14 +195,14 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             if (index.PointsByBase[basis.RowId].FirstOrDefault() is not { RowId: > 0 } point ||
                 exported.GetRowOrDefault(basis.RowId) is not { } spot || (spot.X == 0 && spot.Y == 0))
                 continue;
-            var type = data.Sheet<GatheringType>().GetRowOrDefault(basis.GatheringType.RowId)?.Name.ExtractText() ?? "Récolte";
+            var type = data.Sheet<GatheringType>().GetRowOrDefault(basis.GatheringType.RowId)?.Name.ExtractText() ?? Loc.T("Récolte");
             var area = data.Place(point.PlaceName.RowId);
-            if (data.Pin(point.TerritoryType.RowId, new Vector2(spot.X, spot.Y), $"{type} niv. {basis.GatheringLevel}{(string.IsNullOrWhiteSpace(area) ? "" : $" · {area}")} · {name}", spot.Radius) is { } pin)
+            if (data.Pin(point.TerritoryType.RowId, new Vector2(spot.X, spot.Y), Loc.F("{0} niv. {1}{2} · {3}", type, basis.GatheringLevel, string.IsNullOrWhiteSpace(area) ? "" : $" · {area}", name), spot.Radius) is { } pin)
                 pins.Add(pin with { Icon = MapIcons.Gathering(data, basis.GatheringType.RowId) });
         }
 
         foreach (var spot in index.FishingSpots[target.RowId])
-            if (data.FishingSpotWorld(spot) is { } world && data.Pin(spot.TerritoryType.RowId, world, $"Pêche niv. {spot.GatheringLevel} · {data.Place(spot.PlaceName.RowId)}", spot.Radius / FishingRadiusScale) is { } pin)
+            if (data.FishingSpotWorld(spot) is { } world && data.Pin(spot.TerritoryType.RowId, world, Loc.F("Pêche niv. {0} · {1}", spot.GatheringLevel, data.Place(spot.PlaceName.RowId)), spot.Radius / FishingRadiusScale) is { } pin)
                 pins.Add(pin with { Icon = MapIcons.Fishing });
 
         foreach (var vendor in data.Vendors(target.RowId).Take(MaxPins))
@@ -223,45 +223,45 @@ internal sealed class MapGuide(GameCatalog data, ICharacter character, IMapDispl
             var set = data.Sheet<TerritoryType>().GetRowOrDefault(territory)?.AetherCurrentCompFlgSet.RowId;
             region = regions.FirstOrDefault(row => row.Set.RowId == set);
             if (region is null)
-                return ("", [], "Aucune progression du vol répertoriée pour la zone actuelle. Indique un nom de zone.");
+                return ("", [], Loc.T("Aucune progression du vol répertoriée pour la zone actuelle. Indique un nom de zone."));
         }
         else
         {
             var entries = regions.SelectMany(row => row.TerritoryIds.Select(id => (Region: row, Territory: id, Name: data.Zone(id) ?? ""))).ToArray();
             var matches = Guide.Matches(entries, entry => entry.Name, query).ToArray();
             if (matches.Length == 0)
-                return ("", [], $"Aucune zone de vol trouvée pour « {query} ».");
+                return ("", [], Loc.F("Aucune zone de vol trouvée pour « {0} ».", query));
             if (matches.Select(entry => entry.Name).Distinct().Skip(1).Any())
-                return ("", [], "Précise la zone : " + string.Join(", ", matches.Select(entry => entry.Name).Distinct().Take(12)));
+                return ("", [], Loc.F("Précise la zone : {0}", string.Join(", ", matches.Select(entry => entry.Name).Distinct().Take(12))));
             (region, territory) = (matches[0].Region, matches[0].Territory);
         }
-        var zone = data.Zone(territory) ?? $"Zone #{territory}";
+        var zone = data.Zone(territory) ?? Loc.F("Zone #{0}", territory);
         if (character.FlyingZones.Contains(region.Set.RowId))
-            return ("", [], $"Le vol est déjà débloqué dans {zone}.");
+            return ("", [], Loc.F("Le vol est déjà débloqué dans {0}.", zone));
         var pins = new List<MapPin>();
         foreach (var current in region.Currents.Where(row => row.QuestId == 0 && !character.AttunedCurrents.Contains(row.Row.RowId)))
             if (current.Location is { } level)
-                pins.Add(data.Pin(level, $"Vent éthéré n°{current.FieldNumber}") with { Icon = MapIcons.AetherCurrent });
+                pins.Add(data.Pin(level, Loc.F("Vent éthéré n°{0}", current.FieldNumber)) with { Icon = MapIcons.AetherCurrent });
         foreach (var current in region.Currents.Where(row => row.QuestId != 0 && !character.AttunedCurrents.Contains(row.Row.RowId)))
             if (!character.Completed(current.QuestId) && data.Sheet<Quest>().GetRowOrDefault(current.QuestId) is { } quest &&
                 quest.IssuerLocation.ValueNullable is { } start && start.Territory.RowId > 0 && character.Sequence(current.QuestId) is null)
-                pins.Add(data.Pin(start, $"Quête de vol {quest.Name.ExtractText()}") with { Icon = MapIcons.Quest(data, quest) });
+                pins.Add(data.Pin(start, Loc.F("Quête de vol {0}", quest.Name.ExtractText())) with { Icon = MapIcons.Quest(data, quest) });
         return pins.Count == 0
-            ? ("", [], $"Aucun vent manquant localisé dans {zone}.")
-            : ($"Vents éthérés manquants · {zone}", pins.ToArray(), null);
+            ? ("", [], Loc.F("Aucun vent manquant localisé dans {0}.", zone))
+            : (Loc.F("Vents éthérés manquants · {0}", zone), pins.ToArray(), null);
     }
 
     private (string, MapPin[], string?) Hunt()
     {
         if (character.HuntBills.Count == 0)
-            return ("", [], "Aucun billet de chasse en cours.");
+            return ("", [], Loc.T("Aucun billet de chasse en cours."));
         var targets = new HuntGuide(data, character).Targets().Where(target => target.Kills < target.Needed).ToArray();
         if (targets.Length == 0)
-            return ("", [], "Toutes les cibles de tes billets sont terminées. Va valider ta chasse.");
+            return ("", [], Loc.T("Toutes les cibles de tes billets sont terminées. Va valider ta chasse."));
         var pins = targets.SelectMany(target => target.Pins).ToArray();
         if (pins.Length == 0)
-            return ("", [], "Les positions précises des cibles ne sont pas répertoriées. Ouvre le billet en jeu pour voir la zone d’apparition : "
-                + string.Join(" · ", targets.Select(target => $"{target.Name} ({data.Zone(target.TerritoryId) ?? "zone inconnue"})")));
-        return ("Cibles de chasse", pins, null);
+            return ("", [], Loc.F("Les positions précises des cibles ne sont pas répertoriées. Ouvre le billet en jeu pour voir la zone d’apparition : {0}",
+                string.Join(" · ", targets.Select(target => $"{target.Name} ({data.Zone(target.TerritoryId) ?? Loc.T("zone inconnue")})"))));
+        return (Loc.T("Cibles de chasse"), pins, null);
     }
 }
