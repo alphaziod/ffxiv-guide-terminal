@@ -12,9 +12,13 @@ from textual.suggester import SuggestFromList
 from textual.widgets import Button, Checkbox, DataTable, Input, Label, Select, Static
 
 try:
+    from . import i18n
     from .commands import sensitive
 except ImportError:  # run as a plain script
+    import i18n
     from commands import sensitive
+
+_ = i18n._
 
 
 class Prompt(Input):
@@ -23,11 +27,14 @@ class Prompt(Input):
     BINDINGS = [Binding("up", "older", show=False), Binding("down", "newer", show=False)]
 
     def __init__(self, suggestions):
-        super().__init__(id="prompt", placeholder="Commande ou question · → complète",
+        super().__init__(id="prompt", placeholder=_("Commande ou question · → complète"),
                          suggester=SuggestFromList(suggestions, case_sensitive=False))
         self.history: list[str] = []
         self.position = 0
         self.draft = ""
+
+    def translate(self) -> None:
+        self.placeholder = _("Commande ou question · → complète")
 
     def remember(self, text: str) -> None:
         if not self.history or self.history[-1] != text:
@@ -97,7 +104,7 @@ class CommandForm(ModalScreen):
             yield Static(Text(view.command.help), classes="dialog-copy")
             with VerticalScroll(classes="dialog-fields"):
                 if view.field:
-                    yield Label(Text(view.field + (" (requis)" if view.required else "")))
+                    yield Label(Text(_("{field} (requis)", field=view.field) if view.required else view.field))
                     yield Input(value=self.query_text, id="argument", max_length=250, placeholder=view.field)
                 groups = {}
                 for option in view.command.options:
@@ -110,7 +117,7 @@ class CommandForm(ModalScreen):
                     if option.value:
                         yield Label(Text(option.label))
                         if option.choices:
-                            yield Select([(choice, choice) for choice in option.choices], id=id_, prompt="Par défaut")
+                            yield Select([(choice, choice) for choice in option.choices], id=id_, prompt=_("Par défaut"))
                         else:
                             yield Input(value=self.values.get(option.key, ""), id=id_, placeholder=str(option.default) if option.default is not None else option.value,
                                         type="integer" if option.value == "GILS" else "text", max_length=250)
@@ -119,12 +126,12 @@ class CommandForm(ModalScreen):
                 for key, options in groups.items():
                     if any(opt.flag in view.argv for opt in options):
                         continue
-                    yield Label("Type de quêtes" if key == "couleur" else "Note manuelle")
-                    yield Select([(opt.label, opt.flag) for opt in options], id=f"group-{key}", prompt="Par défaut")
+                    yield Label(_("Type de quêtes") if key == "couleur" else _("Note manuelle"))
+                    yield Select([(opt.label, opt.flag) for opt in options], id=f"group-{key}", prompt=_("Par défaut"))
             yield Static("", classes="dialog-error", id="form-error", markup=False)
             with Horizontal(classes="dialog-buttons"):
-                yield Button("Exécuter", variant="primary", id="run-form")
-                yield Button("Fermer", id="cancel-form")
+                yield Button(_("Exécuter"), variant="primary", id="run-form")
+                yield Button(_("Fermer"), id="cancel-form")
 
     def on_mount(self):
         for option in self.view.command.options:
@@ -184,11 +191,11 @@ class ConfirmCommand(ModalScreen):
 
     def compose(self):
         with Vertical(classes="dialog"):
-            yield Static("Confirmer l’action", classes="dialog-title")
+            yield Static(_("Confirmer l’action"), classes="dialog-title")
             yield Static(Text(self.text + "\n" + self.warning), classes="dialog-copy")
             with Horizontal(classes="dialog-buttons"):
-                yield Button("Annuler", id="cancel-command")
-                yield Button("Confirmer", variant="warning", id="confirm-command")
+                yield Button(_("Annuler"), id="cancel-command")
+                yield Button(_("Confirmer"), variant="warning", id="confirm-command")
 
     def action_cancel(self):
         self.dismiss(False)
