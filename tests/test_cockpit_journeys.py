@@ -339,6 +339,22 @@ class SearchAndSettingsJourney(Journey):
             self.assertEqual(again.marker_binding, "f9")
 
 
+class LanguageJourney(Journey):
+    async def test_settings_language_choice_is_saved_and_the_environment_stays_first(self):
+        app = Cockpit()
+        async with app.run_test(size=self.size) as pilot:
+            app.open_space("reglages")
+            await self.wait(pilot, lambda: app.page.kind == "settings")
+            choice = app.query_one("#set-language")
+            self.assertEqual([value for _label, value in choice._options if value is not Select.BLANK], ["fr", "en", "de", "ja"])
+            self.assertIn("FFXIV_GUIDE_LANG", app.query_one("#set-language-note").render().plain)  # the tests run with it set
+            choice.value = "de"
+            app.query_one("#save-settings").focus()
+            await pilot.press("enter")
+            await self.wait(pilot, lambda: paths.settings().get("langue") == "de", "la langue est enregistrée")
+            self.assertEqual(app.query_one("#lbl-language").render().plain, "Langue")   # FFXIV_GUIDE_LANG=fr stays first
+
+
 class NewsJourney(Journey):
     async def test_dashboard_news_world_status_follow_and_markers_still_there(self):
         import tempfile
