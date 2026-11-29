@@ -1,5 +1,7 @@
 # Guide FFXIV Terminal
 
+**Français** · [English](README.en.md)
+
 Assistant **en lecture seule** pour **Final Fantasy XIV**, utilisable depuis un terminal sous **Windows** ou **Linux**.
 Un plugin [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) lit l'état de ton personnage dans le jeu ; deux
 commandes y répondent dans le terminal :
@@ -10,10 +12,6 @@ commandes y répondent dans le terminal :
 
 Le guide ne joue pas à ta place : il ne fait que lire et expliquer (seule la commande `carte` pose des marqueurs
 sur la carte du jeu). Les réponses sont en français.
-
-> *English: read-only FFXIV assistant for the terminal (Windows and Linux). Install the plugin from the custom
-> Dalamud repository below, then the `ff14` / `ffxiv-guide` commands. Answers are in French for now; item and quest
-> names follow your game data.*
 
 ## Ce que ça fait
 
