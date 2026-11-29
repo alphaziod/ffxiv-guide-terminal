@@ -11,15 +11,51 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable
 
+try:
+    from . import i18n
+except ImportError:  # run as a script (tui.py)
+    import i18n
+
+_ = i18n._
+
 
 COORDINATES = re.compile(r"\bX\s*[-−]?\d+(?:[.,]\d+)?\s*[·,;/]\s*Y\s*[-−]?\d+(?:[.,]\d+)?\b", re.IGNORECASE)
 IDENTIFIER = re.compile(r"\[#(?P<id>\d+)\]")
-GILS = re.compile(r"(?:≈\s*)?(?P<amount>\d[\d\s\u00a0\u202f]*)\s*gils?", re.IGNORECASE)
 QUANTITY = re.compile(r"[×x](?P<amount>\d[\d\s\u00a0\u202f]*)")
-LEVEL = re.compile(r"(?:niv\.|niveau)\s*(?P<level>\d+)", re.IGNORECASE)
 QUEST_ROW = re.compile(
     r"^\s*(?:[-–]\s*)?(?:\[(?P<state>[^]]+)\]\s*)?(?P<name>.+?)\s*\[#(?P<id>\d+)\](?P<rest>.*)$"
 )
+
+
+def _alternatives(*markers: str, extra: tuple[str, ...] = ()) -> str:
+    """Regex alternation of every language's version of the French markers (longest first)."""
+    words = list(extra)
+    for marker in markers:
+        words += [re.escape(form) for form in i18n.forms(marker)]
+    return "|".join(sorted(dict.fromkeys(words), key=len, reverse=True))
+
+
+def gils_pattern() -> re.Pattern:
+    """An amount of gils as the plugin words it, in the current or any other language."""
+    return re.compile(r"(?:≈\s*)?(?P<amount>\d[\d\s\u00a0\u202f]*)\s*(?:" + _alternatives("gils", extra=("gils?",)) + ")", re.IGNORECASE)
+
+
+def level_pattern() -> re.Pattern:
+    return re.compile(r"(?:" + _alternatives("niv.", "niveau") + r")\s*(?P<level>\d+)", re.IGNORECASE)
+
+
+def marker_prefix(text: str, *markers: str, fold: bool = False) -> str:
+    """The version (in any language) of one of the French markers that the text starts with, else "".
+    With fold, the text is already casefolded and so are the markers."""
+    for marker in markers:
+        for form in i18n.forms(marker):
+            if text.startswith(form.casefold() if fold else form):
+                return form.casefold() if fold else form
+    return ""
+
+
+def starts_with_marker(text: str, *markers: str, fold: bool = False) -> bool:
+    return bool(marker_prefix(text, *markers, fold=fold))
 
 
 @dataclass(frozen=True)
@@ -92,7 +128,7 @@ def map_points(reply, data=None) -> Section | None:
                 rows.append(Row((stripped[2:].strip(), "—", "—"), (stripped[2:],), (), argv))
     if not rows:
         return None
-    return Section("Points marqués", ("Point", "Zone", "Coordonnées"), tuple(rows))
+    return Section(_("Points marqués"), (_("Point"), _("Zone"), _("Coordonnées")), tuple(rows))
 ITEM_MODES = {
     "objet", "butin", "vente", "transfo", "inventaire", "ventes", "prix", "liquidite",
     "arbitrage", "investissement", "vendeur", "mirage",
@@ -121,6 +157,10 @@ DETAIL_KEYS = {
 ITEM_ID_KEYS = ("objet", "item", "itemId")
 
 
+def _label(key: str) -> str:
+    return _(LABELS[key]) if key in LABELS else _humanize(key)
+
+
 def _mode(reply) -> str:
     return str(reply.argv[0]) if getattr(reply, "argv", ()) else str(getattr(reply, "command", "")).split(" ", 1)[0]
 
@@ -133,7 +173,7 @@ def _integer(text: str | None) -> int | None:
 
 
 def _summary(reply) -> str:
-    return next((line.strip() for line in reply.lines if str(line).strip()), "Aucune donnée à afficher.")
+    return next((line.strip() for line in reply.lines if str(line).strip()), _("Aucune donnée à afficher."))
 
 
 def _primitive(value: Any) -> bool:
@@ -144,7 +184,7 @@ def _display(value: Any) -> Any:
     if value is None:
         return "—"
     if isinstance(value, bool):
-        return "oui" if value else "non"
+        return _("oui") if value else _("non")
     return value
 
 
@@ -153,21 +193,21 @@ def _details(data: dict[str, Any], excluded: Iterable[str]) -> tuple[str, ...]:
     for key, value in data.items():
         if key in excluded or value in (None, "", [], {}):
             continue
-        label = LABELS.get(key, _humanize(key))
+        label = _label(key)
         if isinstance(value, list):
             rendered = " · ".join(_flatten(item) for item in value)
         elif isinstance(value, dict):
-            rendered = " · ".join(f"{LABELS.get(k, _humanize(k))} : {_flatten(v)}" for k, v in value.items())
+            rendered = " · ".join(_("{label} : {value}", label=_label(k), value=_flatten(v)) for k, v in value.items())
         else:
             rendered = str(_display(value))
         if rendered:
-            lines.append(f"{label} : {rendered}")
+            lines.append(_("{label} : {value}", label=label, value=rendered))
     return tuple(lines)
 
 
 def _flatten(value: Any) -> str:
     if isinstance(value, dict):
-        return ", ".join(f"{LABELS.get(k, _humanize(k))} {str(_display(v))}" for k, v in value.items() if _primitive(v))
+        return ", ".join(f"{_label(k)} {str(_display(v))}" for k, v in value.items() if _primitive(v))
     if isinstance(value, list):
         return ", ".join(_flatten(item) for item in value)
     return str(_display(value))
@@ -232,11 +272,11 @@ def _dict_rows(title: str, values: list[dict[str, Any]], mode: str,
     for value in values:
         opened, marker = _actions(mode, value)
         rows.append(Row(tuple(_display(value.get(key)) for key in keys), _details(value, keys), opened, marker))
-    return Section(title, tuple(LABELS.get(key, _humanize(key)) for key in keys), tuple(rows))
+    return Section(title, tuple(_label(key) for key in keys), tuple(rows))
 
 
 def _activity_section(values: list[dict[str, Any]], mode: str) -> Section | None:
-    section = _dict_rows("Activités", values, mode,
+    section = _dict_rows(_("Activités"), values, mode,
                          ("nom", "etat", "progression", "compteur", "resetLocal", "valeur", "dureeMinutes"))
     if section is None:
         return None
@@ -277,19 +317,19 @@ def _structured(reply) -> tuple[Section, ...]:
         if mode in {"quotidien", "hebdo", "priorites", "activite"}:
             section = _activity_section(values, mode)
         elif mode == "monnaies":
-            section = _dict_rows("Monnaies", values, mode, ("nom", "quantite", "plafond"))
+            section = _dict_rows(_("Monnaies"), values, mode, ("nom", "quantite", "plafond"))
         elif mode == "reset":
-            section = _dict_rows("Échéances", values, mode, ("nom", "local", "fiabilite"))
+            section = _dict_rows(_("Échéances"), values, mode, ("nom", "local", "fiabilite"))
         elif mode in {"farm", "endgame"}:
-            section = _dict_rows("Progression des contenus", values, mode,
+            section = _dict_rows(_("Progression des contenus"), values, mode,
                                  ("contenu", "debloques", "total", "termines"))
         elif mode == "contenus":
-            section = _dict_rows("Contenus à débloquer", values, mode,
+            section = _dict_rows(_("Contenus à débloquer"), values, mode,
                                  ("type", "mission", "niveau", "niveauObjet"))
         elif mode == "alertes":
-            section = _dict_rows("Alertes", values, mode, ("title", "kind", "text"))
+            section = _dict_rows(_("Alertes"), values, mode, ("title", "kind", "text"))
         else:
-            section = _dict_rows("Résultats", values, mode)
+            section = _dict_rows(_("Résultats"), values, mode)
         return (section,) if section else ()
     if not isinstance(data, dict):
         return ()
@@ -310,7 +350,7 @@ def _structured(reply) -> tuple[Section, ...]:
     for key, title in containers.items():
         value = data.get(key)
         if isinstance(value, list) and value and all(isinstance(row, dict) for row in value):
-            section = _dict_rows(title, value, mode)
+            section = _dict_rows(_(title), value, mode)
             if section:
                 sections.append(section)
                 consumed.add(key)
@@ -318,7 +358,7 @@ def _structured(reply) -> tuple[Section, ...]:
     # become sections, and the primitive part becomes a one-row fiche.
     primitive = {key: value for key, value in data.items() if _primitive(value) and key not in consumed}
     if primitive:
-        title = str(primitive.get("nom") or primitive.get("titre") or "Vue d’ensemble")
+        title = str(primitive.get("nom") or primitive.get("titre") or _("Vue d’ensemble"))
         section = _dict_rows(title, [primitive], mode)
         if section:
             sections.insert(0, section)
@@ -338,12 +378,12 @@ def _structured(reply) -> tuple[Section, ...]:
 
 def _text_columns(mode: str) -> tuple[str, ...]:
     if mode in QUEST_MODES:
-        return ("Quête", "État", "Niveau")
+        return (_("Quête"), _("État"), _("Niveau"))
     if mode in ITEM_MODES:
-        return ("Objet", "Quantité", "Valeur")
+        return (_("Objet"), _("Quantité"), _("Valeur"))
     if mode == "vol":
-        return ("Vent ou quête", "État", "Niveau")
-    return ("Résultat", "Valeur", "État")
+        return (_("Vent ou quête"), _("État"), _("Niveau"))
+    return (_("Résultat"), _("Valeur"), _("État"))
 
 
 def _heading(line: str) -> bool:
@@ -355,7 +395,7 @@ def _heading(line: str) -> bool:
 def _parse_text(reply) -> tuple[Section, ...]:
     mode = _mode(reply)
     sections: list[Section] = []
-    title = "Résultats"
+    title = _("Résultats")
     current: list[dict[str, Any]] = []
     row: dict[str, Any] | None = None
 
@@ -376,8 +416,8 @@ def _parse_text(reply) -> tuple[Section, ...]:
             opened: tuple[str, ...] = ()
             marker: tuple[str, ...] = ()
             raw_normalized = value["raw"].lstrip(" -–").casefold()
-            source_quest = raw_normalized.startswith(("récompense de quête", "recompense de quete"))
-            flight_quest = mode == "vol" and raw_normalized.startswith(("quête de vol", "quête bleue de vol", "épopée :"))
+            source_quest = starts_with_marker(raw_normalized, "récompense de quête", fold=True) or raw_normalized.startswith("recompense de quete")
+            flight_quest = mode == "vol" and starts_with_marker(raw_normalized, "quête de vol", "quête bleue de vol", "épopée :", fold=True)
             quest_item = mode in QUEST_MODES and value.get("item")
             if identifier and (quest_item or mode in ITEM_MODES and not source_quest):
                 opened = ("objet", identifier)
@@ -385,7 +425,7 @@ def _parse_text(reply) -> tuple[Section, ...]:
             elif identifier and (mode in QUEST_MODES or source_quest or flight_quest):
                 opened = ("quete", identifier)
                 marker = ("carte", "quete", identifier) if any(COORDINATES.search(line) for line in details) else ()
-            elif mode == "vol" and raw_normalized.startswith("vent du terrain") and any(
+            elif mode == "vol" and starts_with_marker(raw_normalized, "vent du terrain", fold=True) and any(
                 COORDINATES.search(line) for line in (value["raw"], *details)
             ):
                 query = tuple(str(part) for part in getattr(reply, "argv", ())[1:] if not str(part).startswith("--"))
@@ -405,13 +445,15 @@ def _parse_text(reply) -> tuple[Section, ...]:
             title = line.strip()
             continue
         stripped = line.strip()
-        if mode in QUEST_MODES and stripped.startswith("Objets demandés au cours de la quête : "):
+        required = marker_prefix(stripped, "Objets demandés au cours de la quête : ") if mode in QUEST_MODES else ""
+        if required:
             finish_row()
-            for part in re.finditer(r"(?P<name>[^·]+?)\s*\[#(?P<id>\d+)\]\s*·\s*(?P<owned>possédé \d+)", stripped.split(" : ", 1)[1]):
+            owned = _alternatives("possédé")
+            for part in re.finditer(r"(?P<name>[^·]+?)\s*\[#(?P<id>\d+)\]\s*·\s*(?P<owned>(?:" + owned + r")\s*\d+)", stripped[len(required):]):
                 current.append({"name": part["name"].strip(), "id": part["id"], "second": part["owned"],
                                 "third": "—", "details": [part["owned"]], "raw": part[0], "item": True})
             continue
-        if mode in QUEST_MODES and stripped.startswith(("Suite :", "Une de ces quêtes alternatives", "Dernière terminée")):
+        if mode in QUEST_MODES and starts_with_marker(stripped, "Suite :", "Une de ces quêtes alternatives", "Dernière terminée"):
             if row:
                 row["details"].append(stripped)
             continue
@@ -420,10 +462,11 @@ def _parse_text(reply) -> tuple[Section, ...]:
             finish_row()
             rest = match.group("rest").strip(" ·—")
             state = (match.group("state") or split_outside(rest, " · ", 1)[0]).strip()
-            amount = _integer(GILS.search(line).group("amount")) if GILS.search(line) else None
+            gils, levels = gils_pattern(), level_pattern()
+            amount = _integer(gils.search(line).group("amount")) if gils.search(line) else None
             quantity = _integer(QUANTITY.search(line).group("amount")) if QUANTITY.search(line) else None
-            level = int(LEVEL.search(line).group("level")) if LEVEL.search(line) else None
-            quest_item = mode in QUEST_MODES and bool(QUANTITY.match(rest)) and "inventaire" in rest
+            level = int(levels.search(line).group("level")) if levels.search(line) else None
+            quest_item = mode in QUEST_MODES and bool(QUANTITY.match(rest)) and any(word in rest for word in i18n.forms("inventaire"))
             if quest_item:
                 second, third = rest, "—"
             elif mode in QUEST_MODES or mode == "vol":
@@ -439,7 +482,7 @@ def _parse_text(reply) -> tuple[Section, ...]:
             # A bullet is always its own entry, even when indented under a previous one.
             finish_row()
             clean = line.lstrip()[2:].strip()
-            amount_match = GILS.search(clean)
+            amount_match = gils_pattern().search(clean)
             row = {"name": split_outside(clean, " · ", 1)[0], "id": None, "second": "—",
                    "third": _integer(amount_match.group("amount")) if amount_match else "—",
                    "details": [clean], "raw": line}

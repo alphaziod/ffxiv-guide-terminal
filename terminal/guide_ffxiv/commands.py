@@ -5,6 +5,13 @@ from __future__ import annotations
 import unicodedata
 from dataclasses import dataclass
 
+try:
+    from . import i18n
+except ImportError:  # run as a script (tui.py)
+    import i18n
+
+_ = i18n._
+
 
 GROUPS = (
     "Activités", "Quêtes", "Combat", "Économie", "Collections", "Personnage",
@@ -28,7 +35,7 @@ def normalize(text: str) -> str:
 @dataclass(frozen=True)
 class Option:
     key: str
-    label: str
+    label_fr: str  # French source text; `label` is the text in the current language
     value: str = ""
     alias: str = ""
     dest: str = ""
@@ -38,6 +45,10 @@ class Option:
     choices: tuple[str, ...] = ()
 
     @property
+    def label(self) -> str:
+        return _(self.label_fr)
+
+    @property
     def flag(self) -> str:
         return "--" + self.key
 
@@ -45,15 +56,35 @@ class Option:
 @dataclass(frozen=True)
 class Command:
     name: str
-    category: str
-    group: str
-    label: str
-    help: str
+    category_fr: str  # French source texts; category, group, label, help and query are read in the current language
+    group_fr: str
+    label_fr: str
+    help_fr: str
     kind: str = "core"
-    query: str = ""
+    query_fr: str = ""
     required: bool = False
     options: tuple[Option, ...] = ()
     fixed_choice: tuple[str, ...] = ()
+
+    @property
+    def category(self) -> str:
+        return _(self.category_fr)
+
+    @property
+    def group(self) -> str:
+        return _(self.group_fr)
+
+    @property
+    def label(self) -> str:
+        return _(self.label_fr)
+
+    @property
+    def help(self) -> str:
+        return _(self.help_fr)
+
+    @property
+    def query(self) -> str:
+        return _(self.query_fr) if self.query_fr else ""
 
     @property
     def usage(self) -> str:
@@ -179,9 +210,17 @@ COMMANDS = {command.name: command for command in (
 @dataclass(frozen=True)
 class View:
     argv: tuple[str, ...]
-    label: str
-    group: str = ""
+    label_fr: str
+    group_fr: str = ""
     form: bool = False
+
+    @property
+    def label(self) -> str:
+        return _(self.label_fr)
+
+    @property
+    def group(self) -> str:
+        return _(self.group_fr) if self.group_fr else ""
 
     @property
     def command(self) -> Command:
@@ -202,11 +241,11 @@ class View:
     @property
     def field(self) -> str:
         if self.argv[0] == "carte":
-            return {"quete": "QUÊTE", "objet": "OBJET", "vents": "ZONE"}.get(self.argv[1], "")
+            return {"quete": _("QUÊTE"), "objet": _("OBJET"), "vents": _("ZONE")}.get(self.argv[1], "")
         if self.argv == ("suivi", "ajoute"):
-            return "TYPE ET CIBLE"
+            return _("TYPE ET CIBLE")
         if self.argv == ("suivi", "retire"):
-            return "NUMÉRO"
+            return _("NUMÉRO")
         return self.command.query if self.form else ""
 
     @property
@@ -218,7 +257,7 @@ class View:
     def build(self, value: str, options: tuple[str, ...] = ()) -> list[str]:
         value = value.strip()
         if self.required and not value:
-            raise ValueError("Renseigne " + self.field.lower() + ".")
+            raise ValueError(_("Renseigne {champ}.", champ=self.field.lower()))
         return [*self.argv, *([value] if value else []), *options]
 
 
@@ -271,23 +310,24 @@ def sensitive(argv: tuple[str, ...] | list[str]) -> str:
     words = " ".join(args).split()
     first = normalize(words[0]) if words else ""
     if mode in {"peche", "exploration"} and any(word.removeprefix("--") == "carte" for word in words):
-        label = "les points de pêche correspondants" if mode == "peche" else "les panoramas manquants correspondants"
-        return f"Ouvre la carte sur {label} et remplace les marqueurs de Guide FFXIV."
+        if mode == "peche":
+            return _("Ouvre la carte sur les points de pêche correspondants et remplace les marqueurs de Guide FFXIV.")
+        return _("Ouvre la carte sur les panoramas manquants correspondants et remplace les marqueurs de Guide FFXIV.")
     if mode in {"carte", "chasse"}:
-        return ("Retire les marqueurs de Guide FFXIV." if mode == "carte" and first == "efface"
-                else "Ouvre la carte du jeu et remplace les marqueurs de Guide FFXIV.")
+        return (_("Retire les marqueurs de Guide FFXIV.") if mode == "carte" and first == "efface"
+                else _("Ouvre la carte du jeu et remplace les marqueurs de Guide FFXIV."))
     if mode == "cache" and first in {"construire", "actualiser", "reconstruire", "annuler", "stop", "arreter"}:
-        return "Modifie le cache statique local ou sa construction."
+        return _("Modifie le cache statique local ou sa construction.")
     if mode == "suivi" and first not in {"", "liste", "list"}:
-        return "Modifie les objectifs locaux du personnage."
+        return _("Modifie les objectifs locaux du personnage.")
     if mode == "activite" and (any(word in {"--fait", "--annule", "--plus-un"} for word in words)
                               or len(words) > 1 and words[-1] in {"fait", "annule", "+1"}):
-        return "Modifie les notes locales de l’activité."
+        return _("Modifie les notes locales de l’activité.")
     return ""
 
 
 def completions() -> list[str]:
-    values = {view.key for view in VIEWS} | {command for command, _ in UI_COMMANDS} | {"farm gils"}
+    values = {view.key for view in VIEWS} | {command for command, _text in UI_COMMANDS} | {"farm gils"}
     values.update(f"{cmd.name} {option.flag}" for cmd in COMMANDS.values() for option in cmd.options)
     values.update(f"{cmd.name} {option.flag} {choice}" for cmd in COMMANDS.values()
                   for option in cmd.options for choice in option.choices)
@@ -303,8 +343,12 @@ def completions() -> list[str]:
 class Space:
     key: str
     glyph: str
-    label: str
+    label_fr: str
     tabs: tuple[str, ...]  # view keys, in order
+
+    @property
+    def label(self) -> str:
+        return _(self.label_fr)
 
 
 SPACES = (
@@ -340,7 +384,12 @@ TAB_LABELS = {
 
 def tab_label(key: str) -> str:
     view = VIEW_BY_KEY.get(key)
-    return TAB_LABELS.get(key) or (view.label if view else key)
+    return _(TAB_LABELS[key]) if key in TAB_LABELS else (view.label if view else key)
+
+
+def ui_commands() -> tuple[tuple[str, str], ...]:
+    """UI_COMMANDS with the descriptions in the current language."""
+    return tuple((command, _(text)) for command, text in UI_COMMANDS)
 
 
 def space_of(argv) -> Space | None:
@@ -387,6 +436,7 @@ def fiche_actions(kind: str, identifier: str = "", name: str = "") -> list[tuple
     """Concrete actions for one thing; templates needing a missing value are skipped."""
     result = []
     for label, template, action_kind in FICHE_ACTIONS.get(kind, ()):
+        label = _(label)
         if ("{id}" in template and not identifier) or ("{name}" in template and not name):
             continue
         argv = tuple(part.replace("{id}", identifier).replace("{name}", name) for part in template)
@@ -400,9 +450,9 @@ def needs_confirmation(argv) -> str:
     mode, *args = argv
     first = normalize(args[0]) if args else ""
     if mode == "cache" and first == "reconstruire":
-        return "Efface puis reconstruit tout le cache statique (quelques minutes en arrière-plan)."
+        return _("Efface puis reconstruit tout le cache statique (quelques minutes en arrière-plan).")
     if mode == "suivi" and first in {"retire", "retirer", "supprime", "remove", "-"}:
-        return "Retire définitivement cet objectif."
+        return _("Retire définitivement cet objectif.")
     if mode == "activite" and ("--annule" in args or (args and args[-1] == "annule")):
-        return "Retire la note manuelle de cette activité pour la période en cours."
+        return _("Retire la note manuelle de cette activité pour la période en cours.")
     return ""
