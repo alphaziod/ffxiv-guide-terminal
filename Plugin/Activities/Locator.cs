@@ -16,10 +16,12 @@ internal sealed class Locator(GameCatalog data)
     internal string Quest(uint questId)
     {
         if (data.Sheet<Quest>().GetRowOrDefault(questId) is not { } quest)
-            return $"quête #{questId}";
+            return Loc.F("quête #{0}", questId);
         var npc = data.Sheet<ENpcResident>().GetRowOrDefault(quest.IssuerStart.RowId)?.Singular.ExtractText();
         var where = Describe(quest.IssuerLocation.ValueNullable, npc);
-        return $"quête « {quest.Name.ExtractText()} » [#{questId}]{(where is null ? "" : $" : {where}")}";
+        return where is null
+            ? Loc.F("quête « {0} » [#{1}]", quest.Name.ExtractText(), questId)
+            : Loc.F("quête « {0} » [#{1}] : {2}", quest.Name.ExtractText(), questId, where);
     }
 
     /// <summary>Where an NPC stands, found by its name (first match), or null.</summary>
@@ -41,9 +43,9 @@ internal sealed class Locator(GameCatalog data)
         var parts = new List<string> { string.IsNullOrWhiteSpace(npc) ? position : $"{npc} — {position}" };
         var points = data.Zones.TeleportsFor(level!.Value.Territory.RowId).ToArray();
         if (ZoneIndex.Nearest(level, points) is { } aetheryte)
-            parts.Add($"éthérite {aetheryte.Name}");
+            parts.Add(Loc.F("éthérite {0}", aetheryte.Name));
         if (NearestShard(level.Value) is { } shard)
-            parts.Add($"sous-éthérite {shard}");
+            parts.Add(Loc.F("sous-éthérite {0}", shard));
         return string.Join(" · ", parts);
     }
 

@@ -15,6 +15,7 @@ internal sealed class QuestPlaces
     private static readonly ConditionalWeakTable<GameCatalog, QuestPlaces> Cache = [];
 
     private readonly GameCatalog data;
+    private readonly Lumina.Data.Language language = Loc.GameLanguage;
     private readonly Lazy<ILookup<uint, Level>> npcLevels;
     private readonly Lazy<ILookup<uint, (string Name, Vector2 Position)>> shards;
 
@@ -31,7 +32,15 @@ internal sealed class QuestPlaces
                 entry => (data.Place(entry.Row.AethernetName.RowId)!, new Vector2(entry.Level!.Value.X, entry.Level.Value.Z))));
     }
 
-    internal static QuestPlaces For(GameCatalog data) => Cache.GetValue(data, key => new QuestPlaces(key));
+    /// <summary>The places index of the catalog, rebuilt when the answer language changes (names come from the sheets).</summary>
+    internal static QuestPlaces For(GameCatalog data)
+    {
+        var places = Cache.GetValue(data, key => new QuestPlaces(key));
+        if (places.language == Loc.GameLanguage)
+            return places;
+        Cache.Remove(data);
+        return Cache.GetValue(data, key => new QuestPlaces(key));
+    }
 
     /// <summary>Where an NPC (ENpcResident id) stands, preferring a given zone when it has several positions; null when unknown.</summary>
     internal Level? NpcLevel(uint npc, uint preferredTerritory = 0)

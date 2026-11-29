@@ -15,6 +15,9 @@ internal sealed record Exchange(uint Currency, uint ItemId, int Cost, int Quanti
 
     /// <summary>True for a festival shop (seasonal event): not counted as an accessible vendor.</summary>
     internal bool Seasonal { get; init; }
+
+    /// <summary>Grand Company rank needed to buy at the quartermaster (0 for every other shop).</summary>
+    internal int RequiredRank { get; init; }
 }
 
 /// <summary>
@@ -120,9 +123,10 @@ internal sealed class ExchangeIndex
             if (row.Item.RowId > 0 && row.CostGCSeals > 0 && data.Sheet<GCScripShopCategory>().GetRowOrDefault(row.RowId) is { } category
                 && category.GrandCompany.RowId is >= 1 and <= 3)
             {
-                exchanges.Add(new Exchange(19 + category.GrandCompany.RowId, row.Item.RowId, (int)row.CostGCSeals, 1,
-                    $"intendant de compagnie (grade {row.RequiredGrandCompanyRank.RowId} requis)"));
-                trades.Add(new ShopTrade(GrandCompanyShop + category.GrandCompany.RowId, $"intendant de compagnie (grade {row.RequiredGrandCompanyRank.RowId} requis)",
+                var quartermaster = Loc.F("intendant de compagnie (grade {0} requis)", row.RequiredGrandCompanyRank.RowId);
+                exchanges.Add(new Exchange(19 + category.GrandCompany.RowId, row.Item.RowId, (int)row.CostGCSeals, 1, quartermaster)
+                    { RequiredRank = (int)row.RequiredGrandCompanyRank.RowId });
+                trades.Add(new ShopTrade(GrandCompanyShop + category.GrandCompany.RowId, quartermaster,
                     [(19 + category.GrandCompany.RowId, (int)row.CostGCSeals)], [(row.Item.RowId, 1)], 0, false));
             }
         ByCurrency = exchanges.Distinct().ToLookup(exchange => exchange.Currency);
@@ -134,6 +138,7 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
 {
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private static ExchangeIndex? exchanges;
+    private static Lumina.Data.Language exchangesLanguage;
     private const double MinimumVelocity = 0.3;
     private const int CandidatesPerCurrency = 60;
 
@@ -142,26 +147,37 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
 
     private ActivitySnapshot Snapshot => character.Activities!;
 
-    internal static ExchangeIndex Exchanges(GameCatalog data) => exchanges ??= new ExchangeIndex(data);
+    /// <summary>The exchange index; rebuilt when the answer language changes (shop names come from the game sheets).</summary>
+    internal static ExchangeIndex Exchanges(GameCatalog data)
+    {
+        if (exchanges is null || exchangesLanguage != Loc.GameLanguage)
+        {
+            exchangesLanguage = Loc.GameLanguage;
+            exchanges = new ExchangeIndex(data);
+        }
+        return exchanges;
+    }
 
     // ── monnaies ─────────────────────────────────────────────────────────────
 
     internal GuideReply Currencies(bool includeEmpty)
     {
         if (character.Activities is null)
-            return GuideReply.Error("Le portefeuille n’est pas lisible pour l’instant : attends que le personnage soit chargé.");
+            return GuideReply.Error(Loc.T("Le portefeuille n’est pas lisible pour l’instant : attends que le personnage soit chargé."));
         var rows = AllCurrencies().ToArray();
         var held = rows.Where(row => row.Amount > 0).ToArray();
         var empty = rows.Where(row => row.Amount == 0).ToArray();
-        var lines = new List<string> { $"Monnaies — {held.Length} avec un solde, {empty.Length} à zéro (quantité / plafond) :" };
+        var lines = new List<string> { Loc.F("Monnaies — {0} avec un solde, {1} à zéro (quantité / plafond) :", held.Length, empty.Length) };
         foreach (var row in held)
-            lines.Add($"  {row.Name} : {Gil.Number(row.Amount)}{(row.Cap > 1 ? $" / {Gil.Number(row.Cap)}" : "")}{(row.Cap > 1 && row.Amount >= 0.9 * row.Cap ? " — presque au plafond, à dépenser" : "")}");
+            lines.Add($"  {row.Name} : {Gil.Number(row.Amount)}{(row.Cap > 1 ? $" / {Gil.Number(row.Cap)}" : "")}"
+                + (row.Cap > 1 && row.Amount >= 0.9 * row.Cap ? Loc.T(" — presque au plafond, à dépenser") : ""));
         if (Snapshot.WeeklyTomestones is { } weekly && Snapshot.WeeklyTomestoneLimit is > 0)
-            lines.Add($"Plafond hebdomadaire : {weekly}/{Snapshot.WeeklyTomestoneLimit} {Name(Snapshot.LimitedTomestoneItem ?? 0)} (remise à zéro {ResetClock.Format(ResetClock.Period(ResetKind.Weekly, now)!.Value.End, now, zone)}).");
+            lines.Add(Loc.F("Plafond hebdomadaire : {0}/{1} {2} (remise à zéro {3}).", weekly, Snapshot.WeeklyTomestoneLimit, Name(Snapshot.LimitedTomestoneItem ?? 0),
+                ResetClock.Format(ResetClock.Period(ResetKind.Weekly, now)!.Value.End, now, zone)));
         if (includeEmpty)
-            lines.Add($"À zéro : {string.Join(", ", empty.Select(row => row.Name))}.");
+            lines.Add(Loc.F("À zéro : {0}.", string.Join(", ", empty.Select(row => row.Name))));
         else if (empty.Length > 0)
-            lines.Add($"{empty.Length} monnaies à zéro : `ffxiv-guide monnaies toutes` pour les lister.");
+            lines.Add(Loc.F("{0} monnaies à zéro : `ffxiv-guide monnaies toutes` pour les lister.", empty.Length));
         return new GuideReply(true, lines)
         {
             Data = rows.Select(row => new { objet = row.Id, nom = row.Name, quantite = row.Amount, plafond = row.Cap }).ToArray(),
@@ -187,12 +203,12 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
     internal GuideReply Gils(ActivityGuide activities)
     {
         var gil = Snapshot.Currencies.GetValueOrDefault(1u);
-        var lines = new List<string> { $"Gils : {Gil.Format(gil)}." };
+        var lines = new List<string> { Loc.F("Gils : {0}.", Gil.Format(gil)) };
         var ideas = new List<(string Name, string State, string Detail, string Kind)>
         {
-            ("Vendre l’inventaire au tableau des ventes", "à lancer", "`ffxiv-guide vente` (prix Universalis, taxe déduite)", "marché"),
-            ("Convertir des monnaies en objets revendables", "à lancer", "`ffxiv-guide economie` (conversions, gils par heure, objectif)", "marché"),
-            ("Transformer un objet en produit plus cher", "à lancer", "`ffxiv-guide transfo` (demande de l’artisanat)", "marché"),
+            (Loc.T("Vendre l’inventaire au tableau des ventes"), "à lancer", Loc.T("`ffxiv-guide vente` (prix Universalis, taxe déduite)"), "marché"),
+            (Loc.T("Convertir des monnaies en objets revendables"), "à lancer", Loc.T("`ffxiv-guide economie` (conversions, gils par heure, objectif)"), "marché"),
+            (Loc.T("Transformer un objet en produit plus cher"), "à lancer", Loc.T("`ffxiv-guide transfo` (demande de l’artisanat)"), "marché"),
         };
         foreach (var key in new[] { "livraisons", "mandats", "servants", "carte-recolte", "cartes-possedees", "chasse" })
             if (ActivityCatalog.All(data).FirstOrDefault(activity => activity.Key == key) is { } activity)
@@ -200,11 +216,11 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
                 var status = activities.Resolve(activity);
                 if (status.State == ActivityState.Locked)
                     continue;
-                ideas.Add((activity.Name, ActivityCatalog.Label(status.State), $"{status.Progress} — {activity.Gain}",
+                ideas.Add((activity.Name, ActivityCatalog.Label(status.State), Loc.F("{0} — {1}", status.Progress, activity.Gain),
                     key is "livraisons" or "mandats" ? "garanti" : key is "servants" or "carte-recolte" or "cartes-possedees" ? "hasard" : "garanti"));
             }
-        lines.Add("Pistes pour gagner des gils (garanti = montant fixe du jeu, marché = dépend des prix, hasard = butin aléatoire) :");
-        lines.AddRange(ideas.Select(idea => $"  [{idea.State}] {idea.Name} ({idea.Kind}) — {idea.Detail}"));
+        lines.Add(Loc.T("Pistes pour gagner des gils (garanti = montant fixe du jeu, marché = dépend des prix, hasard = butin aléatoire) :"));
+        lines.AddRange(ideas.Select(idea => Loc.F("  [{0}] {1} ({2}) — {3}", Loc.T(idea.State), idea.Name, Loc.T(idea.Kind), idea.Detail)));
         return new GuideReply(true, lines) { Data = new { gils = gil, pistes = ideas.Select(idea => new { nom = idea.Name, etat = idea.State, detail = idea.Detail, nature = idea.Kind }) } };
     }
 
@@ -217,14 +233,14 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
     internal GuideReply Economy(string? goal)
     {
         if (character.Activities is null)
-            return GuideReply.Error("Le portefeuille n’est pas lisible pour l’instant : attends que le personnage soit chargé.");
+            return GuideReply.Error(Loc.T("Le portefeuille n’est pas lisible pour l’instant : attends que le personnage soit chargé."));
         if (market is null || character.HomeWorldId == 0)
-            return GuideReply.Error("Prix du marché indisponibles : monde d’origine inconnu ou service hors ligne.");
+            return GuideReply.Error(Loc.T("Prix du marché indisponibles : monde d’origine inconnu ou service hors ligne."));
         long? target = null;
         if (!string.IsNullOrWhiteSpace(goal))
         {
             if (!long.TryParse(new string(goal.Where(char.IsDigit).ToArray()), out var parsed) || parsed <= 0)
-                return GuideReply.Error("Objectif financier illisible : indique un montant en gils, par exemple `--objectif 5000000`.");
+                return GuideReply.Error(Loc.T("Objectif financier illisible : indique un montant en gils, par exemple `--objectif 5000000`."));
             target = parsed;
         }
 
@@ -240,7 +256,7 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         var candidates = balances.Keys.Append(26807u).Distinct()
             .SelectMany(currency => index.ByCurrency[currency]
                 .Where(exchange => items.GetRowOrDefault(exchange.ItemId) is { } item && TradeGuide.IsTradable(item))
-                .Where(exchange => !exchange.Vendor.Contains("grade", StringComparison.Ordinal) || SealRank(exchange.Vendor) <= rank)
+                .Where(exchange => exchange.RequiredRank <= rank)
                 .Where(exchange => currency is < 20 or > 22 || currency == 19 + (character.GrandCompanyId ?? 0))
                 .Where(exchange => !exchange.Seasonal)
                 .Where(exchange => currency == 26807 || exchange.Cost <= balances.GetValueOrDefault(currency))
@@ -261,7 +277,7 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            return GuideReply.Error("Universalis ne répond pas : réessaie dans quelques minutes.");
+            return GuideReply.Error(Loc.T("Universalis ne répond pas : réessaie dans quelques minutes."));
         }
         var tax = market.TaxRate(character.HomeWorldId);
         var conversions = candidates.Select(exchange => prices.TryGetValue((exchange.ItemId, false), out var price) && price.SellPrice is { } sell
@@ -274,12 +290,13 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
 
         var lines = new List<string>
         {
-            $"Économie · {Gil.Format(gil)} en poche · prix Universalis du monde d’origine, taxe {Gil.Rate(tax.Rate * 100)} %{(tax.City is { } city ? $" ({city})" : "")} déduite.",
-            $"Seules les ventes régulières sont retenues (au moins {Gil.Rate(MinimumVelocity)} vente par jour, prix avec ventes récentes).",
+            Loc.F("Économie · {0} en poche · prix Universalis du monde d’origine, taxe {1} %{2} déduite.", Gil.Format(gil), Gil.Rate(tax.Rate * 100),
+                tax.City is { } city ? $" ({city})" : ""),
+            Loc.F("Seules les ventes régulières sont retenues (au moins {0} vente par jour, prix avec ventes récentes).", Gil.Rate(MinimumVelocity)),
         };
         var rows = new List<object>();
         double immediate = 0;
-        lines.Add("Monnaies convertibles maintenant (dépend du marché) :");
+        lines.Add(Loc.T("Monnaies convertibles maintenant (dépend du marché) :"));
         foreach (var (currency, options) in conversions.Where(entry => balances.ContainsKey(entry.Key)).OrderByDescending(entry => entry.Value[0].PerCurrency * balances[entry.Key]))
         {
             var best = options[0];
@@ -301,14 +318,15 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
             var sellable = steps[0].Items;
             var value = steps.Sum(step => step.Value);
             immediate += value;
-            lines.Add($"  {best.CurrencyName} ({Gil.Number(balances[currency])}) → {best.ItemName} ×{best.Exchange.Quantity} pour {Gil.Number(best.Exchange.Cost)} · ≈ {Gil.Format(best.PerCurrency)} par unité de monnaie · {Gil.Rate(best.Velocity)} ventes/jour · relevé {Age(best.Updated)} · {best.Exchange.Vendor}");
+            lines.Add(Loc.F("  {0} ({1}) → {2} ×{3} pour {4} · ≈ {5} par unité de monnaie · {6} ventes/jour · relevé {7} · {8}", best.CurrencyName, Gil.Number(balances[currency]),
+                best.ItemName, best.Exchange.Quantity, Gil.Number(best.Exchange.Cost), Gil.Format(best.PerCurrency), Gil.Rate(best.Velocity), Age(best.Updated), best.Exchange.Vendor));
             if (options.Length > 1)
-                lines.Add($"      autres : {string.Join(" ; ", options.Skip(1).Take(2).Select(option => $"{option.ItemName} ≈ {Gil.Format(option.PerCurrency)}/unité"))}");
-            lines.Add($"      ≈ {Gil.Format(steps[0].Value)} pour {sellable} objet(s), limité à environ une semaine de ventes");
+                lines.Add(Loc.F("      autres : {0}", string.Join(" ; ", options.Skip(1).Take(2).Select(option => Loc.F("{0} ≈ {1}/unité", option.ItemName, Gil.Format(option.PerCurrency))))));
+            lines.Add(Loc.F("      ≈ {0} pour {1} objet(s), limité à environ une semaine de ventes", Gil.Format(steps[0].Value), sellable));
             foreach (var step in steps.Skip(1))
-                lines.Add($"      puis {step.Option.ItemName} ×{step.Items} ({Gil.Number(step.Trades * step.Option.Exchange.Cost)} {step.Option.CurrencyName}) ≈ {Gil.Format(step.Value)}");
+                lines.Add(Loc.F("      puis {0} ×{1} ({2} {3}) ≈ {4}", step.Option.ItemName, step.Items, Gil.Number(step.Trades * step.Option.Exchange.Cost), step.Option.CurrencyName, Gil.Format(step.Value)));
             if (left > 0)
-                lines.Add($"      reste {Gil.Number(left)} {best.CurrencyName} sans débouché régulier (marché trop étroit : à garder ou à dépenser en jeu)");
+                lines.Add(Loc.F("      reste {0} {1} sans débouché régulier (marché trop étroit : à garder ou à dépenser en jeu)", Gil.Number(left), best.CurrencyName));
             rows.Add(new { monnaie = best.CurrencyName, solde = balances[currency], objet = best.ItemName, cout = best.Exchange.Cost, quantite = best.Exchange.Quantity,
                 gilsParUnite = Math.Round(best.PerCurrency, 1), ventesParJour = best.Velocity, releve = best.Updated, valeurEstimee = Math.Round(value), nature = "marché",
                 reste = left, repartition = steps.Select(step => new { objet = step.Option.ItemName, echanges = step.Trades, objets = step.Items, valeur = Math.Round(step.Value) }).ToArray() });
@@ -317,47 +335,47 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         {
             var quests = data.Sheet<Quest>();
             var examples = blocked.GroupBy(exchange => exchange.UnlockQuest).Take(3)
-                .Select(group => $"{Name(group.First().ItemId)} (quête « {quests.GetRowOrDefault(group.Key)?.Name.ExtractText() ?? "#" + group.Key} »)");
-            lines.Add($"  {blocked.Count} échange(s) ignoré(s) : boutique non débloquée (quête requise non terminée), par exemple {string.Join(", ", examples)}.");
+                .Select(group => Loc.F("{0} (quête « {1} »)", Name(group.First().ItemId), quests.GetRowOrDefault(group.Key)?.Name.ExtractText() ?? "#" + group.Key));
+            lines.Add(Loc.F("  {0} échange(s) ignoré(s) : boutique non débloquée (quête requise non terminée), par exemple {1}.", blocked.Count, string.Join(", ", examples)));
         }
         if (immediate == 0)
-            lines.Add("  aucune conversion rentable et régulière avec les monnaies en poche.");
+            lines.Add(Loc.T("  aucune conversion rentable et régulière avec les monnaies en poche."));
         else
-            lines.Add($"  Total convertible estimé : ≈ {Gil.Format(immediate)} (estimation, les prix bougent).");
+            lines.Add(Loc.F("  Total convertible estimé : ≈ {0} (estimation, les prix bougent).", Gil.Format(immediate)));
 
-        lines.Add("Revenus garantis (montants fixes du jeu) :");
+        lines.Add(Loc.T("Revenus garantis (montants fixes du jeu) :"));
         var guaranteed = Guaranteed().ToArray();
         lines.AddRange(guaranteed.Select(entry => $"  {entry.Text}"));
 
-        lines.Add("Gils par heure (estimations, hypothèses indiquées ; sans artisanat ni butin rare) :");
+        lines.Add(Loc.T("Gils par heure (estimations, hypothèses indiquées ; sans artisanat ni butin rare) :"));
         var rates = new List<(string Method, double PerHour, string Hypothesis)>();
         if (conversions.TryGetValue(26807, out var gems))
-            rates.Add(("ALÉA → gemmes bicolores → " + gems[0].ItemName, gems[0].PerCurrency * GemsPerHour,
-                $"{GemsPerHour} gemmes par heure d’ALÉA dans les zones récentes, {Gil.Format(gems[0].PerCurrency)} par gemme, {Gil.Rate(gems[0].Velocity)} ventes/jour"));
+            rates.Add((Loc.F("ALÉA → gemmes bicolores → {0}", gems[0].ItemName), gems[0].PerCurrency * GemsPerHour,
+                Loc.F("{0} gemmes par heure d’ALÉA dans les zones récentes, {1} par gemme, {2} ventes/jour", GemsPerHour, Gil.Format(gems[0].PerCurrency), Gil.Rate(gems[0].Velocity))));
         if (guaranteed.FirstOrDefault(entry => entry.Key == "mandats") is { PerHour: > 0 } leves)
-            rates.Add(("Mandats", leves.PerHour, leves.Hypothesis));
+            rates.Add((Loc.T("Mandats"), leves.PerHour, leves.Hypothesis));
         foreach (var rate in rates.OrderByDescending(rate => rate.PerHour))
-            lines.Add($"  {rate.Method} : ≈ {Gil.Format(rate.PerHour)}/h — hypothèse : {rate.Hypothesis}");
+            lines.Add(Loc.F("  {0} : ≈ {1}/h — hypothèse : {2}", rate.Method, Gil.Format(rate.PerHour), rate.Hypothesis));
         if (rates.Count == 0)
-            lines.Add("  aucune estimation possible avec les prix disponibles.");
-        lines.Add("  Hasard (non chiffré) : cartes au trésor, tâches des servants, butin des donjons.");
+            lines.Add(Loc.T("  aucune estimation possible avec les prix disponibles."));
+        lines.Add(Loc.T("  Hasard (non chiffré) : cartes au trésor, tâches des servants, butin des donjons."));
 
         if (target is { } wanted)
         {
             var missing = Math.Max(0, wanted - gil);
-            lines.Add($"Objectif {Gil.Format(wanted)} : {(missing == 0 ? "déjà atteint." : $"il manque {Gil.Format(missing)}.")}");
+            lines.Add(missing == 0 ? Loc.F("Objectif {0} : déjà atteint.", Gil.Format(wanted)) : Loc.F("Objectif {0} : il manque {1}.", Gil.Format(wanted), Gil.Format(missing)));
             if (missing > 0)
             {
                 var afterConversions = Math.Max(0, missing - immediate);
-                lines.Add($"  Après les conversions immédiates (≈ {Gil.Format(immediate)}) : reste {Gil.Format(afterConversions)}.");
+                lines.Add(Loc.F("  Après les conversions immédiates (≈ {0}) : reste {1}.", Gil.Format(immediate), Gil.Format(afterConversions)));
                 if (rates.Count > 0 && afterConversions > 0)
                 {
                     var best = rates.MaxBy(rate => rate.PerHour);
-                    lines.Add($"  Au rythme de « {best.Method} » : ≈ {Gil.Rate(afterConversions / best.PerHour)} h de jeu (estimation).");
+                    lines.Add(Loc.F("  Au rythme de « {0} » : ≈ {1} h de jeu (estimation).", best.Method, Gil.Rate(afterConversions / best.PerHour)));
                 }
             }
         }
-        lines.Add("Vendre ce qui est déjà dans les sacs : `ffxiv-guide vente`.");
+        lines.Add(Loc.T("Vendre ce qui est déjà dans les sacs : `ffxiv-guide vente`."));
         return new GuideReply(true, lines)
         {
             Data = new
@@ -370,9 +388,6 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         };
     }
 
-    private static int SealRank(string vendor) =>
-        int.TryParse(new string(vendor.SkipWhile(character => !char.IsDigit(character)).TakeWhile(char.IsDigit).ToArray()), out var rank) ? rank : 0;
-
     internal IEnumerable<(string Key, string Text, double PerHour, string Hypothesis)> Guaranteed()
     {
         // Leves: fixed gil per leve, for the best level the character has.
@@ -382,21 +397,22 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         {
             var top = leves.Max(leve => leve.ClassJobLevel);
             var gil = leves.Where(leve => leve.ClassJobLevel == top).Average(leve => (double)leve.GilReward);
-            yield return ("mandats", $"Mandats : ≈ {Gil.Format(gil)} par mandat de niveau {top} × {allowances} disponibles = ≈ {Gil.Format(gil * allowances)} (sans compter les bonus)",
-                gil * 4, $"{Gil.Format(gil)} par mandat de niveau {top}, 4 mandats par heure");
+            yield return ("mandats", Loc.F("Mandats : ≈ {0} par mandat de niveau {1} × {2} disponibles = ≈ {3} (sans compter les bonus)", Gil.Format(gil), top, allowances, Gil.Format(gil * allowances)),
+                gil * 4, Loc.F("{0} par mandat de niveau {1}, 4 mandats par heure", Gil.Format(gil), top));
         }
         var rewards = data.Sheet<SatisfactionSupplyReward>().Where(row => row.GilHigh > 0).ToArray();
         if (rewards.Length > 0 && Snapshot.CustomDeliveryAllowances is { } left and > 0)
-            yield return ("livraisons", $"Livraisons spéciales : {left} restantes cette semaine, de {Gil.Format(rewards.Min(row => (double)row.GilLow))} à {Gil.Format(rewards.Max(row => (double)row.GilHigh))} par livraison selon le client, son rang et la collectabilité",
+            yield return ("livraisons", Loc.F("Livraisons spéciales : {0} restantes cette semaine, de {1} à {2} par livraison selon le client, son rang et la collectabilité",
+                left, Gil.Format(rewards.Min(row => (double)row.GilLow)), Gil.Format(rewards.Max(row => (double)row.GilHigh))),
                 0, "");
-        yield return ("roulettes", "Missions aléatoires : un bonus de gils fixe par roulette et par jour (montant selon le niveau, non publié par le client)", 0, "");
+        yield return ("roulettes", Loc.T("Missions aléatoires : un bonus de gils fixe par roulette et par jour (montant selon le niveau, non publié par le client)"), 0, "");
     }
 
     private static string Age(DateTimeOffset? updated)
     {
         if (updated is not { } when)
-            return "date inconnue";
+            return Loc.T("date inconnue");
         var age = DateTimeOffset.UtcNow - when;
-        return age.TotalHours < 1 ? $"il y a {Math.Max(1, (int)age.TotalMinutes)} min" : age.TotalDays < 1 ? $"il y a {(int)age.TotalHours} h" : $"il y a {(int)age.TotalDays} j";
+        return age.TotalHours < 1 ? Loc.F("il y a {0} min", Math.Max(1, (int)age.TotalMinutes)) : age.TotalDays < 1 ? Loc.F("il y a {0} h", (int)age.TotalHours) : Loc.F("il y a {0} j", (int)age.TotalDays);
     }
 }

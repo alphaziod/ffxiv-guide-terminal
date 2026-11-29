@@ -34,18 +34,18 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
     internal GuideReply Run(GuideRequest request)
     {
         if (character.Activities is null)
-            return GuideReply.Error("Le suivi des activités n’est pas lisible pour l’instant : attends que le personnage soit chargé.");
+            return GuideReply.Error(Loc.T("Le suivi des activités n’est pas lisible pour l’instant : attends que le personnage soit chargé."));
         return request.Mode switch
         {
-            "quotidien" => Dashboard(ActivityCatalog.Daily, "Activités quotidiennes", ResetKind.Daily),
-            "hebdo" => Dashboard(ActivityCatalog.Weekly, "Activités hebdomadaires", ResetKind.Weekly),
+            "quotidien" => Dashboard(ActivityCatalog.Daily, Loc.T("Activités quotidiennes"), ResetKind.Daily),
+            "hebdo" => Dashboard(ActivityCatalog.Weekly, Loc.T("Activités hebdomadaires"), ResetKind.Weekly),
             "farm" => Farm(),
             "endgame" => Endgame(),
             "reset" => Resets(),
             "priorites" => Priorities(request.Objectif),
             "activite" => Detail(request.Query, request.Cible),
             "contenus" => LockedContent(request.Query),
-            _ => GuideReply.Error("Commande inconnue."),
+            _ => GuideReply.Error(Loc.T("Commande inconnue.")),
         };
     }
 
@@ -61,7 +61,7 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
         var unlock = activity.Requires?.Invoke(Context);
         if (unlock is { Open: false })
             return new ActivityStatus(ActivityState.Locked, Evidence.Detected, unlock.Detail) { Unlock = unlock.Detail };
-        var unlockText = unlock is null ? null : unlock.Open == true ? unlock.Detail : $"non vérifié : {unlock.Detail}";
+        var unlockText = unlock is null ? null : unlock.Open == true ? unlock.Detail : Loc.F("non vérifié : {0}", unlock.Detail);
 
         var detected = activity.Detect?.Invoke(Context);
         if (detected is { State: ActivityState.Done or ActivityState.Locked or ActivityState.Repeatable })
@@ -72,19 +72,19 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
         {
             var count = Math.Min(marks.Count, activity.MaxCount);
             if (detected is { Evidence: Evidence.Detected, State: ActivityState.ToDo or ActivityState.InProgress })
-                return detected with { Progress = $"{detected.Progress} (noté à la main, mais le jeu indique encore ceci)", Unlock = unlockText };
+                return detected with { Progress = Loc.F("{0} (noté à la main, mais le jeu indique encore ceci)", detected.Progress), Unlock = unlockText };
             var full = count >= activity.MaxCount;
-            var progress = activity.MaxCount > 1 ? $"{count}/{activity.MaxCount} noté(s) à la main" : "noté fait";
+            var progress = activity.MaxCount > 1 ? Loc.F("{0}/{1} noté(s) à la main", count, activity.MaxCount) : Loc.T("noté fait");
             return new ActivityStatus(full ? ActivityState.Done : ActivityState.InProgress, Evidence.Manual,
-                $"{progress}, dernière note {ResetClock.Local(marks[^1], zone)}")
+                Loc.F("{0}, dernière note {1}", progress, ResetClock.Local(marks[^1], zone)))
             { Unlock = unlockText, Counter = activity.MaxCount > 1 ? (count, activity.MaxCount) : null };
         }
         if (detected is not null)
             return detected with { Unlock = detected.Unlock ?? unlockText };
         if (activity.Category == ActivityCatalog.Repeatable)
-            return new ActivityStatus(ActivityState.Repeatable, Evidence.Unavailable, $"répétable ; progression non lue ({activity.Limit ?? "sans limite"})") { Unlock = unlockText };
+            return new ActivityStatus(ActivityState.Repeatable, Evidence.Unavailable, Loc.F("répétable ; progression non lue ({0})", activity.Limit ?? Loc.T("sans limite"))) { Unlock = unlockText };
         return new ActivityStatus(ActivityState.Unknown, Evidence.Unavailable,
-            activity.Unread ?? $"pas lisible en jeu : `activite {activity.Key} fait` pour le noter")
+            activity.Unread ?? Loc.F("pas lisible en jeu : `activite {0} fait` pour le noter", activity.Key))
         { Unlock = unlockText, Counter = activity.MaxCount > 1 ? (0, activity.MaxCount) : null };
     }
 
@@ -110,7 +110,8 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
     }
 
     private static string Line(ActivityView view) =>
-        $"  [{view.Etat}] {view.Nom} — {view.Progression} · {view.Fiabilite}{(view.DureeMinutes > 0 ? $" · ≈{view.DureeMinutes} min" : "")}";
+        Loc.F("  [{0}] {1} — {2} · {3}", Loc.T(view.Etat), view.Nom, view.Progression, Loc.T(view.Fiabilite))
+        + (view.DureeMinutes > 0 ? Loc.F(" · ≈{0} min", view.DureeMinutes) : "");
 
     // ── Dashboards ───────────────────────────────────────────────────────────
 
@@ -134,21 +135,22 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
         var period = ResetClock.Period(reset, now, Snapshot.Region)!.Value;
         var lines = new List<string>
         {
-            $"{title} — {done}/{counted.Length} faites ou en attente (hors activités verrouillées) · remise à zéro {ResetClock.Format(period.End, now, zone)} · heure locale {ResetClock.OffsetLabel(now, zone)}.",
+            Loc.F("{0} — {1}/{2} faites ou en attente (hors activités verrouillées) · remise à zéro {3} · heure locale {4}.", title, done, counted.Length,
+                ResetClock.Format(period.End, now, zone), ResetClock.OffsetLabel(now, zone)),
         };
         if (category == ActivityCatalog.Daily)
-            lines.Add($"Grande Compagnie : remise à zéro {ResetClock.Format(ResetClock.Period(ResetKind.GrandCompany, now)!.Value.End, now, zone)}.");
+            lines.Add(Loc.F("Grande Compagnie : remise à zéro {0}.", ResetClock.Format(ResetClock.Period(ResetKind.GrandCompany, now)!.Value.End, now, zone)));
         foreach (var (state, sectionTitle) in Sections)
         {
             var section = entries.Select((entry, index) => (entry.Status, View: views[index])).Where(entry => entry.Status.State == state)
                 .OrderByDescending(entry => entry.View.Valeur).ToArray();
             if (section.Length == 0)
                 continue;
-            lines.Add($"{sectionTitle} ({section.Length})");
+            lines.Add($"{Loc.T(sectionTitle)} ({section.Length})");
             foreach (var (_, view) in section)
                 lines.Add(Line(view));
         }
-        lines.Add("Détail, déblocage et gains : `ffxiv-guide activite NOM` · noter une activité non lisible : `ffxiv-guide activite NOM fait` (ou `+1`).");
+        lines.Add(Loc.T("Détail, déblocage et gains : `ffxiv-guide activite NOM` · noter une activité non lisible : `ffxiv-guide activite NOM fait` (ou `+1`)."));
         return new GuideReply(true, lines) { Data = views };
     }
 
@@ -156,7 +158,7 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
     {
         objective = objective is null ? null : QuestGraph.Normalize(objective).Replace(' ', '-');
         if (objective is not null && !ActivityCatalog.Objectives.Contains(objective))
-            return GuideReply.Error($"Objectif inconnu « {objective} ». Objectifs : {string.Join(", ", ActivityCatalog.Objectives)}.");
+            return GuideReply.Error(Loc.F("Objectif inconnu « {0} ». Objectifs : {1}.", objective, string.Join(", ", ActivityCatalog.Objectives)));
         // Locked activities are never offered: only what can be done now (or must be checked) is ranked.
         var ranked = Entries(ActivityCatalog.Daily, ActivityCatalog.Weekly, ActivityCatalog.Repeatable)
             .Where(entry => entry.Status.State is ActivityState.ToDo or ActivityState.InProgress or ActivityState.Unknown
@@ -164,25 +166,27 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
             .Where(entry => objective is null || entry.Activity.Goals.Contains(objective))
             .Select(entry => (entry.Activity, entry.Status, Score: Score(entry.Activity, entry.Status, objective, out var reason), Reason: reason))
             .OrderByDescending(entry => entry.Score).Take(10).ToArray();
-        var heading = objective is null ? "Priorités maintenant" : $"Priorités pour l’objectif « {objective} »";
+        var heading = objective is null ? Loc.T("Priorités maintenant") : Loc.F("Priorités pour l’objectif « {0} »", objective);
         if (ranked.Length == 0)
-            return new GuideReply(true, [$"{heading} : rien à faire tout de suite parmi ce qui est lisible. `ffxiv-guide farm` pour des idées."]) { Data = Array.Empty<ActivityView>() };
-        var lines = new List<string> { $"{heading} ({ranked.Length}) — classées par intérêt{(objective is null ? "" : " pour cet objectif")}, urgence et durée :" };
+            return new GuideReply(true, [Loc.F("{0} : rien à faire tout de suite parmi ce qui est lisible. `ffxiv-guide farm` pour des idées.", heading)]) { Data = Array.Empty<ActivityView>() };
+        var lines = new List<string> { objective is null
+            ? Loc.F("{0} ({1}) — classées par intérêt, urgence et durée :", heading, ranked.Length)
+            : Loc.F("{0} ({1}) — classées par intérêt pour cet objectif, urgence et durée :", heading, ranked.Length) };
         lines.AddRange(ranked.Select((entry, index) =>
-            $"  {index + 1}. {entry.Activity.Name} — {entry.Status.Progress} ({entry.Reason})"));
-        lines.Add("Les activités verrouillées n’apparaissent jamais ici : `ffxiv-guide contenus` liste ce qui reste à débloquer.");
+            Loc.F("  {0}. {1} — {2} ({3})", index + 1, entry.Activity.Name, entry.Status.Progress, entry.Reason)));
+        lines.Add(Loc.T("Les activités verrouillées n’apparaissent jamais ici : `ffxiv-guide contenus` liste ce qui reste à débloquer."));
         return new GuideReply(true, lines) { Data = ranked.Select(entry => View(entry.Activity, entry.Status)).ToArray() };
     }
 
     /// <summary>Interest (boosted by the chosen objective), urgency before the reset, then short activities.</summary>
     private int Score(Activity activity, ActivityStatus status, string? objective, out string reason)
     {
-        var notes = new List<string> { $"intérêt {activity.Value}/5" };
+        var notes = new List<string> { Loc.F("intérêt {0}/5", activity.Value) };
         var score = activity.Value * 10;
         if (objective is not null && activity.Goals.Length > 0 && activity.Goals[0] == objective)
         {
             score += 15;
-            notes.Add($"sert d’abord « {objective} »");
+            notes.Add(Loc.F("sert d’abord « {0} »", objective));
         }
         if (ResetClock.Period(activity.Reset, now, Snapshot.Region) is { } period)
         {
@@ -191,24 +195,24 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
             if (urgent)
             {
                 score += 20;
-                notes.Add($"remise à zéro dans {ResetClock.Duration(left)}");
+                notes.Add(Loc.F("remise à zéro dans {0}", ResetClock.Duration(left)));
             }
         }
         if (status.State == ActivityState.InProgress)
         {
             score += 5;
-            notes.Add("déjà commencé");
+            notes.Add(Loc.T("déjà commencé"));
         }
         if (status.State == ActivityState.Unknown)
         {
             score -= 8;
-            notes.Add("à vérifier");
+            notes.Add(Loc.T("à vérifier"));
         }
         if (status.State == ActivityState.Repeatable)
             score -= 10;
         score -= activity.Minutes / 15;
         if (activity.Minutes > 0)
-            notes.Add($"≈{activity.Minutes} min");
+            notes.Add(Loc.F("≈{0} min", activity.Minutes));
         reason = string.Join(" · ", notes);
         return score;
     }
@@ -220,37 +224,38 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
         var matches = all.Where(activity => activity.Key == wanted.Replace(' ', '-')).ToArray();
         if (matches.Length == 0)
             matches = all.Where(activity => QuestGraph.Normalize(activity.Name).Contains(wanted, StringComparison.Ordinal)
+                || QuestGraph.Normalize(activity.NameFr).Contains(wanted, StringComparison.Ordinal)
                 || (activity.Aliases ?? []).Any(alias => QuestGraph.Normalize(alias).Contains(wanted, StringComparison.Ordinal))).ToArray();
         if (matches.Length == 0)
-            return GuideReply.Error($"Aucune activité ne correspond à « {query} ».",
-                "Activités : " + string.Join(", ", all.Where(activity => !activity.Key.StartsWith("roulette-", StringComparison.Ordinal)).Select(activity => activity.Key)) + ", roulette-N.");
+            return GuideReply.Error(Loc.F("Aucune activité ne correspond à « {0} ».", query),
+                Loc.F("Activités : {0}, roulette-N.", string.Join(", ", all.Where(activity => !activity.Key.StartsWith("roulette-", StringComparison.Ordinal)).Select(activity => activity.Key))));
         if (matches.Length > 1 && action is not null)
-            return GuideReply.Error($"Plusieurs activités correspondent : {string.Join(", ", matches.Select(activity => $"{activity.Name} ({activity.Key})"))}. Précise la clé.");
+            return GuideReply.Error(Loc.F("Plusieurs activités correspondent : {0}. Précise la clé.", string.Join(", ", matches.Select(activity => $"{activity.Name} ({activity.Key})"))));
 
         var lines = new List<string>();
         if (action is "fait" or "annule" or "+1")
         {
             var activity = matches[0];
             if (Snapshot.CharacterKey.Length == 0)
-                return GuideReply.Error("Personnage non identifié : impossible d’enregistrer une note pour l’instant.");
+                return GuideReply.Error(Loc.T("Personnage non identifié : impossible d’enregistrer une note pour l’instant."));
             if (action != "annule" && Resolve(activity) is { State: ActivityState.Locked } locked)
-                return GuideReply.Error($"{activity.Name} n’est pas encore disponible : {locked.Progress}");
+                return GuideReply.Error(Loc.F("{0} n’est pas encore disponible : {1}", activity.Name, locked.Progress));
             if (action != "annule" && activity.Category is ActivityCatalog.Repeatable)
-                return GuideReply.Error($"{activity.Name} est répétable sans limite : rien à noter.");
+                return GuideReply.Error(Loc.F("{0} est répétable sans limite : rien à noter.", activity.Name));
             var already = MarksThisPeriod(activity).Count;
             switch (action)
             {
                 case "fait":
                     log.Add(Snapshot.CharacterKey, activity.Key, now, Math.Max(1, activity.MaxCount - already));
-                    lines.Add($"Noté : {activity.Name} fait (jusqu’à la prochaine remise à zéro).");
+                    lines.Add(Loc.F("Noté : {0} fait (jusqu’à la prochaine remise à zéro).", activity.Name));
                     break;
                 case "+1":
                     log.Add(Snapshot.CharacterKey, activity.Key, now);
-                    lines.Add($"Noté : {activity.Name} {Math.Min(already + 1, activity.MaxCount)}/{activity.MaxCount}.");
+                    lines.Add(Loc.F("Noté : {0} {1}/{2}.", activity.Name, Math.Min(already + 1, activity.MaxCount), activity.MaxCount));
                     break;
                 default:
                     log.Clear(Snapshot.CharacterKey, activity.Key);
-                    lines.Add($"Notes retirées : {activity.Name}.");
+                    lines.Add(Loc.F("Notes retirées : {0}.", activity.Name));
                     break;
             }
         }
@@ -260,17 +265,19 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
             var status = Resolve(activity);
             var view = View(activity, status);
             views.Add(view);
-            lines.Add($"{activity.Name} [{activity.Key}] — {view.Etat}");
-            lines.Add($"  État : {status.Progress} ({view.Fiabilite}).");
-            if (view.Deblocage is { } unlock) lines.Add($"  Déblocage : {unlock}.");
-            if (view.Eligibilite is { } eligibility) lines.Add($"  Éligibilité : {eligibility}.");
-            if (view.Recompense is { } reward) lines.Add($"  Récompense : {reward}.");
-            if (view.Compteur is { } counter) lines.Add($"  Compteur : {counter}.");
-            lines.Add(view.ResetLocal is { } reset ? $"  Remise à zéro : {reset}." : "  Pas de remise à zéro fixe.");
-            if (view.Limite is { } limit) lines.Add($"  Limite : {limit}.");
-            if (view.Lieu is { } where) lines.Add($"  Lieu : {where}.");
-            lines.Add($"  Gain : {activity.Gain} · intérêt {activity.Value}/5{(activity.Minutes > 0 ? $" · ≈{activity.Minutes} min" : "")}.");
-            lines.Add($"  Comment : {activity.HowTo}");
+            lines.Add(Loc.F("{0} [{1}] — {2}", activity.Name, activity.Key, Loc.T(view.Etat)));
+            lines.Add(Loc.F("  État : {0} ({1}).", status.Progress, Loc.T(view.Fiabilite)));
+            if (view.Deblocage is { } unlock) lines.Add(Loc.F("  Déblocage : {0}.", unlock));
+            if (view.Eligibilite is { } eligibility) lines.Add(Loc.F("  Éligibilité : {0}.", eligibility));
+            if (view.Recompense is { } reward) lines.Add(Loc.F("  Récompense : {0}.", reward));
+            if (view.Compteur is { } counter) lines.Add(Loc.F("  Compteur : {0}.", counter));
+            lines.Add(view.ResetLocal is { } reset ? Loc.F("  Remise à zéro : {0}.", reset) : Loc.T("  Pas de remise à zéro fixe."));
+            if (view.Limite is { } limit) lines.Add(Loc.F("  Limite : {0}.", limit));
+            if (view.Lieu is { } where) lines.Add(Loc.F("  Lieu : {0}.", where));
+            lines.Add(activity.Minutes > 0
+                ? Loc.F("  Gain : {0} · intérêt {1}/5 · ≈{2} min.", activity.Gain, activity.Value, activity.Minutes)
+                : Loc.F("  Gain : {0} · intérêt {1}/5.", activity.Gain, activity.Value));
+            lines.Add(Loc.F("  Comment : {0}", activity.HowTo));
         }
         return new GuideReply(true, lines) { Data = views };
     }
@@ -281,24 +288,24 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
     {
         var rows = new List<(string Name, DateTimeOffset When, string Source)>
         {
-            ("Remise à zéro quotidienne (missions aléatoires, peuples alliés, Mini Cactpot, contrats de chasse)", ResetClock.Period(ResetKind.Daily, now)!.Value.End, "calculé"),
-            ("Grande Compagnie (approvisionnement, entraînements d’escadron)", ResetClock.Period(ResetKind.GrandCompany, now)!.Value.End, "calculé"),
-            ("Remise à zéro hebdomadaire (mémoquartz, nouveau carnet de Khloé, livraisons, raids, élites, mission prioritaire)", ResetClock.Period(ResetKind.Weekly, now)!.Value.End, "calculé"),
+            (Loc.T("Remise à zéro quotidienne (missions aléatoires, peuples alliés, Mini Cactpot, contrats de chasse)"), ResetClock.Period(ResetKind.Daily, now)!.Value.End, "calculé"),
+            (Loc.T("Grande Compagnie (approvisionnement, entraînements d’escadron)"), ResetClock.Period(ResetKind.GrandCompany, now)!.Value.End, "calculé"),
+            (Loc.T("Remise à zéro hebdomadaire (mémoquartz, nouveau carnet de Khloé, livraisons, raids, élites, mission prioritaire)"), ResetClock.Period(ResetKind.Weekly, now)!.Value.End, "calculé"),
         };
         var fashion = ResetClock.Period(ResetKind.FashionReport, now)!.Value;
-        rows.Add(fashion.IsOpen ? ("Fin de la revue de mode", fashion.End, "calculé") : ("Ouverture de la revue de mode", fashion.End.AddDays(-4), "calculé"));
-        rows.Add(("Tirage du Jumbo Cactpot", ResetClock.Period(ResetKind.JumboCactpot, now, Snapshot.Region)!.Value.End, "calculé"));
+        rows.Add(fashion.IsOpen ? (Loc.T("Fin de la revue de mode"), fashion.End, "calculé") : (Loc.T("Ouverture de la revue de mode"), fashion.End.AddDays(-4), "calculé"));
+        rows.Add((Loc.T("Tirage du Jumbo Cactpot"), ResetClock.Period(ResetKind.JumboCactpot, now, Snapshot.Region)!.Value.End, "calculé"));
         if (Snapshot.NextMapAllowance is { } map && map > now)
-            rows.Add(("Prochaine carte au trésor récoltable", map, "détecté"));
+            rows.Add((Loc.T("Prochaine carte au trésor récoltable"), map, "détecté"));
         if (Snapshot.NextLeveAllowances is { } leves && leves > now)
-            rows.Add(("+3 mandats", leves, "détecté"));
+            rows.Add((Loc.T("+3 mandats"), leves, "détecté"));
         if (Snapshot.WondrousTailsExpires is { } bingo && bingo > now && Snapshot.HasWondrousTails is true)
-            rows.Add(("Expiration du carnet de Khloé en main", bingo, "détecté"));
+            rows.Add((Loc.T("Expiration du carnet de Khloé en main"), bingo, "détecté"));
         if (Snapshot.Retainers?.Where(retainer => retainer.VentureDone > now).Min(retainer => retainer.VentureDone) is { } venture)
-            rows.Add(("Prochain retour de servant", venture, "détecté"));
+            rows.Add((Loc.T("Prochain retour de servant"), venture, "détecté"));
         rows.Sort((left, right) => left.When.CompareTo(right.When));
-        var lines = new List<string> { $"Prochaines remises à zéro — heure locale ({ResetClock.OffsetLabel(now, zone)}, changement d’heure pris en compte) :" };
-        lines.AddRange(rows.Select(row => $"  {ResetClock.Format(row.When, now, zone)} — {row.Name} · {row.Source}"));
+        var lines = new List<string> { Loc.F("Prochaines remises à zéro — heure locale ({0}, changement d’heure pris en compte) :", ResetClock.OffsetLabel(now, zone)) };
+        lines.AddRange(rows.Select(row => $"  {ResetClock.Format(row.When, now, zone)} — {row.Name} · {Loc.T(row.Source)}"));
         return new GuideReply(true, lines)
         {
             Data = rows.Select(row => new { nom = row.Name, utc = row.When, local = TimeZoneInfo.ConvertTime(row.When, zone), fiabilite = row.Source }).ToArray(),
@@ -309,36 +316,36 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
 
     private GuideReply Farm()
     {
-        var lines = new List<string> { "Contenus à farmer, sans remise à zéro :" };
+        var lines = new List<string> { Loc.T("Contenus à farmer, sans remise à zéro :") };
         var rows = new List<object>();
         foreach (var (activity, status) in Entries(ActivityCatalog.Repeatable))
-            lines.Add($"  [{ActivityCatalog.Label(status.State)}] {activity.Name} — {status.Progress} · {ActivityCatalog.Label(status.Evidence)}");
+            lines.Add(Loc.F("  [{0}] {1} — {2} · {3}", ActivityCatalog.Text(status.State), activity.Name, status.Progress, ActivityCatalog.Text(status.Evidence)));
         var types = data.Sheet<ContentType>();
         foreach (var typeId in FarmContent)
         {
             var duties = DutiesOf(typeId).ToArray();
             if (duties.Length == 0)
                 continue;
-            var name = types.GetRowOrDefault(typeId)?.Name.ExtractText() ?? $"Contenu #{typeId}";
+            var name = types.GetRowOrDefault(typeId)?.Name.ExtractText() ?? Loc.F("Contenu #{0}", typeId);
             var completed = duties.Count(duty => duty.State.Completed);
             if (typeId == TreasureDungeons)
             {
-                lines.Add($"  {name} — {duties.Length} donjons, accessibles uniquement par certaines cartes au trésor (pas de déblocage) · {completed} terminés · détecté");
+                lines.Add(Loc.F("  {0} — {1} donjons, accessibles uniquement par certaines cartes au trésor (pas de déblocage) · {2} terminés · détecté", name, duties.Length, completed));
                 rows.Add(new { contenu = name, total = duties.Length, acces = "par carte", termines = completed });
                 continue;
             }
             var open = duties.Where(duty => IsOpen(duty.Duty, duty.State)).ToArray();
-            var detail = typeId == DeepDungeons ? " · paliers suivants selon ta sauvegarde (non lisible)" : "";
-            lines.Add($"  {name} — {open.Length}/{duties.Length} débloqués · {completed} terminés{detail} · détecté");
+            var detail = typeId == DeepDungeons ? Loc.T(" · paliers suivants selon ta sauvegarde (non lisible)") : "";
+            lines.Add(Loc.F("  {0} — {1}/{2} débloqués · {3} terminés{4} · détecté", name, open.Length, duties.Length, completed, detail));
             if (FirstLocked(duties) is { } next)
-                lines.Add($"      prochain déblocage : {next}");
+                lines.Add(Loc.F("      prochain déblocage : {0}", next));
             rows.Add(new { contenu = name, total = duties.Length, debloques = open.Length, termines = completed });
         }
         var tribes = data.Sheet<BeastTribe>().Where(tribe => tribe.RowId > 0 && !tribe.Name.IsEmpty)
             .Select(tribe => (Name: tribe.Name.ExtractText(), Max: (int)tribe.MaxRank, Now: character.Reputation(tribe.RowId)?.Rank))
             .Where(tribe => tribe.Now is > 0 && tribe.Now < tribe.Max).ToArray();
         if (tribes.Length > 0)
-            lines.Add($"  Réputations à monter ({tribes.Length}) : {string.Join(", ", tribes.Select(tribe => $"{tribe.Name} {tribe.Now}/{tribe.Max}"))} · détecté");
+            lines.Add(Loc.F("  Réputations à monter ({0}) : {1} · détecté", tribes.Length, string.Join(", ", tribes.Select(tribe => $"{tribe.Name} {tribe.Now}/{tribe.Max}"))));
         var cap = ActivityCatalog.MaxLevel(character);
         var jobs = data.Sheet<ClassJob>();
         var owned = character.JobLevels;
@@ -349,18 +356,18 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
             .Select(job => (Name: job.Name.ExtractText(), Value: owned[job.RowId])).Where(entry => entry.Name.Length > 0)
             .OrderByDescending(entry => entry.Value).ToArray();
         if (below.Length > 0)
-            lines.Add($"  Jobs sous le niveau {cap} ({below.Length}) : {string.Join(", ", below.Take(12).Select(entry => $"{entry.Name} {entry.Value}"))} · détecté");
+            lines.Add(Loc.F("  Jobs sous le niveau {0} ({1}) : {2} · détecté", cap, below.Length, string.Join(", ", below.Take(12).Select(entry => $"{entry.Name} {entry.Value}"))));
         foreach (var (groupName, ids) in data.JournalGroups(data.Graph).Where(group => IsWeaponSeries(group.Name)))
         {
             var done = ids.Count(character.Completed);
             if (done > 0 && done < ids.Length)
-                lines.Add($"  {groupName} — {done}/{ids.Length} quêtes · `ffxiv-guide suite \"{groupName}\"` · détecté");
+                lines.Add(Loc.F("  {0} — {1}/{2} quêtes · `ffxiv-guide suite \"{0}\"` · détecté", groupName, done, ids.Length));
         }
         foreach (var (label, (ownedCount, total)) in Snapshot.Collections)
-            lines.Add($"  Collection — {label} : {ownedCount}/{total} · détecté (total = lignes du jeu, certaines ne s’obtiennent plus)");
+            lines.Add(Loc.F("  Collection — {0} : {1}/{2} · détecté (total = lignes du jeu, certaines ne s’obtiennent plus)", Loc.T(label), ownedCount, total));
         if (!Snapshot.Collections.ContainsKey("Hauts faits"))
-            lines.Add("  Collection — Hauts faits : non lus tant que la fenêtre des hauts faits n’a pas été ouverte pendant la session.");
-        lines.Add("  Trains de chasse et rangs des ALÉA partagés : non lus par le guide.");
+            lines.Add(Loc.T("  Collection — Hauts faits : non lus tant que la fenêtre des hauts faits n’a pas été ouverte pendant la session."));
+        lines.Add(Loc.T("  Trains de chasse et rangs des ALÉA partagés : non lus par le guide."));
         return new GuideReply(true, lines) { Data = rows };
     }
 
@@ -376,7 +383,7 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
     private GuideReply Endgame()
     {
         var cap = ActivityCatalog.MaxLevel(character);
-        var lines = new List<string> { $"Fin de jeu (niveau {cap}) :" };
+        var lines = new List<string> { Loc.F("Fin de jeu (niveau {0}) :", cap) };
         var types = data.Sheet<ContentType>();
         var rows = new List<object>();
         foreach (var typeId in EndgameContent)
@@ -384,24 +391,24 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
             var duties = DutiesOf(typeId).Where(duty => duty.Duty.ClassJobLevelRequired >= cap).ToArray();
             if (duties.Length == 0)
                 continue;
-            var name = types.GetRowOrDefault(typeId)?.Name.ExtractText() ?? $"Contenu #{typeId}";
+            var name = types.GetRowOrDefault(typeId)?.Name.ExtractText() ?? Loc.F("Contenu #{0}", typeId);
             var unlocked = duties.Count(duty => duty.State.Unlocked);
             var completed = duties.Count(duty => duty.State.Completed);
             var open = duties.Where(duty => duty.State.Unlocked && !duty.State.Completed).Select(duty => duty.Duty.Name.ExtractText()).ToArray();
-            lines.Add($"  {name} — {unlocked}/{duties.Length} débloqués · {completed} terminés · détecté");
+            lines.Add(Loc.F("  {0} — {1}/{2} débloqués · {3} terminés · détecté", name, unlocked, duties.Length, completed));
             if (open.Length > 0)
-                lines.Add($"    débloqués, jamais terminés : {string.Join(", ", open.Take(6))}{(open.Length > 6 ? "…" : "")}");
+                lines.Add(Loc.F("    débloqués, jamais terminés : {0}{1}", string.Join(", ", open.Take(6)), open.Length > 6 ? "…" : ""));
             if (FirstLocked(duties) is { } next)
-                lines.Add($"    prochain déblocage : {next}");
+                lines.Add(Loc.F("    prochain déblocage : {0}", next));
             rows.Add(new { contenu = name, total = duties.Length, debloques = unlocked, termines = completed, aTerminer = open });
         }
         foreach (var key in new[] { "memoquartz", "raids", "roulette-5", "roulette-8" })
             if (ActivityCatalog.All(data).FirstOrDefault(activity => activity.Key == key) is { } activity)
             {
                 var status = Resolve(activity);
-                lines.Add($"  [{ActivityCatalog.Label(status.State)}] {activity.Name} — {status.Progress} · {ActivityCatalog.Label(status.Evidence)}");
+                lines.Add(Loc.F("  [{0}] {1} — {2} · {3}", ActivityCatalog.Text(status.State), activity.Name, status.Progress, ActivityCatalog.Text(status.Evidence)));
             }
-        lines.Add("Liste complète de ce qui reste à débloquer, avec quêtes et lieux : `ffxiv-guide contenus [TYPE]`.");
+        lines.Add(Loc.T("Liste complète de ce qui reste à débloquer, avec quêtes et lieux : `ffxiv-guide contenus [TYPE]`."));
         return new GuideReply(true, lines) { Data = rows };
     }
 
@@ -413,8 +420,8 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
         var selected = types.Where(type => !type.Name.IsEmpty && type.RowId != TreasureDungeons
             && (wanted.Length == 0 || QuestGraph.Normalize(type.Name.ExtractText()).Contains(wanted, StringComparison.Ordinal))).ToArray();
         if (selected.Length == 0)
-            return GuideReply.Error($"Aucun type de contenu ne correspond à « {query} ».",
-                "Types : " + string.Join(", ", types.Where(type => !type.Name.IsEmpty).Select(type => type.Name.ExtractText()).Distinct()) + ".");
+            return GuideReply.Error(Loc.F("Aucun type de contenu ne correspond à « {0} ».", query),
+                Loc.F("Types : {0}.", string.Join(", ", types.Where(type => !type.Name.IsEmpty).Select(type => type.Name.ExtractText()).Distinct())));
         var lines = new List<string>();
         var rows = new List<object>();
         var limit = wanted.Length == 0 ? 5 : 40;
@@ -424,18 +431,20 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
                 .OrderBy(duty => duty.Duty.ClassJobLevelRequired).ThenBy(duty => duty.Duty.SortKey).ToArray();
             if (locked.Length == 0)
                 continue;
-            lines.Add($"{type.Name.ExtractText()} — {locked.Length} à débloquer :");
+            lines.Add(Loc.F("{0} — {1} à débloquer :", type.Name.ExtractText(), locked.Length));
             foreach (var (duty, _) in locked.Take(limit))
             {
                 var how = UnlockText(duty);
-                lines.Add($"  - {duty.Name.ExtractText()} · niv. {duty.ClassJobLevelRequired}{(duty.ItemLevelRequired > 0 ? $" · niveau d’objet {duty.ItemLevelRequired}" : "")} · {how}");
+                lines.Add(duty.ItemLevelRequired > 0
+                    ? Loc.F("  - {0} · niv. {1} · niveau d’objet {2} · {3}", duty.Name.ExtractText(), duty.ClassJobLevelRequired, duty.ItemLevelRequired, how)
+                    : Loc.F("  - {0} · niv. {1} · {2}", duty.Name.ExtractText(), duty.ClassJobLevelRequired, how));
                 rows.Add(new { type = type.Name.ExtractText(), mission = duty.Name.ExtractText(), niveau = duty.ClassJobLevelRequired, niveauObjet = duty.ItemLevelRequired, deblocage = how });
             }
             if (locked.Length > limit)
-                lines.Add($"  … et {locked.Length - limit} autres : `ffxiv-guide contenus \"{type.Name.ExtractText()}\"`.");
+                lines.Add(Loc.F("  … et {0} autres : `ffxiv-guide contenus \"{1}\"`.", locked.Length - limit, type.Name.ExtractText()));
         }
         if (lines.Count == 0)
-            lines.Add("Rien à débloquer dans cette sélection pour les extensions possédées.");
+            lines.Add(Loc.T("Rien à débloquer dans cette sélection pour les extensions possédées."));
         return new GuideReply(true, lines) { Data = rows };
     }
 
@@ -444,7 +453,7 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
 
     private string UnlockText(ContentFinderCondition duty) => duty.UnlockType == 1 && duty.UnlockCriteria.RowId > 0
         ? Context.Where.Quest(duty.UnlockCriteria.RowId)
-        : "déblocage non décrit par le client (souvent la quête ou la mission précédente de la série)";
+        : Loc.T("déblocage non décrit par le client (souvent la quête ou la mission précédente de la série)");
 
     /// <summary>Unlocked as far as the player can tell: the unlock quest is done, or the game flag says so.</summary>
     private bool IsOpen(ContentFinderCondition duty, DutyState state) =>

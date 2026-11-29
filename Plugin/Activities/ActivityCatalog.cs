@@ -44,8 +44,8 @@ internal sealed record ActivityContext(GameCatalog Data, ICharacter Character, A
     {
         var name = Data.Sheet<Quest>().GetRowOrDefault(questId)?.Name.ExtractText() ?? $"#{questId}";
         return Character.Completed(questId)
-            ? new Unlock(true, $"débloqué (quête « {name} » terminée)")
-            : new Unlock(false, $"{(what is null ? "" : what + " : ")}{Where.Quest(questId)}");
+            ? new Unlock(true, Loc.F("débloqué (quête « {0} » terminée)", name))
+            : new Unlock(false, what is null ? Where.Quest(questId) : Loc.F("{0} : {1}", Loc.T(what), Where.Quest(questId)));
     }
 
     internal int BestLevel(params uint[] jobs) =>
@@ -59,9 +59,18 @@ internal sealed record ActivityContext(GameCatalog Data, ICharacter Character, A
 /// <param name="Minutes">Rough time needed.</param>
 /// <param name="Detect">Reads the game; returns null when the game gives nothing usable.</param>
 /// <param name="Unread">What to tell the player when <paramref name="Detect"/> has nothing.</param>
-internal sealed record Activity(string Key, string Name, string Category, ResetKind Reset, int Value, int Minutes,
-    string Gain, string HowTo, Func<ActivityContext, ActivityStatus?>? Detect = null, string[]? Aliases = null, string? Unread = null)
+internal sealed record Activity(string Key, string NameFr, string Category, ResetKind Reset, int Value, int Minutes,
+    string GainFr, string HowToFr, Func<ActivityContext, ActivityStatus?>? Detect = null, string[]? Aliases = null, string? UnreadFr = null)
 {
+    // The catalogue is built once, in French: the texts are translated when they are read.
+    internal string Name => Loc.T(NameFr);
+
+    internal string Gain => Loc.T(GainFr);
+
+    internal string HowTo => Loc.T(HowToFr);
+
+    internal string? Unread => UnreadFr is null ? null : Loc.T(UnreadFr);
+
     /// <summary>Unlock check; a closed result makes the activity "pas encore disponible".</summary>
     internal Func<ActivityContext, Unlock?>? Requires { get; init; }
 
@@ -72,7 +81,9 @@ internal sealed record Activity(string Key, string Name, string Category, ResetK
     internal Func<ActivityContext, string?>? Where { get; init; }
 
     /// <summary>Limit per period, in words ("3 tickets par jour").</summary>
-    internal string? Limit { get; init; }
+    internal string? LimitFr { get; init; }
+
+    internal string? Limit => LimitFr is null ? null : Loc.T(LimitFr);
 
     /// <summary>For manual tracking: number of notes that make the activity complete (1 = a single "fait").</summary>
     internal int MaxCount { get; init; } = 1;
@@ -105,6 +116,11 @@ internal static class ActivityCatalog
         _ => "à vérifier",
     };
 
+    /// <summary>The state in the answer language (<see cref="Label(ActivityState)"/> stays French for the structured data).</summary>
+    internal static string Text(ActivityState state) => Loc.T(Label(state));
+
+    internal static string Text(Evidence evidence) => Loc.T(Label(evidence));
+
     internal static string Label(Evidence evidence) => evidence switch
     {
         Evidence.Detected => "détecté",
@@ -114,6 +130,7 @@ internal static class ActivityCatalog
     };
 
     private static Item[]? currencies;
+    private static Lumina.Data.Language currenciesLanguage;
 
     /// <summary>
     /// Currencies: items of ItemUICategory 63 (gil, seals, tomestones…) or 100 (scrips, gems, allied
@@ -121,8 +138,9 @@ internal static class ActivityCatalog
     /// </summary>
     internal static IReadOnlyList<Item> CurrencyItems(GameCatalog data)
     {
-        if (currencies is not null)
+        if (currencies is not null && currenciesLanguage == Loc.GameLanguage)
             return currencies;
+        currenciesLanguage = Loc.GameLanguage;
         var paid = EconomyGuide.Exchanges(data).ByCurrency.Select(group => group.Key).ToHashSet();
         // Tomestones: their shops name them by slot (1, 2, 3…), not by item id, so "paid" misses the current ones
         // (the capped tomestone was absent from `monnaie` and counted 0 in costs).
@@ -146,9 +164,19 @@ internal static class ActivityCatalog
         character.MaxExpansion >= 0 ? 50 + 10 * character.MaxExpansion : character.JobLevels.Values.DefaultIfEmpty(0).Max();
 
     private static IReadOnlyList<Activity>? cache;
+    private static Lumina.Data.Language cacheLanguage;
 
     /// <summary>All activities: one per duty roulette, then the fixed list.</summary>
-    internal static IReadOnlyList<Activity> All(GameCatalog data) => cache ??= [.. Roulettes(data), .. Fixed];
+    internal static IReadOnlyList<Activity> All(GameCatalog data)
+    {
+        // The roulette names come from the game sheets: rebuilt when the answer language changes.
+        if (cache is null || cacheLanguage != Loc.GameLanguage)
+        {
+            cacheLanguage = Loc.GameLanguage;
+            cache = [.. Roulettes(data), .. Fixed];
+        }
+        return cache;
+    }
 
     // ── Duty roulettes ───────────────────────────────────────────────────────
 
@@ -180,8 +208,8 @@ internal static class ActivityCatalog
             {
                 Requires = context => RouletteUnlock(context, row),
                 Goals = tomes > 0 ? ["equipement", "gils", "experience"] : ["experience", "gils"],
-                Limit = "1 bonus par jour",
-                Where = _ => "outil de mission, depuis n’importe où",
+                LimitFr = "1 bonus par jour",
+                Where = _ => Loc.T("outil de mission, depuis n’importe où"),
             };
         }
     }
@@ -189,28 +217,28 @@ internal static class ActivityCatalog
     private static Unlock RouletteUnlock(ActivityContext context, ContentRoulette row)
     {
         if (context.Character.MaxExpansion >= 0 && row.RequiredExVersion.RowId > (uint)context.Character.MaxExpansion)
-            return new Unlock(false, "extension non possédée");
+            return new Unlock(false, Loc.T("extension non possédée"));
         var best = context.Character.JobLevels.Values.DefaultIfEmpty(context.Character.CurrentJobLevel).Max();
         if (best < row.RequiredLevel)
-            return new Unlock(false, $"niveau {row.RequiredLevel} requis (meilleur job : {best})");
+            return new Unlock(false, Loc.F("niveau {0} requis (meilleur job : {1})", row.RequiredLevel, best));
         if (row.RowId == MentorRoulette)
             return context.Snapshot.IsMentor switch
             {
-                true => new Unlock(true, "statut de mentor obtenu"),
-                false => new Unlock(false, "réservée aux mentors (statut de mentor non obtenu)"),
-                null => new Unlock(null, "statut de mentor non lu"),
+                true => new Unlock(true, Loc.T("statut de mentor obtenu")),
+                false => new Unlock(false, Loc.T("réservée aux mentors (statut de mentor non obtenu)")),
+                null => new Unlock(null, Loc.T("statut de mentor non lu")),
             };
         if (!RouletteDuties.TryGetValue(row.RowId, out var member) || context.Snapshot.Duties.Count == 0)
-            return new Unlock(null, "missions de la roulette non lues");
+            return new Unlock(null, Loc.T("missions de la roulette non lues"));
         var duties = context.Data.Sheet<ContentFinderCondition>().Where(duty => !duty.Name.IsEmpty && member(duty)).ToArray();
         var unlocked = duties.Where(duty => context.Snapshot.Duties.TryGetValue(duty.RowId, out var state) && state.Unlocked).ToArray();
         // Expert and level-cap roulettes need every duty they contain; high-level dungeons need two.
         var needed = row.OpenRule.ValueNullable?.HasDutyRequirements == true ? duties.Length : row.RowId == HighLevelRoulette ? 2 : 1;
         if (unlocked.Length >= needed)
-            return new Unlock(true, $"{unlocked.Length}/{duties.Length} missions débloquées");
+            return new Unlock(true, Loc.F("{0}/{1} missions débloquées", unlocked.Length, duties.Length));
         var missing = duties.Except(unlocked).Take(3).Select(duty => duty.UnlockType == 1 && duty.UnlockCriteria.RowId > 0
             ? $"{duty.Name.ExtractText()} ({context.Where.Quest(duty.UnlockCriteria.RowId)})" : duty.Name.ExtractText());
-        return new Unlock(false, $"{unlocked.Length}/{duties.Length} missions débloquées, {needed} requises — manque : {string.Join(" ; ", missing)}");
+        return new Unlock(false, Loc.F("{0}/{1} missions débloquées, {2} requises — manque : {3}", unlocked.Length, duties.Length, needed, string.Join(" ; ", missing)));
     }
 
     private static ActivityStatus? RouletteDone(ActivityContext context, ContentRoulette row)
@@ -220,15 +248,15 @@ internal static class ActivityCatalog
         var job = context.Data.Sheet<ClassJob>().GetRowOrDefault(context.Character.CurrentJobId);
         string? eligibility = null;
         if (job is { } current && current.ClassJobCategory.RowId is 32 or 33)
-            eligibility = "job actuel d’artisan ou de récolteur : passe sur un job de combat";
+            eligibility = Loc.T("job actuel d’artisan ou de récolteur : passe sur un job de combat");
         else if (context.Character.CurrentJobLevel < row.RequiredLevel)
-            eligibility = $"job actuel niveau {context.Character.CurrentJobLevel}, niveau {row.RequiredLevel} requis : change de job";
+            eligibility = Loc.F("job actuel niveau {0}, niveau {1} requis : change de job", context.Character.CurrentJobLevel, row.RequiredLevel);
         else if (context.Snapshot.AverageItemLevel is { } ilvl && ilvl < row.ItemLevelRequired)
-            eligibility = $"niveau d’objet moyen {ilvl}, {row.ItemLevelRequired} requis";
+            eligibility = Loc.F("niveau d’objet moyen {0}, {1} requis", ilvl, row.ItemLevelRequired);
         return (done
-            ? new ActivityStatus(ActivityState.Done, Evidence.Detected, "bonus quotidien obtenu")
-            : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, eligibility is null ? "bonus quotidien disponible" : $"bonus disponible — {eligibility}"))
-            with { Eligibility = eligibility ?? "job actuel éligible", Reward = done ? "bonus du jour déjà obtenu" : "bonus du jour disponible" };
+            ? new ActivityStatus(ActivityState.Done, Evidence.Detected, Loc.T("bonus quotidien obtenu"))
+            : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, eligibility is null ? Loc.T("bonus quotidien disponible") : Loc.F("bonus disponible — {0}", eligibility)))
+            with { Eligibility = eligibility ?? Loc.T("job actuel éligible"), Reward = done ? Loc.T("bonus du jour déjà obtenu") : Loc.T("bonus du jour disponible") };
     }
 
     // ── Fixed activities ─────────────────────────────────────────────────────
@@ -241,10 +269,10 @@ internal static class ActivityCatalog
             "12 quêtes par jour au total, chez les peuples alliés débloqués.",
             Tribes, ["peuples allies", "tribales", "beast tribes"])
         {
-            Goals = ["montures", "completion", "experience"], Limit = "12 quêtes par jour, tous peuples confondus",
+            Goals = ["montures", "completion", "experience"], LimitFr = "12 quêtes par jour, tous peuples confondus",
             Requires = context => context.Data.Sheet<BeastTribe>().Any(tribe => context.Character.Reputation(tribe.RowId)?.Rank > 0)
-                ? new Unlock(true, "au moins un peuple allié débloqué")
-                : context.Character.Reputation(1) is null ? null : new Unlock(false, "aucun peuple allié débloqué (quêtes d’introduction dans chaque zone)"),
+                ? new Unlock(true, Loc.T("au moins un peuple allié débloqué"))
+                : context.Character.Reputation(1) is null ? null : new Unlock(false, Loc.T("aucun peuple allié débloqué (quêtes d’introduction dans chaque zone)")),
         },
         new("chasse", "Contrats de chasse quotidiens", Daily, ResetKind.Daily, 3, 25,
             "sceaux alliés, centurio ou insignes de chasse, expérience",
@@ -252,28 +280,28 @@ internal static class ActivityCatalog
             context => Bills(context, elite: false), ["contrats", "hunt"],
             "aucun contrat quotidien en main : déjà rendu ou pas encore pris (le jeu ne dit pas lequel)")
         {
-            Goals = ["gils", "equipement", "experience"], Limit = "1 contrat par niveau et par extension, chaque jour",
+            Goals = ["gils", "equipement", "experience"], LimitFr = "1 contrat par niveau et par extension, chaque jour",
             Requires = context => HuntUnlock(context, elite: false),
         },
         new("mini-cactpot", "Mini Cactpot", Daily, ResetKind.Daily, 2, 3,
             "PGS (jusqu’à 10 000 par ticket)",
             "Guichet du Cactpot au Gold Saucer. Note chaque ticket avec `activite mini-cactpot +1`.",
-            Aliases: ["cactpot", "mini cactpot"], Unread: "tickets non lisibles en jeu : `activite mini-cactpot +1` après chaque ticket")
+            Aliases: ["cactpot", "mini cactpot"], UnreadFr: "tickets non lisibles en jeu : `activite mini-cactpot +1` après chaque ticket")
         {
-            Goals = ["pgs"], Limit = "3 tickets par jour", MaxCount = 3,
+            Goals = ["pgs"], LimitFr = "3 tickets par jour", MaxCount = 3,
             Requires = context => context.Quest(GoldSaucerQuest, "Gold Saucer"),
         },
         new("approvisionnement", "Approvisionnement de la Grande Compagnie", Daily, ResetKind.GrandCompany, 3, 15,
             "expérience d’artisan et de récolteur, sceaux de compagnie",
             "Missions d’approvisionnement et de ravitaillement au bureau du personnel de ta compagnie.",
-            Unread: "non lisible en jeu : `activite approvisionnement fait` une fois les remises faites")
+            UnreadFr: "non lisible en jeu : `activite approvisionnement fait` une fois les remises faites")
         {
-            Goals = ["experience", "gils"], Limit = "1 remise par objet demandé et par jour (remise à zéro de la Grande Compagnie)",
+            Goals = ["experience", "gils"], LimitFr = "1 remise par objet demandé et par jour (remise à zéro de la Grande Compagnie)",
             Requires = context => context.Character.GrandCompanyId switch
             {
-                0 => new Unlock(false, "aucune Grande Compagnie rejointe"),
+                0 => new Unlock(false, Loc.T("aucune Grande Compagnie rejointe")),
                 null => null,
-                _ => new Unlock(true, "Grande Compagnie rejointe"),
+                _ => new Unlock(true, Loc.T("Grande Compagnie rejointe")),
             },
         },
         new("carte-recolte", "Carte au trésor à récolter", Daily, ResetKind.None, 3, 15,
@@ -281,32 +309,33 @@ internal static class ActivityCatalog
             "Une carte au plus toutes les 18 h en récolte (points de niveau 40 ou plus). Les cartes achetées n’ont pas de délai.",
             MapGathering, ["carte", "tresor", "map", "carte au tresor"])
         {
-            Goals = ["gils"], Limit = "1 carte récoltée toutes les 18 h (délai partagé entre récolteurs)",
+            Goals = ["gils"], LimitFr = "1 carte récoltée toutes les 18 h (délai partagé entre récolteurs)",
             Requires = context => context.BestLevel(Gatherers) >= 40
-                ? new Unlock(true, $"récolteur niveau {context.BestLevel(Gatherers)}")
-                : new Unlock(false, $"un récolteur (mineur, botaniste ou pêcheur) niveau 40 est requis — meilleur : {context.BestLevel(Gatherers)}"),
+                ? new Unlock(true, Loc.F("récolteur niveau {0}", context.BestLevel(Gatherers)))
+                : new Unlock(false, Loc.F("un récolteur (mineur, botaniste ou pêcheur) niveau 40 est requis — meilleur : {0}", context.BestLevel(Gatherers))),
         },
         new("servants", "Servants (tâches et ventes)", Daily, ResetKind.None, 4, 5,
             "gils, matériaux, objets rares des tâches",
             "Sonnette d’appel : relance les tâches terminées et vérifie les ventes.",
             Retainers, ["servant", "retainers", "taches"],
             "liste des servants pas encore chargée par le jeu : passe à une sonnette d’appel")
-        { Goals = ["gils"], Limit = "tâches de 1 h ou 18 h" },
+        { Goals = ["gils"], LimitFr = "tâches de 1 h ou 18 h" },
         new("mandats", "Mandats", Daily, ResetKind.None, 1, 20,
             "expérience (surtout artisans et récolteurs), gils",
             "Bureau des mandats de chaque zone.",
             context => context.Snapshot.LeveAllowances is not { } left ? null
-                : left == 0 ? new(ActivityState.Waiting, Evidence.Detected, "aucun mandat disponible")
-                : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, $"{left} mandat(s) disponible(s){(left >= 90 ? " — presque au maximum (100)" : "")}")
+                : left == 0 ? new(ActivityState.Waiting, Evidence.Detected, Loc.T("aucun mandat disponible"))
+                : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, left >= 90
+                    ? Loc.F("{0} mandat(s) disponible(s) — presque au maximum (100)", left) : Loc.F("{0} mandat(s) disponible(s)", left))
                     with { Counter = (left, 100) },
             ["leves"])
-        { Goals = ["experience", "gils"], Limit = "+3 mandats toutes les 12 h, 100 au maximum" },
+        { Goals = ["experience", "gils"], LimitFr = "+3 mandats toutes les 12 h, 100 au maximum" },
         new("escadron-entrainement", "Entraînements de l’escadron", Daily, ResetKind.GrandCompany, 1, 3,
             "expérience d’escadron",
             "Tableau d’entraînement de la caserne ; impossible pendant une mission.",
-            Aliases: ["entrainement"], Unread: "non lisible en jeu : `activite escadron-entrainement +1` par entraînement")
+            Aliases: ["entrainement"], UnreadFr: "non lisible en jeu : `activite escadron-entrainement +1` par entraînement")
         {
-            Goals = ["completion"], Limit = "3 entraînements par jour (remise à zéro de la Grande Compagnie)", MaxCount = 3,
+            Goals = ["completion"], LimitFr = "3 entraînements par jour (remise à zéro de la Grande Compagnie)", MaxCount = 3,
             Requires = SquadronUnlock,
         },
 
@@ -317,7 +346,7 @@ internal static class ActivityCatalog
             WondrousTails, ["khloe", "vignettes", "wondrous tails"],
             "pas de carnet en main : rendu cette semaine ou pas encore pris (non lisible) — `activite carnet-khloe fait` une fois rendu")
         {
-            Goals = ["experience", "pgs", "montures", "completion"], Limit = "un nouveau carnet chaque mardi ; un carnet se garde deux semaines",
+            Goals = ["experience", "pgs", "montures", "completion"], LimitFr = "un nouveau carnet chaque mardi ; un carnet se garde deux semaines",
             Requires = context => KhloeUnlock(context),
             Where = context => context.Where.Npc("Khloe Aliapoh"),
         },
@@ -326,86 +355,86 @@ internal static class ActivityCatalog
             "Clients de livraisons spéciales débloqués, chacun par sa quête.",
             Deliveries, ["custom deliveries", "livraisons speciales"])
         {
-            Goals = ["gils", "experience"], Limit = "12 livraisons par semaine au total, 6 par client",
+            Goals = ["gils", "experience"], LimitFr = "12 livraisons par semaine au total, 6 par client",
             Requires = DeliveriesUnlock,
         },
         new("memoquartz", "Mémoquartz plafonnés", Weekly, ResetKind.Weekly, 5, 120,
             "équipement de la saison",
             "Missions aléatoires et contenus de fin de jeu jusqu’au plafond hebdomadaire.",
             Tomestones, ["tomestones", "cap"])
-        { Goals = ["equipement"], Limit = "plafond hebdomadaire du mémoquartz courant" },
+        { Goals = ["equipement"], LimitFr = "plafond hebdomadaire du mémoquartz courant" },
         new("chasse-elite", "Contrats de chasse d’élite", Weekly, ResetKind.Weekly, 3, 20,
             "sceaux alliés, centurio ou insignes de chasse",
             "Un contrat d’élite (rang B) par semaine et par extension.",
             context => Bills(context, elite: true), ["elite", "chasse elite"],
             "aucun contrat d’élite en main : déjà rendu ou pas encore pris (non lisible)")
         {
-            Goals = ["gils", "equipement"], Limit = "1 contrat d’élite par extension et par semaine",
+            Goals = ["gils", "equipement"], LimitFr = "1 contrat d’élite par extension et par semaine",
             Requires = context => HuntUnlock(context, elite: true),
         },
         new("revue-de-mode", "Revue de mode", Weekly, ResetKind.FashionReport, 3, 10,
             "60 000 PGS (80 points ou plus)",
             "Masque de la Rosée au Gold Saucer, du vendredi à la remise à zéro du mardi. Non lisible : note-la à la main.",
             context => ResetClock.Period(ResetKind.FashionReport, context.Now) is { IsOpen: false } period
-                ? new(ActivityState.Waiting, Evidence.Computed, $"ouvre {ResetClock.Format(period.End.AddDays(-4), context.Now, context.Zone)}") : null,
+                ? new(ActivityState.Waiting, Evidence.Computed, Loc.F("ouvre {0}", ResetClock.Format(period.End.AddDays(-4), context.Now, context.Zone))) : null,
             ["fashion report", "revue"])
         {
-            Goals = ["pgs"], Limit = "1 jugement noté par semaine",
+            Goals = ["pgs"], LimitFr = "1 jugement noté par semaine",
             Requires = context => context.Quest(FashionReportQuest, "revue de mode"),
         },
         new("jumbo-cactpot", "Jumbo Cactpot", Weekly, ResetKind.JumboCactpot, 2, 3,
             "PGS (gros lot cumulatif)",
             "Guichet du Jumbo Cactpot au Gold Saucer, tirage le samedi soir. Note chaque billet avec `activite jumbo-cactpot +1`.",
-            Aliases: ["jumbo"], Unread: "billets non lisibles en jeu : `activite jumbo-cactpot +1` après chaque billet")
+            Aliases: ["jumbo"], UnreadFr: "billets non lisibles en jeu : `activite jumbo-cactpot +1` après chaque billet")
         {
-            Goals = ["pgs"], Limit = "3 billets par semaine", MaxCount = 3,
+            Goals = ["pgs"], LimitFr = "3 billets par semaine", MaxCount = 3,
             Requires = context => context.Quest(GoldSaucerQuest, "Gold Saucer"),
         },
         new("raids", "Butin des raids de la saison", Weekly, ResetKind.Weekly, 4, 60,
             "équipement et jetons de la saison",
             "Un butin par semaine et par étage. Le verrouillage n’est pas lisible : note chaque étage avec `activite raids +1`.",
-            Aliases: ["raid", "lockout"], Unread: "verrouillage du butin non lisible : `activite raids +1` par étage terminé")
-        { Goals = ["equipement"], Limit = "1 butin par étage et par semaine", MaxCount = 4 },
+            Aliases: ["raid", "lockout"], UnreadFr: "verrouillage du butin non lisible : `activite raids +1` par étage terminé")
+        { Goals = ["equipement"], LimitFr = "1 butin par étage et par semaine", MaxCount = 4 },
         new("journal-defis", "Journal des défis", Weekly, ResetKind.Weekly, 2, 0,
             "expérience, gils, PGS",
             "Se remplit en jouant (menu Journal des défis).",
             ChallengeLog, ["defis", "challenge log"])
-        { Goals = ["experience", "gils", "pgs"], Limit = "défis remis à zéro chaque mardi" },
+        { Goals = ["experience", "gils", "pgs"], LimitFr = "défis remis à zéro chaque mardi" },
         new("jcj", "JcJ hebdomadaire (Front)", Weekly, ResetKind.Weekly, 2, 20,
             "expérience de série JcJ, marques de loup",
             "Le défi quotidien de Front est suivi avec les missions aléatoires ; ici, les parties de Front de la semaine.",
             context => context.Snapshot.FrontlineWeeklyMatches is not { } matches ? null
-                : matches == 0 ? new(ActivityState.ToDo, Evidence.Detected, "aucune partie de Front cette semaine")
-                : new(ActivityState.InProgress, Evidence.Detected, $"{matches} partie(s) de Front cette semaine"),
+                : matches == 0 ? new(ActivityState.ToDo, Evidence.Detected, Loc.T("aucune partie de Front cette semaine"))
+                : new(ActivityState.InProgress, Evidence.Detected, Loc.F("{0} partie(s) de Front cette semaine", matches)),
             ["pvp", "front", "frontline"])
-        { Goals = ["montures", "completion"], Limit = "aucune limite ; récompenses de série JcJ" },
+        { Goals = ["montures", "completion"], LimitFr = "aucune limite ; récompenses de série JcJ" },
         new("escadron-prioritaire", "Mission prioritaire de l’escadron", Weekly, ResetKind.Weekly, 2, 5,
             "manuels d’escadron, sceaux de compagnie",
             "Bureau de l’escadron de ta Grande Compagnie. Une seule mission prioritaire par semaine ; une mission dure 18 h.",
-            Aliases: ["squadron", "escadron", "prioritaire"], Unread: "non lisible en jeu : `activite escadron-prioritaire fait`")
+            Aliases: ["squadron", "escadron", "prioritaire"], UnreadFr: "non lisible en jeu : `activite escadron-prioritaire fait`")
         {
-            Goals = ["experience", "gils"], Limit = "1 mission prioritaire par semaine",
+            Goals = ["experience", "gils"], LimitFr = "1 mission prioritaire par semaine",
             Requires = SquadronUnlock,
         },
         new("carnaval-masque", "Carnaval masqué (mage bleu)", Weekly, ResetKind.Weekly, 2, 30,
             "marques d’Allagan, montures et équipement de mage bleu",
             "Trois défis ciblés par semaine au Carnaval masqué d’Ul’dah. Non lisibles : note-les avec `activite carnaval-masque +1`.",
-            Aliases: ["mage bleu", "carnaval"], Unread: "défis hebdomadaires non lisibles : `activite carnaval-masque +1`")
+            Aliases: ["mage bleu", "carnaval"], UnreadFr: "défis hebdomadaires non lisibles : `activite carnaval-masque +1`")
         {
-            Goals = ["completion", "montures"], Limit = "3 défis ciblés par semaine", MaxCount = 3,
+            Goals = ["completion", "montures"], LimitFr = "3 défis ciblés par semaine", MaxCount = 3,
             Requires = context => context.Character.ClassJobUnlocked(BlueMage) switch
             {
-                true => new Unlock(true, "mage bleu débloqué"),
-                false => new Unlock(false, "mage bleu non débloqué (quête de départ à Ul’dah, un autre job niveau 50 requis)"),
+                true => new Unlock(true, Loc.T("mage bleu débloqué")),
+                false => new Unlock(false, Loc.T("mage bleu non débloqué (quête de départ à Ul’dah, un autre job niveau 50 requis)")),
                 null => null,
             },
         },
         new("defi-irreel", "Défi irréel", Weekly, ResetKind.Weekly, 2, 20,
             "feuilles de faux-semblant (montures, mobilier)",
             "Défi irréel de la période, dans l’outil de mission.",
-            Aliases: ["irreel", "unreal", "faux"], Unread: "victoires non lisibles : `activite defi-irreel +1`")
+            Aliases: ["irreel", "unreal", "faux"], UnreadFr: "victoires non lisibles : `activite defi-irreel +1`")
         {
-            Goals = ["montures", "completion"], Limit = "récompense limitée à quelques victoires par semaine", MaxCount = 2,
+            Goals = ["montures", "completion"], LimitFr = "récompense limitée à quelques victoires par semaine", MaxCount = 2,
             Requires = UnrealUnlock,
         },
 
@@ -413,20 +442,20 @@ internal static class ActivityCatalog
         new("role-recherche", "Rôle recherché", Repeatable, ResetKind.None, 2, 25,
             "bonus de gils et d’expérience, parfois une monture ou un mini-familier",
             "Bonus à chaque mission aléatoire terminée dans le rôle en manque (icône dans l’outil de mission). Pas de limite quotidienne.",
-            _ => new(ActivityState.Repeatable, Evidence.Computed, "répétable sans limite ; le rôle en manque s’affiche dans l’outil de mission"),
+            _ => new(ActivityState.Repeatable, Evidence.Computed, Loc.T("répétable sans limite ; le rôle en manque s’affiche dans l’outil de mission")),
             ["role recherche", "adventurer in need"])
-        { Goals = ["gils", "montures", "experience"], Limit = "aucune limite" },
+        { Goals = ["gils", "montures", "experience"], LimitFr = "aucune limite" },
         new("cartes-possedees", "Cartes au trésor en main", Repeatable, ResetKind.None, 3, 15,
             "gils, matériaux, accès aux donjons de trésor",
             "Déchiffre une carte (une seule déchiffrée à la fois), puis cherche le trésor. Pas de délai pour ouvrir.",
             MapsHeld, ["cartes", "decoder"])
-        { Goals = ["gils"], Limit = "une carte déchiffrée à la fois" },
+        { Goals = ["gils"], LimitFr = "une carte déchiffrée à la fois" },
         new("gate", "GATE du Gold Saucer", Repeatable, ResetKind.None, 2, 10,
             "PGS",
             "Un GATE commence toutes les 20 minutes au Gold Saucer.",
             NextGate, ["gate", "gates"])
         {
-            Goals = ["pgs"], Limit = "aucune limite",
+            Goals = ["pgs"], LimitFr = "aucune limite",
             Requires = context => context.Quest(GoldSaucerQuest, "Gold Saucer"),
         },
         new("alea", "ALÉA et gemmes bicolores", Repeatable, ResetKind.None, 3, 30,
@@ -434,19 +463,19 @@ internal static class ActivityCatalog
             "ALÉA des zones de chaque extension ; les gemmes s’échangent auprès des marchands de gemmes.",
             context => context.Snapshot.Currencies.TryGetValue(26807, out var gems)
                 ? new ActivityStatus(ActivityState.Repeatable, Evidence.Detected,
-                    $"{gems}/1 500 gemmes bicolores{(gems >= 1350 ? " — presque au plafond, à dépenser" : "")}") with { Counter = (gems, 1500) }
+                    gems >= 1350 ? Loc.F("{0}/1 500 gemmes bicolores — presque au plafond, à dépenser", gems) : Loc.F("{0}/1 500 gemmes bicolores", gems)) with { Counter = (gems, 1500) }
                 : null,
             ["fate", "gemmes", "aleas"])
-        { Goals = ["gils", "experience", "montures"], Limit = "1 500 gemmes au maximum" },
+        { Goals = ["gils", "experience", "montures"], LimitFr = "1 500 gemmes au maximum" },
         new("triple-triade", "Triple Triade", Repeatable, ResetKind.None, 1, 20,
             "cartes, PGS, montures et mini-familiers",
             "Parties contre les PNJ et tournois au Gold Saucer.",
             context => context.Snapshot.Collections.TryGetValue("Cartes de Triple Triade", out var cards)
-                ? new ActivityStatus(ActivityState.Repeatable, Evidence.Detected, $"{cards.Owned}/{cards.Total} cartes") with { Counter = (cards.Owned, cards.Total) }
+                ? new ActivityStatus(ActivityState.Repeatable, Evidence.Detected, Loc.F("{0}/{1} cartes", cards.Owned, cards.Total)) with { Counter = (cards.Owned, cards.Total) }
                 : null,
             ["cartes", "triade"])
         {
-            Goals = ["pgs", "completion", "montures"], Limit = "aucune limite",
+            Goals = ["pgs", "completion", "montures"], LimitFr = "aucune limite",
             Requires = context => context.Quest(TripleTriadQuest, "Triple Triade"),
         },
     ];
@@ -460,9 +489,9 @@ internal static class ActivityCatalog
         var below = context.Data.Sheet<BeastTribe>()
             .Where(tribe => context.Character.Reputation(tribe.RowId) is { Rank: > 0 } reputation && reputation.Rank < tribe.MaxRank)
             .Select(tribe => $"{tribe.Name.ExtractText()} {context.Character.Reputation(tribe.RowId)!.Value.Rank}/{tribe.MaxRank}").ToArray();
-        var progress = left == 0 ? "les 12 quêtes du jour sont prises" : $"{left} quête(s) encore possible(s) aujourd’hui";
+        var progress = left == 0 ? Loc.T("les 12 quêtes du jour sont prises") : Loc.F("{0} quête(s) encore possible(s) aujourd’hui", left);
         return new ActivityStatus(left == 0 ? ActivityState.Done : ActivityState.ToDo, Evidence.Detected,
-            below.Length == 0 ? progress : $"{progress} · rangs à monter : {string.Join(", ", below.Take(5))}{(below.Length > 5 ? "…" : "")}")
+            below.Length == 0 ? progress : Loc.F("{0} · rangs à monter : {1}{2}", progress, string.Join(", ", below.Take(5)), below.Length > 5 ? "…" : ""))
             with { Counter = (12 - left, 12) };
     }
 
@@ -471,13 +500,13 @@ internal static class ActivityCatalog
         var types = context.Data.Sheet<MobHuntOrderType>().Where(row => (row.Type == 2) == elite && row.Quest.RowId > 0).ToArray();
         var open = types.Where(row => context.Character.Completed(row.Quest.RowId)).ToArray();
         if (open.Length > 0)
-            return new Unlock(true, $"{open.Length}/{types.Length} contrats d’extension débloqués (+ A Realm Reborn selon ton rang de compagnie)");
+            return new Unlock(true, Loc.F("{0}/{1} contrats d’extension débloqués (+ A Realm Reborn selon ton rang de compagnie)", open.Length, types.Length));
         if (types.Length == 0)
             return null;
         // A Realm Reborn bills depend on the Grand Company rank, which has no quest flag.
         return context.Character.GrandCompanyId == 0
-            ? new Unlock(false, $"aucune Grande Compagnie rejointe ; contrats d’extension : {context.Where.Quest(types[0].Quest.RowId)}")
-            : new Unlock(null, $"contrats d’A Realm Reborn selon ton rang de compagnie ; extensions : {context.Where.Quest(types[0].Quest.RowId)}");
+            ? new Unlock(false, Loc.F("aucune Grande Compagnie rejointe ; contrats d’extension : {0}", context.Where.Quest(types[0].Quest.RowId)))
+            : new Unlock(null, Loc.F("contrats d’A Realm Reborn selon ton rang de compagnie ; extensions : {0}", context.Where.Quest(types[0].Quest.RowId)));
     }
 
     private static ActivityStatus? Bills(ActivityContext context, bool elite)
@@ -492,8 +521,8 @@ internal static class ActivityCatalog
         var names = held.Select(bill => context.Data.Sheet<EventItem>().GetRowOrDefault(types.GetRowOrDefault(bill.OrderType)?.EventItem.RowId ?? 0)?.Name.ExtractText())
             .Where(name => !string.IsNullOrWhiteSpace(name)).Distinct().ToArray();
         var status = finished == held.Length
-            ? new ActivityStatus(ActivityState.ToDo, Evidence.Detected, $"{held.Length} contrat(s) terminé(s) : à rendre")
-            : new ActivityStatus(ActivityState.InProgress, Evidence.Detected, $"{held.Length - finished} contrat(s) en cours sur {held.Length}");
+            ? new ActivityStatus(ActivityState.ToDo, Evidence.Detected, Loc.F("{0} contrat(s) terminé(s) : à rendre", held.Length))
+            : new ActivityStatus(ActivityState.InProgress, Evidence.Detected, Loc.F("{0} contrat(s) en cours sur {1}", held.Length - finished, held.Length));
         return status with { Progress = names.Length == 0 ? status.Progress : $"{status.Progress} ({string.Join(", ", names)})", Counter = (finished, held.Length) };
     }
 
@@ -502,8 +531,8 @@ internal static class ActivityCatalog
         if (!context.Snapshot.MapTimerRead)
             return null;
         return context.Snapshot.NextMapAllowance is { } next && next > context.Now
-            ? new ActivityStatus(ActivityState.Waiting, Evidence.Detected, $"prochaine carte récoltable {ResetClock.Format(next, context.Now, context.Zone)}")
-            : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, "aucun délai en cours : une carte peut tomber en récolte");
+            ? new ActivityStatus(ActivityState.Waiting, Evidence.Detected, Loc.F("prochaine carte récoltable {0}", ResetClock.Format(next, context.Now, context.Zone)))
+            : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, Loc.T("aucun délai en cours : une carte peut tomber en récolte"));
     }
 
     private static ActivityStatus? MapsHeld(ActivityContext context)
@@ -515,17 +544,17 @@ internal static class ActivityCatalog
             .Where(entry => entry.Count > 0).ToArray();
         var deciphered = ranks.Select(row => row.KeyItemName.RowId).Distinct().Sum(id => context.Character.InventoryCount(id));
         if (maps.Length == 0 && deciphered == 0)
-            return new ActivityStatus(ActivityState.Waiting, Evidence.Detected, "aucune carte dans les sacs");
+            return new ActivityStatus(ActivityState.Waiting, Evidence.Detected, Loc.T("aucune carte dans les sacs"));
         var text = string.Join(", ", maps.Select(entry => $"{entry.Name} ×{entry.Count}"));
-        return new ActivityStatus(ActivityState.ToDo, Evidence.Detected,
-            $"{(deciphered > 0 ? "1 carte déchiffrée à ouvrir" : "aucune carte déchiffrée")}{(maps.Length > 0 ? $" · à déchiffrer : {text}" : "")}");
+        var first = deciphered > 0 ? Loc.T("1 carte déchiffrée à ouvrir") : Loc.T("aucune carte déchiffrée");
+        return new ActivityStatus(ActivityState.ToDo, Evidence.Detected, maps.Length > 0 ? Loc.F("{0} · à déchiffrer : {1}", first, text) : first);
     }
 
     private static ActivityStatus? NextGate(ActivityContext context)
     {
         var now = context.Now.ToUniversalTime();
         var next = new DateTimeOffset(now.Year, now.Month, now.Day, now.Hour, now.Minute / 20 * 20, 0, TimeSpan.Zero).AddMinutes(20);
-        return new ActivityStatus(ActivityState.Repeatable, Evidence.Computed, $"prochain GATE {ResetClock.Format(next, context.Now, context.Zone)}");
+        return new ActivityStatus(ActivityState.Repeatable, Evidence.Computed, Loc.F("prochain GATE {0}", ResetClock.Format(next, context.Now, context.Zone)));
     }
 
     private static ActivityStatus? Retainers(ActivityContext context)
@@ -533,25 +562,25 @@ internal static class ActivityCatalog
         if (context.Snapshot.Retainers is not { } retainers)
             return null;
         if (retainers.Count == 0)
-            return new ActivityStatus(ActivityState.Locked, Evidence.Detected, "aucun servant");
+            return new ActivityStatus(ActivityState.Locked, Evidence.Detected, Loc.T("aucun servant"));
         var back = retainers.Count(retainer => retainer.VentureId > 0 && retainer.VentureDone <= context.Now);
         var idle = retainers.Count(retainer => retainer.VentureId == 0);
         var expiring = retainers.Count(retainer => retainer.MarketItems > 0 && retainer.MarketExpires < context.Now.AddHours(24));
         var notes = new List<string>();
-        if (back > 0) notes.Add($"{back} tâche(s) terminée(s)");
-        if (idle > 0) notes.Add($"{idle} servant(s) sans tâche");
-        if (expiring > 0) notes.Add($"{expiring} vente(s) expirent sous 24 h");
+        if (back > 0) notes.Add(Loc.F("{0} tâche(s) terminée(s)", back));
+        if (idle > 0) notes.Add(Loc.F("{0} servant(s) sans tâche", idle));
+        if (expiring > 0) notes.Add(Loc.F("{0} vente(s) expirent sous 24 h", expiring));
         if (notes.Count > 0)
             return new ActivityStatus(ActivityState.ToDo, Evidence.Detected, string.Join(" · ", notes)) with { Counter = (retainers.Count - back - idle, retainers.Count) };
         var next = retainers.Where(retainer => retainer.VentureDone is not null).Min(retainer => retainer.VentureDone);
         return new ActivityStatus(ActivityState.Waiting, Evidence.Detected,
-            next is { } when ? $"prochain retour {ResetClock.Format(when, context.Now, context.Zone)}" : "toutes les tâches tournent");
+            next is { } when ? Loc.F("prochain retour {0}", ResetClock.Format(when, context.Now, context.Zone)) : Loc.T("toutes les tâches tournent"));
     }
 
     private static Unlock? KhloeUnlock(ActivityContext context)
     {
         if (context.Snapshot.HasWondrousTails is true)
-            return new Unlock(true, "carnet en main");
+            return new Unlock(true, Loc.T("carnet en main"));
         var entry = context.Data.Sheet<ContentsNote>().FirstOrDefault(row => QuestGraph.Normalize(row.Name.ExtractText()).Contains("khloe", StringComparison.Ordinal));
         return entry.RowId > 0 && entry.ReqUnlock.RowId > 0 ? context.Quest(entry.ReqUnlock.RowId, "carnet de Khloé") : null;
     }
@@ -560,18 +589,18 @@ internal static class ActivityCatalog
     {
         var snapshot = context.Snapshot;
         var renewal = ResetClock.Period(ResetKind.Weekly, context.Now)!.Value.End;
-        var nextJournal = $"nouveau carnet : {ResetClock.Format(renewal, context.Now, context.Zone)}";
+        var nextJournal = Loc.F("nouveau carnet : {0}", ResetClock.Format(renewal, context.Now, context.Zone));
         if (snapshot.HasWondrousTails is not true)
             return null;
         var stickers = snapshot.WondrousTailsStickers ?? 0;
         if (snapshot.WondrousTailsExpires is { } expired && expired <= context.Now)
             return new ActivityStatus(ActivityState.ToDo, Evidence.Detected,
-                $"carnet expiré le {ResetClock.Local(expired, context.Zone)} : échange-le contre un nouveau auprès de Khloé") with { Reward = nextJournal, Counter = (stickers, 9) };
-        var expiry = snapshot.WondrousTailsExpires is { } until ? $" · à rendre avant {ResetClock.Format(until, context.Now, context.Zone)}" : "";
+                Loc.F("carnet expiré le {0} : échange-le contre un nouveau auprès de Khloé", ResetClock.Local(expired, context.Zone))) with { Reward = nextJournal, Counter = (stickers, 9) };
+        var expiry = snapshot.WondrousTailsExpires is { } until ? Loc.F(" · à rendre avant {0}", ResetClock.Format(until, context.Now, context.Zone)) : "";
         return (stickers >= 9
-            ? new ActivityStatus(ActivityState.ToDo, Evidence.Detected, $"9 vignettes : rends le carnet à Khloé{expiry}")
+            ? new ActivityStatus(ActivityState.ToDo, Evidence.Detected, Loc.F("9 vignettes : rends le carnet à Khloé{0}", expiry))
             : new ActivityStatus(ActivityState.InProgress, Evidence.Detected,
-                $"{stickers}/9 vignettes · {snapshot.WondrousTailsSecondChances ?? 0} seconde(s) chance(s){expiry}"))
+                Loc.F("{0}/9 vignettes · {1} seconde(s) chance(s){2}", stickers, snapshot.WondrousTailsSecondChances ?? 0, expiry)))
             with { Reward = nextJournal, Counter = (stickers, 9) };
     }
 
@@ -580,8 +609,8 @@ internal static class ActivityCatalog
         var clients = context.Data.Sheet<SatisfactionNpc>().Where(row => row.Npc.RowId > 0 && row.QuestRequired.RowId > 0).ToArray();
         var open = clients.Where(row => context.Character.Completed(row.QuestRequired.RowId)).ToArray();
         if (open.Length > 0)
-            return new Unlock(true, $"{open.Length}/{clients.Length} clients débloqués");
-        return clients.Length == 0 ? null : new Unlock(false, $"aucun client débloqué — premier client : {context.Where.Quest(clients[0].QuestRequired.RowId)}");
+            return new Unlock(true, Loc.F("{0}/{1} clients débloqués", open.Length, clients.Length));
+        return clients.Length == 0 ? null : new Unlock(false, Loc.F("aucun client débloqué — premier client : {0}", context.Where.Quest(clients[0].QuestRequired.RowId)));
     }
 
     private static ActivityStatus? Deliveries(ActivityContext context)
@@ -592,10 +621,10 @@ internal static class ActivityCatalog
             .Where(row => row.QuestRequired.RowId > 0 && context.Character.Completed(row.QuestRequired.RowId))
             .Select(row => context.Data.Sheet<ENpcResident>().GetRowOrDefault(row.Npc.RowId)?.Singular.ExtractText())
             .Where(name => !string.IsNullOrWhiteSpace(name)).ToArray();
-        var clients = names.Length == 0 ? "" : $" · clients : {string.Join(", ", names)}";
+        var clients = names.Length == 0 ? "" : Loc.F(" · clients : {0}", string.Join(", ", names));
         return (left == 0
-            ? new ActivityStatus(ActivityState.Done, Evidence.Detected, $"les 12 livraisons de la semaine sont faites{clients}")
-            : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, $"{left} livraison(s) restante(s) cette semaine{clients}"))
+            ? new ActivityStatus(ActivityState.Done, Evidence.Detected, Loc.F("les 12 livraisons de la semaine sont faites{0}", clients))
+            : new ActivityStatus(ActivityState.ToDo, Evidence.Detected, Loc.F("{0} livraison(s) restante(s) cette semaine{1}", left, clients)))
             with { Counter = (12 - left, 12) };
     }
 
@@ -606,29 +635,29 @@ internal static class ActivityCatalog
         var name = context.Snapshot.LimitedTomestoneItem is { } item ? context.Data.Sheet<Item>().GetRowOrDefault(item)?.Name.ExtractText() : null;
         var label = $"{count}/{limit}{(name is null ? "" : $" {name}")}";
         return (count >= limit
-            ? new ActivityStatus(ActivityState.Done, Evidence.Detected, $"plafond atteint ({label})")
-            : new ActivityStatus(ActivityState.InProgress, Evidence.Detected, $"{label} cette semaine")) with { Counter = (count, limit) };
+            ? new ActivityStatus(ActivityState.Done, Evidence.Detected, Loc.F("plafond atteint ({0})", label))
+            : new ActivityStatus(ActivityState.InProgress, Evidence.Detected, Loc.F("{0} cette semaine", label))) with { Counter = (count, limit) };
     }
 
     private static ActivityStatus? ChallengeLog(ActivityContext context)
     {
         if (context.Snapshot.ChallengeLogDone is not { } done)
             return context.Snapshot.NextChallengeLogReset is { } reset
-                ? new ActivityStatus(ActivityState.InProgress, Evidence.Computed, $"nouvelle semaine {ResetClock.Format(reset, context.Now, context.Zone)}")
+                ? new ActivityStatus(ActivityState.InProgress, Evidence.Computed, Loc.F("nouvelle semaine {0}", ResetClock.Format(reset, context.Now, context.Zone)))
                 : null;
         var entries = context.Data.Sheet<ContentsNote>().Where(row => !row.Name.IsEmpty
             && (row.ReqUnlock.RowId == 0 || context.Character.Completed(row.ReqUnlock.RowId))).ToArray();
         var count = entries.Count(row => done.Contains(row.RowId));
         return new ActivityStatus(count >= entries.Length ? ActivityState.Done : ActivityState.InProgress, Evidence.Detected,
-            $"{count}/{entries.Length} défis validés cette semaine") with { Counter = (count, entries.Length) };
+            Loc.F("{0}/{1} défis validés cette semaine", count, entries.Length)) with { Counter = (count, entries.Length) };
     }
 
     private static Unlock? SquadronUnlock(ActivityContext context) => context.Snapshot.SquadronMembers switch
     {
-        > 0 and var members => new Unlock(true, $"escadron formé ({members} membre(s))"),
+        > 0 and var members => new Unlock(true, Loc.F("escadron formé ({0} membre(s))", members)),
         0 => new Unlock(false, context.Character.GrandCompanyId == 0
-            ? "aucune Grande Compagnie rejointe"
-            : "escadron non formé : quête de la caserne de ta Grande Compagnie (grade de compagnie requis)"),
+            ? Loc.T("aucune Grande Compagnie rejointe")
+            : Loc.T("escadron non formé : quête de la caserne de ta Grande Compagnie (grade de compagnie requis)")),
         _ => null,
     };
 
@@ -641,7 +670,7 @@ internal static class ActivityCatalog
             return null;
         var open = unreal.Where(duty => context.Snapshot.Duties.TryGetValue(duty.RowId, out var state) && state.Unlocked).ToArray();
         return open.Length > 0
-            ? new Unlock(true, $"{string.Join(", ", open.Select(duty => duty.Name.ExtractText()))} débloqué")
-            : new Unlock(false, $"{unreal[0].Name.ExtractText()} non débloqué (niveau {unreal[0].ClassJobLevelRequired}, niveau d’objet {unreal[0].ItemLevelRequired})");
+            ? new Unlock(true, Loc.F("{0} débloqué", string.Join(", ", open.Select(duty => duty.Name.ExtractText()))))
+            : new Unlock(false, Loc.F("{0} non débloqué (niveau {1}, niveau d’objet {2})", unreal[0].Name.ExtractText(), unreal[0].ClassJobLevelRequired, unreal[0].ItemLevelRequired));
     }
 }

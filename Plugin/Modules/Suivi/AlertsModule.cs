@@ -20,9 +20,9 @@ internal sealed class AlertsModule : IGuideModule
     {
         var alerts = Collect(context);
         if (context.Character.Activities is null)
-            return GuideReply.Error("Alertes : les activités ne sont pas lisibles pour l’instant (personnage en cours de chargement).");
-        var lines = new List<string> { alerts.Count == 0 ? "Aucune alerte en ce moment · détecté." : $"Alertes — {alerts.Count} · détecté :" };
-        lines.AddRange(alerts.Select(alert => $"  [{alert.Kind}] {alert.Title} — {alert.Text}"));
+            return GuideReply.Error(Loc.T("Alertes : les activités ne sont pas lisibles pour l’instant (personnage en cours de chargement)."));
+        var lines = new List<string> { alerts.Count == 0 ? Loc.T("Aucune alerte en ce moment · détecté.") : Loc.F("Alertes — {0} · détecté :", alerts.Count) };
+        lines.AddRange(alerts.Select(alert => Loc.F("  [{0}] {1} — {2}", Loc.T(alert.Kind), alert.Title, alert.Text)));
         return new GuideReply(true, lines) { Data = alerts };
     }
 
@@ -42,8 +42,8 @@ internal sealed class AlertsModule : IGuideModule
             if (done.Length > 0)
             {
                 var first = done.Min(retainer => retainer.VentureDone!.Value);
-                alerts.Add(new($"servant:{first.ToUnixTimeSeconds()}:{done.Length}", "servant", "Servants",
-                    $"{done.Length} tâche(s) de servant terminée(s) depuis {context.Local(first)}."));
+                alerts.Add(new($"servant:{first.ToUnixTimeSeconds()}:{done.Length}", "servant", Loc.T("Servants"),
+                    Loc.F("{0} tâche(s) de servant terminée(s) depuis {1}.", done.Length, context.Local(first))));
             }
         }
 
@@ -54,20 +54,21 @@ internal sealed class AlertsModule : IGuideModule
                 continue;
             var full = amount >= item.StackSize;
             alerts.Add(new($"plafond:{itemId}:{(full ? "plein" : "90")}", "plafond", item.Name.ExtractText(),
-                $"{Gil.Number(amount)}/{Gil.Number(item.StackSize)} — {(full ? "au plafond : les gains suivants sont perdus" : "presque au plafond")}, à dépenser."));
+                full ? Loc.F("{0}/{1} — au plafond : les gains suivants sont perdus, à dépenser.", Gil.Number(amount), Gil.Number(item.StackSize))
+                    : Loc.F("{0}/{1} — presque au plafond, à dépenser.", Gil.Number(amount), Gil.Number(item.StackSize))));
         }
         if (activities.WeeklyTomestones is { } weekly && activities.WeeklyTomestoneLimit is > 0 and var limit
             && ResetClock.Period(ResetKind.Weekly, now) is { } week && week.End - now < TimeSpan.FromHours(24) && weekly < limit)
-            alerts.Add(new($"reset:hebdo-memoquartz:{week.End.ToUnixTimeSeconds()}", "reset", "Remise à zéro hebdomadaire",
-                $"dans {ResetClock.Duration(week.End - now)} : {weekly}/{limit} mémoquartz plafonnés cette semaine."));
+            alerts.Add(new($"reset:hebdo-memoquartz:{week.End.ToUnixTimeSeconds()}", "reset", Loc.T("Remise à zéro hebdomadaire"),
+                Loc.F("dans {0} : {1}/{2} mémoquartz plafonnés cette semaine.", ResetClock.Duration(week.End - now), weekly, limit)));
 
         // Daily reset close with daily bonuses still open.
         if (ResetClock.Period(ResetKind.Daily, now) is { } day && day.End - now < TimeSpan.FromHours(1))
         {
             var open = activities.Roulettes.Count(roulette => !roulette.Value);
             if (open > 0)
-                alerts.Add(new($"reset:quotidien:{day.End.ToUnixTimeSeconds()}", "reset", "Remise à zéro quotidienne",
-                    $"dans {ResetClock.Duration(day.End - now)} : {open} bonus de mission aléatoire encore disponible(s) (`quotidien`)."));
+                alerts.Add(new($"reset:quotidien:{day.End.ToUnixTimeSeconds()}", "reset", Loc.T("Remise à zéro quotidienne"),
+                    Loc.F("dans {0} : {1} bonus de mission aléatoire encore disponible(s) (`quotidien`).", ResetClock.Duration(day.End - now), open)));
         }
 
         // Goals reached.
@@ -75,7 +76,7 @@ internal sealed class AlertsModule : IGuideModule
         {
             var progress = GoalsModule.Evaluate(context, goal);
             if (progress.Reached == true)
-                alerts.Add(new($"objectif:{goal.Kind}:{goal.Id}:{goal.Text}:{goal.Target}", "objectif", "Objectif atteint", progress.Label));
+                alerts.Add(new($"objectif:{goal.Kind}:{goal.Id}:{goal.Text}:{goal.Target}", "objectif", Loc.T("Objectif atteint"), progress.Label));
         }
         return alerts;
     }
