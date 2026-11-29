@@ -24,14 +24,14 @@ internal sealed class AlliesModule : IGuideModule
         var matches = tribes.Where(tribe => QuestGraph.Normalize(tribe.Name.ExtractText()).Contains(query, StringComparison.Ordinal)
             || QuestGraph.Normalize(tribe.Plural.ExtractText()).Contains(query, StringComparison.Ordinal)).ToArray();
         if (matches.Length == 0)
-            return GuideReply.Error($"Aucun peuple allié ne correspond à « {request.Query} ». Peuples : {string.Join(", ", tribes.Select(tribe => tribe.Name.ExtractText()))}.");
+            return GuideReply.Error(Loc.F("Aucun peuple allié ne correspond à « {0} ». Peuples : {1}.", request.Query, string.Join(", ", tribes.Select(tribe => tribe.Name.ExtractText()))));
         if (matches.Length > 1)
-            return GuideReply.Error(["Plusieurs peuples correspondent. Précise :", .. matches.Select(tribe => $"  - {tribe.Name.ExtractText()}")]);
+            return GuideReply.Error([Loc.T("Plusieurs peuples correspondent. Précise :"), .. matches.Select(tribe => $"  - {tribe.Name.ExtractText()}")]);
         return Detail(context, matches[0]);
     }
 
     private static string RankName(GameCatalog data, uint rank) =>
-        data.Sheet<BeastReputationRank>().GetRowOrDefault(rank) is { } row && !row.Name.IsEmpty ? row.Name.ExtractText() : $"rang {rank}";
+        data.Sheet<BeastReputationRank>().GetRowOrDefault(rank) is { } row && !row.Name.IsEmpty ? row.Name.ExtractText() : Loc.F("rang {0}", rank);
 
     private static int NeededForNext(GameCatalog data, BeastTribe tribe, int rank) =>
         rank >= tribe.MaxRank ? 0 : data.Sheet<BeastReputationRank>().GetRowOrDefault((uint)rank)?.RequiredReputation ?? 0;
@@ -50,13 +50,13 @@ internal sealed class AlliesModule : IGuideModule
             var name = tribe.Name.ExtractText();
             if (reputation is not { } value)
             {
-                lines.Add($"  {name} — réputation non lue");
+                lines.Add(Loc.F("  {0} — réputation non lue", name));
                 rows.Add(new { id = tribe.RowId, nom = name, etat = "non lu" });
                 continue;
             }
             if (value.Rank <= 0)
             {
-                lines.Add($"  {name} — pas encore débloqué (introduction : {IntroQuest(data, tribe)}) · détecté");
+                lines.Add(Loc.F("  {0} — pas encore débloqué (introduction : {1}) · détecté", name, IntroQuest(data, tribe)));
                 rows.Add(new { id = tribe.RowId, nom = name, etat = "non débloqué" });
                 continue;
             }
@@ -64,19 +64,19 @@ internal sealed class AlliesModule : IGuideModule
             var needed = NeededForNext(data, tribe, value.Rank);
             if (value.Rank >= tribe.MaxRank)
                 maxed++;
-            var progress = value.Rank >= tribe.MaxRank ? "rang maximum" : $"{value.Points}/{needed} pts";
+            var progress = value.Rank >= tribe.MaxRank ? Loc.T("rang maximum") : Loc.F("{0}/{1} pts", value.Points, needed);
             var currency = tribe.CurrencyItem.RowId;
-            var balance = snapshot is null ? "monnaie non lue" : $"{SystemeText.ItemName(data, currency)} {Gil.Number(snapshot.Currencies.GetValueOrDefault(currency))}";
-            lines.Add($"  {name} — rang {value.Rank}/{tribe.MaxRank} ({RankName(data, (uint)value.Rank)}) · {progress} · {balance} · détecté");
+            var balance = snapshot is null ? Loc.T("monnaie non lue") : $"{SystemeText.ItemName(data, currency)} {Gil.Number(snapshot.Currencies.GetValueOrDefault(currency))}";
+            lines.Add(Loc.F("  {0} — rang {1}/{2} ({3}) · {4} · {5} · détecté", name, value.Rank, tribe.MaxRank, RankName(data, (uint)value.Rank), progress, balance));
             rows.Add(new { id = tribe.RowId, nom = name, etat = value.Rank >= tribe.MaxRank ? "maximum" : "en cours", rang = value.Rank, rangMax = (int)tribe.MaxRank,
                 points = value.Points, pointsRequis = needed, monnaie = SystemeText.ItemName(data, currency), solde = snapshot?.Currencies.GetValueOrDefault(currency) });
         }
         var header = new List<string>
         {
-            $"Peuples alliés — {unlocked} débloqués sur {tribes.Length}, {maxed} au rang maximum." +
-            (snapshot?.TribeAllowances is { } left ? $" Quêtes encore possibles aujourd’hui : {left} (tous peuples confondus, détecté)." : " Quêtes restantes du jour : non lues."),
+            Loc.F("Peuples alliés — {0} débloqués sur {1}, {2} au rang maximum.", unlocked, tribes.Length, maxed) +
+            (snapshot?.TribeAllowances is { } left ? Loc.F(" Quêtes encore possibles aujourd’hui : {0} (tous peuples confondus, détecté).", left) : Loc.T(" Quêtes restantes du jour : non lues.")),
         };
-        lines.Add("Détail d’un peuple : `ffxiv-guide allies NOM` (quêtes, estimation en jours, vendeurs).");
+        lines.Add(Loc.T("Détail d’un peuple : `ffxiv-guide allies NOM` (quêtes, estimation en jours, vendeurs)."));
         return new GuideReply(true, [.. header, .. lines]) { Data = new { peuples = rows, allocationsRestantes = snapshot?.TribeAllowances } };
     }
 
@@ -84,7 +84,7 @@ internal sealed class AlliesModule : IGuideModule
     {
         var quest = data.Sheet<Quest>().Where(row => row.BeastTribe.RowId == tribe.RowId && !row.IsRepeatable && row.BeastReputationRank.RowId == 0)
             .OrderBy(row => row.RowId).FirstOrDefault();
-        return quest.RowId == 0 ? "quête introuvable" : $"« {SystemeText.Clean(quest.Name.ExtractText())} » [#{quest.RowId}]";
+        return quest.RowId == 0 ? Loc.T("quête introuvable") : $"« {SystemeText.Clean(quest.Name.ExtractText())} » [#{quest.RowId}]";
     }
 
     private GuideReply Detail(ModuleContext context, BeastTribe tribe)
@@ -101,41 +101,41 @@ internal sealed class AlliesModule : IGuideModule
 
         object? estimate = null;
         if (reputation is not { } value)
-            lines.Add($"{name} — réputation non lue (rang et points indisponibles).");
+            lines.Add(Loc.F("{0} — réputation non lue (rang et points indisponibles).", name));
         else if (value.Rank <= 0)
-            lines.Add($"{name} — pas encore débloqué · introduction : {new Locator(data).Quest(story.FirstOrDefault(row => row.BeastReputationRank.RowId == 0).RowId)} · détecté.");
+            lines.Add(Loc.F("{0} — pas encore débloqué · introduction : {1} · détecté.", name, new Locator(data).Quest(story.FirstOrDefault(row => row.BeastReputationRank.RowId == 0).RowId)));
         else
         {
             var maxRank = value.Rank >= tribe.MaxRank;
             var needed = NeededForNext(data, tribe, value.Rank);
-            lines.Add($"{name} — rang {value.Rank}/{tribe.MaxRank} ({RankName(data, (uint)value.Rank)})" +
-                (maxRank ? " : rang maximum atteint." : $" · {value.Points}/{needed} points · prochain rang : {RankName(data, (uint)value.Rank + 1)}.") + " (détecté)");
+            lines.Add(Loc.F("{0} — rang {1}/{2} ({3})", name, value.Rank, tribe.MaxRank, RankName(data, (uint)value.Rank)) +
+                (maxRank ? Loc.T(" : rang maximum atteint.") : Loc.F(" · {0}/{1} points · prochain rang : {2}.", value.Points, needed, RankName(data, (uint)value.Rank + 1))) + Loc.T(" (détecté)"));
             if (!maxRank)
             {
                 var missing = Math.Max(0, needed - value.Points);
-                lines.Add($"Points requis pour le rang suivant : {needed} (il manque {missing}) · calculé.");
+                lines.Add(Loc.F("Points requis pour le rang suivant : {0} (il manque {1}) · calculé.", needed, missing));
                 var rankUp = story.FirstOrDefault(row => row.BeastReputationRank.RowId == (uint)value.Rank && !character.Completed(row.RowId));
                 if (rankUp.RowId != 0)
-                    lines.Add($"Quête de changement de rang : {new Locator(data).Quest(rankUp.RowId)} (à faire une fois la jauge pleine).");
+                    lines.Add(Loc.F("Quête de changement de rang : {0} (à faire une fois la jauge pleine).", new Locator(data).Quest(rankUp.RowId)));
                 estimate = Estimate(lines, daily, value.Rank, missing, tribe);
             }
         }
 
-        lines.Add($"Quêtes uniques (introduction et changements de rang) : {doneStory}/{story.Length} faites · détecté.");
+        lines.Add(Loc.F("Quêtes uniques (introduction et changements de rang) : {0}/{1} faites · détecté.", doneStory, story.Length));
         var remaining = story.Where(row => !character.Completed(row.RowId)).ToArray();
         foreach (var quest in remaining.Take(8))
-            lines.Add($"  à faire : « {SystemeText.Clean(quest.Name.ExtractText())} » [#{quest.RowId}] · rang {quest.BeastReputationRank.RowId}");
+            lines.Add(Loc.F("  à faire : « {0} » [#{1}] · rang {2}", SystemeText.Clean(quest.Name.ExtractText()), quest.RowId, quest.BeastReputationRank.RowId));
         if (remaining.Length > 8)
-            lines.Add("  " + SystemeText.More(remaining.Length - 8, $"`quete NOM` ou `suite \"{name}\"`"));
-        lines.Add($"Quêtes quotidiennes : {daily.Length} dans le jeu (répétables, jamais « faites » ; le jeu ne dit pas lesquelles ont été prises aujourd’hui).");
+            lines.Add("  " + SystemeText.More(remaining.Length - 8, Loc.F("`quete NOM` ou `suite \"{0}\"`", name)));
+        lines.Add(Loc.F("Quêtes quotidiennes : {0} dans le jeu (répétables, jamais « faites » ; le jeu ne dit pas lesquelles ont été prises aujourd’hui).", daily.Length));
         lines.Add(character.Activities?.TribeAllowances is { } left
-            ? $"Allocation du jour : {left} quête(s) encore possible(s), tous peuples alliés confondus · détecté."
-            : "Allocation du jour : non lue.");
+            ? Loc.F("Allocation du jour : {0} quête(s) encore possible(s), tous peuples alliés confondus · détecté.", left)
+            : Loc.T("Allocation du jour : non lue."));
 
         var currency = tribe.CurrencyItem.RowId;
         var currencyName = SystemeText.ItemName(data, currency);
         int? balance = character.Activities is { } activities ? activities.Currencies.GetValueOrDefault(currency) : null;
-        lines.Add($"Monnaie : {currencyName} — {(balance is { } held ? $"{Gil.Number(held)} en poche · détecté" : "solde non lu")}.");
+        lines.Add(Loc.F("Monnaie : {0} — {1}.", currencyName, balance is { } held ? Loc.F("{0} en poche · détecté", Gil.Number(held)) : Loc.T("solde non lu")));
         var vendorRows = VendorLines(context, tribe, balance, out var vendors);
         lines.AddRange(vendorRows);
 
@@ -158,16 +158,16 @@ internal sealed class AlliesModule : IGuideModule
         var pool = daily.Where(row => row.BeastReputationRank.RowId == (uint)rank && row.ReputationReward > 0).ToArray();
         if (pool.Length == 0)
         {
-            lines.Add("Estimation : impossible, aucune quête quotidienne de ce rang n’expose ses points dans les données.");
+            lines.Add(Loc.T("Estimation : impossible, aucune quête quotidienne de ce rang n’expose ses points dans les données."));
             return null;
         }
         var average = pool.Average(row => (double)row.ReputationReward);
         var perDay = Math.Min(DailyQuestLimit, pool.Length);
         var days = missing == 0 ? 0 : (int)Math.Ceiling(missing / (average * perDay));
         lines.Add(missing == 0
-            ? "Estimation : jauge pleine, il reste la quête de changement de rang · estimé."
-            : $"≈ {days} jour(s) avant le rang suivant · estimé. Hypothèse : {perDay} quêtes par jour ({pool.Length} quêtes de ce rang, plafond du jeu {DailyQuestLimit}), " +
-              $"{average:0.#} points par quête (valeur de la feuille de quête, bonus éventuels non comptés).");
+            ? Loc.T("Estimation : jauge pleine, il reste la quête de changement de rang · estimé.")
+            : Loc.F("≈ {0} jour(s) avant le rang suivant · estimé. Hypothèse : {1} quêtes par jour ({2} quêtes de ce rang, plafond du jeu {3}), {4} points par quête (valeur de la feuille de quête, bonus éventuels non comptés).",
+                days, perDay, pool.Length, DailyQuestLimit, Gil.Rate(average)));
         return new { jours = days, pointsParQuete = Math.Round(average, 1), quetesParJour = perDay, nature = "estimé" };
     }
 
@@ -182,21 +182,21 @@ internal sealed class AlliesModule : IGuideModule
         foreach (var shop in shops)
         {
             var holders = npcs.NpcsOfShop(shop.RowId).Select(npcs.Describe).ToArray();
-            var where = holders.Length == 0 ? "vendeur non localisé dans les données" : string.Join(" ; ", holders.Select(h => h.Where ?? h.Name));
-            lines.Add($"Vendeur « {shop.Name.ExtractText()} » : {where} · calculé.");
+            var where = holders.Length == 0 ? Loc.T("vendeur non localisé dans les données") : string.Join(" ; ", holders.Select(h => h.Where ?? h.Name));
+            lines.Add(Loc.F("Vendeur « {0} » : {1} · calculé.", shop.Name.ExtractText(), where));
             vendors.Add(new { boutique = shop.Name.ExtractText(), pnj = holders.Select(h => new { nom = h.Name, lieu = h.Where }) });
         }
         if (shops.Length == 0)
-            lines.Add("Vendeur : aucune boutique trouvée pour cette monnaie.");
+            lines.Add(Loc.T("Vendeur : aucune boutique trouvée pour cette monnaie."));
         var offers = EconomyGuide.Exchanges(data).ByCurrency[currency].ToArray();
         if (offers.Length > 0)
         {
-            lines.Add($"Achats possibles ({offers.Length}) :");
+            lines.Add(Loc.F("Achats possibles ({0}) :", offers.Length));
             foreach (var offer in offers.OrderByDescending(offer => offer.Cost).ThenBy(offer => offer.ItemId).Take(8))
                 lines.Add($"  {SystemeText.ItemName(data, offer.ItemId)}{(offer.Quantity > 1 ? $" ×{offer.Quantity}" : "")} — {Gil.Number(offer.Cost)}" +
-                    (balance is { } held ? held >= offer.Cost ? " · abordable" : $" · il manque {Gil.Number(offer.Cost - held)}" : ""));
+                    (balance is { } held ? held >= offer.Cost ? Loc.T(" · abordable") : Loc.F(" · il manque {0}", Gil.Number(offer.Cost - held)) : ""));
             if (offers.Length > 8)
-                lines.Add("  " + SystemeText.More(offers.Length - 8, $"`objet NOM` pour une source précise"));
+                lines.Add("  " + SystemeText.More(offers.Length - 8, Loc.T("`objet NOM` pour une source précise")));
         }
         return lines;
     }

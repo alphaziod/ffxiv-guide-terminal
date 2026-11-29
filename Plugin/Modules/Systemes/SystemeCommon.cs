@@ -83,20 +83,34 @@ internal static class SystemeText
         var span = now - readAt;
         if (span < TimeSpan.Zero)
             span = TimeSpan.Zero;
-        return span.TotalMinutes < 1 ? "il y a moins d’une minute"
-            : span.TotalHours < 1 ? $"il y a {(int)span.TotalMinutes} min"
-            : span.TotalDays < 1 ? $"il y a {(int)span.TotalHours} h"
-            : $"il y a {(int)span.TotalDays} j";
+        return span.TotalMinutes < 1 ? Loc.T("il y a moins d’une minute")
+            : span.TotalHours < 1 ? Loc.F("il y a {0} min", (int)span.TotalMinutes)
+            : span.TotalDays < 1 ? Loc.F("il y a {0} h", (int)span.TotalHours)
+            : Loc.F("il y a {0} j", (int)span.TotalDays);
     }
 
     /// <summary>"… et 12 autres : `commande`" line when a list was capped.</summary>
-    internal static string More(int hidden, string hint) => $"… et {hidden} autre{(hidden > 1 ? "s" : "")} : {hint}";
+    internal static string More(int hidden, string hint) => hidden > 1 ? Loc.F("… et {0} autres : {1}", hidden, hint) : Loc.F("… et {0} autre : {1}", hidden, hint);
+
+    /// <summary>A space name of the inventory (kept in French in the data) in the answer language.</summary>
+    internal static string Space(string space) => space switch
+    {
+        "sacs" => Loc.T("sacs"),
+        "équipement porté" => Loc.T("équipement porté"),
+        "arsenal" => Loc.T("arsenal"),
+        "sacoche" => Loc.T("sacoche"),
+        "sacoche premium" => Loc.T("sacoche premium"),
+        "cristaux" => Loc.T("cristaux"),
+        "objets-clés" => Loc.T("objets-clés"),
+        _ when space.StartsWith("servant ", StringComparison.Ordinal) => Loc.F("servant {0}", space["servant ".Length..]),
+        _ => space,
+    };
 
     /// <summary>Drops the private-use icon glyphs the game puts in some names and trims the result.</summary>
     internal static string Clean(string text) => new string(text.Where(character => character is < '\uE000' or > '\uF8FF').ToArray()).Trim();
 
     internal static string ItemName(GameCatalog data, uint itemId) =>
-        data.Sheet<Item>().GetRowOrDefault(itemId) is { } item && !item.Name.IsEmpty ? item.Name.ExtractText() : $"objet #{itemId}";
+        data.Sheet<Item>().GetRowOrDefault(itemId) is { } item && !item.Name.IsEmpty ? item.Name.ExtractText() : Loc.F("objet #{0}", itemId);
 }
 
 /// <summary>NPC lookups used by several modules, built once per catalog.</summary>
@@ -105,11 +119,22 @@ internal sealed class NpcIndex
     private static readonly ConditionalWeakTable<GameCatalog, NpcIndex> Cache = [];
     private const byte NpcLevelType = 8;
 
+    /// <summary>The index holds Locator texts in the game language it was built for.</summary>
+    private readonly Lumina.Data.Language language = Loc.GameLanguage;
+
     private readonly ILookup<uint, Level> levels;
     private readonly ILookup<uint, uint> npcsBySpecialShop;
     private readonly Locator locator;
 
-    internal static NpcIndex For(GameCatalog data) => Cache.GetValue(data, key => new NpcIndex(key));
+    internal static NpcIndex For(GameCatalog data)
+    {
+        if (Cache.TryGetValue(data, out var known) && known.language == Loc.GameLanguage)
+            return known;
+        Cache.Remove(data);
+        var built = new NpcIndex(data);
+        Cache.Add(data, built);
+        return built;
+    }
 
     private NpcIndex(GameCatalog data)
     {
@@ -129,7 +154,7 @@ internal sealed class NpcIndex
     /// <summary>"Nom — Zone (X · Y) · éthérite …" for an NPC (ENpcResident row), or just the name when it has no position.</summary>
     internal (string Name, string? Where, Level? Level) Describe(uint npcId)
     {
-        var name = Data.Sheet<ENpcResident>().GetRowOrDefault(npcId)?.Singular.ExtractText() ?? $"PNJ #{npcId}";
+        var name = Data.Sheet<ENpcResident>().GetRowOrDefault(npcId)?.Singular.ExtractText() ?? Loc.F("PNJ #{0}", npcId);
         var level = levels[npcId].Cast<Level?>().FirstOrDefault();
         return (name, level is null ? null : locator.Describe(level, name), level);
     }

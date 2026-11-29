@@ -29,6 +29,7 @@ internal sealed partial class ReliquesModule : IGuideModule
 
     internal sealed class RelicIndex
     {
+        internal Lumina.Data.Language Language { get; } = Loc.GameLanguage;
         internal IReadOnlyList<Series> Series { get; }
         internal IReadOnlyDictionary<uint, ClassJob> Jobs { get; }
 
@@ -62,7 +63,9 @@ internal sealed partial class ReliquesModule : IGuideModule
                 var category = data.Sheet<JournalCategory>().GetRowOrDefault(genre.JournalCategory.RowId)?.Name.ExtractText() ?? "";
                 var genreName = genre.Name.ExtractText();
                 var normalizedCategory = QuestGraph.Normalize(category);
-                var isRelic = normalizedCategory.Contains("sagas des armes legendaires", StringComparison.Ordinal)
+                // Journal category 56 ("Sagas des armes légendaires") and genre 86 (Manderville weapons): ids hold in every game language.
+                var isRelic = genre.JournalCategory.RowId == 56 || genre.RowId == 86
+                    || normalizedCategory.Contains("sagas des armes legendaires", StringComparison.Ordinal)
                     || (QuestGraph.Normalize(genreName).StartsWith("armes", StringComparison.Ordinal) && QuestGraph.Normalize(genreName).Contains("manderville", StringComparison.Ordinal));
                 if (!isRelic)
                     continue;
@@ -103,6 +106,16 @@ internal sealed partial class ReliquesModule : IGuideModule
     }
 
     /// <summary>Stage of a job in a series: index (1-based) of the last step whose weapon is held, 0 when none.</summary>
+    private static RelicIndex IndexFor(GameCatalog data)
+    {
+        if (Indexes.TryGetValue(data, out var known) && known.Language == Loc.GameLanguage)
+            return known;
+        Indexes.Remove(data);
+        var built = new RelicIndex(data);
+        Indexes.Add(data, built);
+        return built;
+    }
+
     internal static int Stage(Series series, uint job, IReadOnlySet<uint> held)
     {
         var stage = 0;
@@ -115,7 +128,7 @@ internal sealed partial class ReliquesModule : IGuideModule
     public GuideReply Run(ModuleContext context, GuideRequest request)
     {
         var data = context.Data;
-        var index = Indexes.GetValue(data, key => new RelicIndex(key));
+        var index = IndexFor(data);
         var snapshot = context.SnapshotAs<InventorySnapshot>();
         var held = (snapshot?.Mine?.Select(stack => stack.ItemId) ?? Enumerable.Empty<uint>()).Concat(context.Character.EquippedItems).ToHashSet();
         var itemsRead = snapshot?.Mine is not null || context.Character.EquippedItems.Count > 0;
@@ -136,31 +149,31 @@ internal sealed partial class ReliquesModule : IGuideModule
             else if (jobMatches.Length == 1)
                 job = jobMatches[0];
             else
-                return GuideReply.Error($"« {request.Query} » ne correspond à aucune extension, série de reliques ou job. Séries : {string.Join(", ", index.Series.Select(entry => $"{entry.Name} ({entry.Expansion})"))}.");
+                return GuideReply.Error(Loc.F("« {0} » ne correspond à aucune extension, série de reliques ou job. Séries : {1}.", request.Query, string.Join(", ", index.Series.Select(entry => $"{entry.Name} ({entry.Expansion})"))));
         }
 
         var lines = new List<string>();
         if (!itemsRead)
-            lines.Add("Armes possédées : non lues (inventaire indisponible) : les étapes ne peuvent pas être déterminées.");
+            lines.Add(Loc.T("Armes possédées : non lues (inventaire indisponible) : les étapes ne peuvent pas être déterminées."));
         var rows = new List<object>();
         foreach (var entry in series)
         {
             if (entry.Steps.Count == 0)
             {
-                lines.Add($"{entry.Name} ({entry.Expansion}) — {entry.AllQuests.Count} quête(s) dans le journal, mais aucune ne donne d’arme par job dans les données : étapes par arme non dérivables (suite de quêtes : `suite \"{entry.Name}\"`).");
+                lines.Add(Loc.F("{0} ({1}) — {2} quête(s) dans le journal, mais aucune ne donne d’arme par job dans les données : étapes par arme non dérivables (suite de quêtes : `suite \"{3}\"`).", entry.Name, entry.Expansion, entry.AllQuests.Count, entry.Name));
                 rows.Add(new { serie = entry.Name, extension = entry.Expansion, etapes = 0, derivable = false });
                 continue;
             }
             var perJob = index.Jobs.Keys.Where(id => entry.Steps.Any(step => step.WeaponsByJob.ContainsKey(id)))
                 .Select(id => (Job: index.Jobs[id], Stage: Stage(entry, id, held))).ToArray();
-            lines.Add($"{entry.Name} ({entry.Expansion}) — {entry.Steps.Count} étapes d’arme · {perJob.Count(state => state.Stage > 0)}/{perJob.Length} jobs commencés" +
-                (itemsRead ? " · détecté (armes possédées ou portées) ; calculé (étapes depuis les quêtes)" : ""));
+            lines.Add(Loc.F("{0} ({1}) — {2} étapes d’arme · {3}/{4} jobs commencés", entry.Name, entry.Expansion, entry.Steps.Count, perJob.Count(state => state.Stage > 0), perJob.Length) +
+                (itemsRead ? Loc.T(" · détecté (armes possédées ou portées) ; calculé (étapes depuis les quêtes)") : ""));
             if (job is null)
             {
                 foreach (var (candidate, stage) in perJob.Where(state => state.Stage > 0).OrderByDescending(state => state.Stage).ThenBy(state => state.Job.RowId).Take(Cap))
-                    lines.Add($"  {candidate.Name.ExtractText()} : étape {stage}/{entry.Steps.Count} — « {entry.Steps[stage - 1].Name} »");
+                    lines.Add(Loc.F("  {0} : étape {1}/{2} — « {3} »", candidate.Name.ExtractText(), stage, entry.Steps.Count, entry.Steps[stage - 1].Name));
                 if (perJob.All(state => state.Stage == 0))
-                    lines.Add("  aucun job n’a d’arme de cette série dans les espaces lus.");
+                    lines.Add(Loc.T("  aucun job n’a d’arme de cette série dans les espaces lus."));
                 rows.Add(new { serie = entry.Name, extension = entry.Expansion, etapes = entry.Steps.Count, derivable = true,
                     jobs = perJob.Where(state => state.Stage > 0).Select(state => new { job = state.Job.Name.ExtractText(), etape = state.Stage }) });
             }
@@ -168,29 +181,29 @@ internal sealed partial class ReliquesModule : IGuideModule
             {
                 if (!entry.Steps.Any(step => step.WeaponsByJob.ContainsKey(job.Value.RowId)))
                 {
-                    lines.Add($"  {job.Value.Name.ExtractText()} : pas d’arme dans cette série.");
+                    lines.Add(Loc.F("  {0} : pas d’arme dans cette série.", job.Value.Name.ExtractText()));
                     continue;
                 }
                 var stage = Stage(entry, job.Value.RowId, held);
-                lines.Add($"  {job.Value.Name.ExtractText()} : étape {stage}/{entry.Steps.Count}" + (stage > 0 ? $" — « {entry.Steps[stage - 1].Name} »" : " — aucune arme de la série dans les espaces lus"));
+                lines.Add(Loc.F("  {0} : étape {1}/{2}", job.Value.Name.ExtractText(), stage, entry.Steps.Count) + (stage > 0 ? Loc.F(" — « {0} »", entry.Steps[stage - 1].Name) : Loc.T(" — aucune arme de la série dans les espaces lus")));
                 var remaining = entry.Steps.Skip(stage).ToArray();
                 foreach (var (step, number) in remaining.Select((step, offset) => (step, stage + offset + 1)).Take(Cap))
                 {
                     var weapon = step.WeaponsByJob[job.Value.RowId].Select(id => SystemeText.ItemName(data, id)).FirstOrDefault();
-                    lines.Add($"    {number}. « {step.Name} » [#{step.QuestId}] niv. {step.Level}" + (weapon is null ? "" : $" → {weapon}"));
+                    lines.Add(Loc.F("    {0}. « {1} » [#{2}] niv. {3}", number, step.Name, step.QuestId, step.Level) + (weapon is null ? "" : " → " + weapon));
                     var materials = step.RequiredByJob.GetValueOrDefault(job.Value.RowId, [])
-                        .Select(item => $"{SystemeText.ItemName(data, item.Item)} ×{item.Amount} (possédé {context.Character.InventoryCount(item.Item)})")
-                        .Concat(step.ScriptItems.Select(item => $"{SystemeText.ItemName(data, item)} (possédé {context.Character.InventoryCount(item)})")).Distinct().ToArray();
+                        .Select(item => Loc.F("{0} ×{1} (possédé {2})", SystemeText.ItemName(data, item.Item), item.Amount, context.Character.InventoryCount(item.Item)))
+                        .Concat(step.ScriptItems.Select(item => Loc.F("{0} (possédé {1})", SystemeText.ItemName(data, item), context.Character.InventoryCount(item)))).Distinct().ToArray();
                     if (materials.Length > 0)
-                        lines.Add($"       à apporter : {string.Join(" ; ", materials.Take(6))}{(materials.Length > 6 ? " …" : "")} · calculé");
+                        lines.Add(Loc.F("       à apporter : {0}{1} · calculé", string.Join(" ; ", materials.Take(6)), materials.Length > 6 ? " …" : ""));
                 }
                 if (remaining.Length > Cap)
-                    lines.Add("    " + SystemeText.More(remaining.Length - Cap, $"`suite \"{entry.Name}\"`"));
+                    lines.Add("    " + SystemeText.More(remaining.Length - Cap, Loc.F("`suite \"{0}\"`", entry.Name)));
                 rows.Add(new { serie = entry.Name, extension = entry.Expansion, job = job.Value.Name.ExtractText(), etape = stage, etapes = entry.Steps.Count,
                     restantes = remaining.Select(step => new { quete = step.QuestId, nom = step.Name, niveau = step.Level }) });
             }
         }
-        lines.Add("Limites : les matériaux ne sont donnés que quand la quête les expose (objets à apporter) ; les étapes de farm (ALÉA, Eurêka, Bozja) et les carnets de reliques ne sont pas lus.");
+        lines.Add(Loc.T("Limites : les matériaux ne sont donnés que quand la quête les expose (objets à apporter) ; les étapes de farm (ALÉA, Eurêka, Bozja) et les carnets de reliques ne sont pas lus."));
         return new GuideReply(true, lines) { Data = new { series = rows, armesLues = itemsRead } };
     }
 }

@@ -33,7 +33,9 @@ internal static class MarketAnalysis
     internal static readonly TimeSpan StaleLimit = TimeSpan.FromHours(24);
     internal static readonly TimeSpan FreshLimit = TimeSpan.FromHours(6);
 
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+    /// <summary>Rejection kinds shared by the scan and the engine (French: they are keys, translated when shown).</summary>
+    internal const string IrregularKind = "ventes irrégulières ou absentes sur ton monde";
+    internal const string StaleKind = "données trop anciennes";
 
     internal static double Percentile(IReadOnlyList<double> sorted, double fraction)
     {
@@ -82,36 +84,36 @@ internal static class MarketAnalysis
     internal static string? Irregular(SalesStats stats, DateTimeOffset now)
     {
         if (stats.Sales == 0)
-            return "aucune vente récente";
+            return Loc.T("aucune vente récente");
         // Sales are counted over 7 days, scaled when the window covered less.
         var needed = Math.Max(2, (int)Math.Ceiling(MinSalesPerWeek * Math.Min(1, stats.WindowDays / 7)));
         if (stats.Sales < needed)
-            return $"ventes trop rares ({stats.Sales} vente(s) sur {Days(stats.WindowDays)}, au moins {needed} demandées)";
+            return Loc.F("ventes trop rares ({0} vente(s) sur {1}, au moins {2} demandées)", stats.Sales, Days(stats.WindowDays), needed);
         if (stats.ActiveDays < MinActiveDays && stats.WindowDays >= 3)
-            return $"ventes concentrées sur {stats.ActiveDays} jour(s) seulement";
+            return Loc.F("ventes concentrées sur {0} jour(s) seulement", stats.ActiveDays);
         if (stats.Last is { } last && now - last > MaxSilence)
-            return $"aucune vente depuis {Age(now - last)}";
+            return Loc.F("aucune vente depuis {0}", Age(now - last));
         return null;
     }
 
-    internal static string Days(double days) => days >= 1.5 ? $"{Math.Round(days):0} j" : $"{Math.Round(days * 24):0} h";
+    internal static string Days(double days) => days >= 1.5 ? Loc.F("{0:0} j", Math.Round(days)) : Loc.F("{0:0} h", Math.Round(days * 24));
 
     internal static string Age(TimeSpan span) =>
-        span.TotalMinutes < 60 ? $"{Math.Max(1, (int)span.TotalMinutes)} min"
-        : span.TotalHours < 48 ? $"{(int)span.TotalHours} h"
-        : $"{(int)span.TotalDays} j";
+        span.TotalMinutes < 60 ? Loc.F("{0} min", Math.Max(1, (int)span.TotalMinutes))
+        : span.TotalHours < 48 ? Loc.F("{0} h", (int)span.TotalHours)
+        : Loc.F("{0} j", (int)span.TotalDays);
 
     /// <summary>"il y a 3 h", or "date inconnue".</summary>
     internal static string Ago(DateTimeOffset? instant, DateTimeOffset now) =>
-        instant is { } when ? $"il y a {Age(now - when < TimeSpan.Zero ? TimeSpan.Zero : now - when)}" : "date inconnue";
+        instant is { } when ? Loc.F("il y a {0}", Age(now - when < TimeSpan.Zero ? TimeSpan.Zero : now - when)) : Loc.T("date inconnue");
 
     /// <summary>Age of the data of a world: its last upload, or the item's last upload when the world is not listed.</summary>
     internal static DateTimeOffset? Upload(MarketBook book, uint worldId) =>
         book.WorldUploads.TryGetValue(worldId, out var at) ? at : book.WorldUploads.Count == 0 ? book.LastUpload : null;
 
-    internal static string Rate(double value) => value.ToString(value < 10 ? "0.##" : "0.#", French);
+    internal static string Rate(double value) => value.ToString(value < 10 ? "0.##" : "0.#", Gil.Culture);
 
-    internal static string Percent(double value) => $"{Math.Round(value * 100):0} %";
+    internal static string Percent(double value) => Loc.F("{0:0} %", Math.Round(value * 100));
 }
 
 /// <summary>One buy-elsewhere / resell-at-home opportunity, with every figure that led to it.</summary>
@@ -122,7 +124,8 @@ internal sealed record Opportunity(uint ItemId, bool Hq, uint BuyWorldId, string
     SalesStats Stats, DateTimeOffset? HomeUpload, DateTimeOffset? BuyUpload, int QueueAhead);
 
 /// <summary>Result of evaluating one candidate: an opportunity, or the reason it was rejected.</summary>
-internal sealed record Evaluation(Opportunity? Result, string? Rejection);
+/// <param name="Kind">The rejection grouped for the summary, always in French (a key: translated when shown).</param>
+internal sealed record Evaluation(Opportunity? Result, string? Rejection, string? Kind = null);
 
 /// <param name="SellTax">Retainer-city tax rate applied to the resale (0.05 = 5 %).</param>
 /// <param name="MinMargin">Minimum net profit / cost (0.15 = 15 %).</param>
@@ -151,22 +154,22 @@ internal static class ArbitrageEngine
         var now = settings.Now;
         var stats = MarketAnalysis.Analyze(home.Sales, hq, now, TimeSpan.FromDays(7), HomeEntries);
         if (MarketAnalysis.Irregular(stats, now) is { } irregular)
-            return new Evaluation(null, irregular);
+            return new Evaluation(null, irregular, MarketAnalysis.IrregularKind);
 
         var homeUpload = MarketAnalysis.Upload(home, settings.HomeWorldId);
         if (homeUpload is { } uploaded && now - uploaded > MarketAnalysis.StaleLimit)
-            return new Evaluation(null, $"données du monde d’origine trop anciennes ({MarketAnalysis.Ago(uploaded, now)})");
+            return new Evaluation(null, Loc.F("données du monde d’origine trop anciennes ({0})", MarketAnalysis.Ago(uploaded, now)), MarketAnalysis.StaleKind);
 
         var homeListings = home.Listings.Where(listing => listing.Hq == hq && (listing.WorldId == settings.HomeWorldId || listing.WorldId == 0)).ToArray();
         // Realistic resale price: the cheapest current listing, never above what the item really sold for.
         var reference = homeListings.Length > 0 ? Math.Min(stats.Median, homeListings.Min(listing => listing.Unit)) : stats.Median;
         if (reference <= 0)
-            return new Evaluation(null, "aucun prix de revente exploitable");
+            return new Evaluation(null, Loc.T("aucun prix de revente exploitable"), "aucun prix de revente exploitable");
         var netUnit = reference * (1 - settings.SellTax);
 
         var offers = buy.Where(listing => listing.Hq == hq && listing.WorldId != settings.HomeWorldId).ToArray();
         if (offers.Length == 0)
-            return new Evaluation(null, "aucune annonce sur les autres mondes");
+            return new Evaluation(null, Loc.T("aucune annonce sur les autres mondes"), "aucune annonce sur les autres mondes");
 
         var maxUnits = (int)Math.Clamp(Math.Ceiling(stats.UnitsPerDay * settings.TargetDays), 1, MaxUnits);
         Opportunity? best = null;
@@ -206,7 +209,8 @@ internal static class ArbitrageEngine
                 best = Build(itemId, hq, world.Key, world.First().World, units, cost, tax, reference, netUnit, profit, stats, homeUpload, buyUpload, homeListings, settings);
         }
         if (best is null)
-            return new Evaluation(null, tooOld ? "données d’achat trop anciennes" : "aucune annonce moins chère avec une marge suffisante");
+            return tooOld ? new Evaluation(null, Loc.T("données d’achat trop anciennes"), MarketAnalysis.StaleKind)
+                : new Evaluation(null, Loc.T("aucune annonce moins chère avec une marge suffisante"), "aucune annonce moins chère avec une marge suffisante");
         return new Evaluation(best, null);
     }
 
@@ -219,15 +223,15 @@ internal static class ArbitrageEngine
         var margin = profit / cost;
         var notes = new List<string>();
         var points = 0;
-        if (stats.Dispersion > 0.8) { points += 2; notes.Add($"prix de vente très dispersés ({MarketAnalysis.Percent(stats.Dispersion)})"); }
-        else if (stats.Dispersion > 0.4) { points += 1; notes.Add($"prix de vente assez dispersés ({MarketAnalysis.Percent(stats.Dispersion)})"); }
-        if (stats.Stability is > 0.25) { points += 1; notes.Add($"prix des 48 dernières heures éloigné de la médiane ({MarketAnalysis.Percent(stats.Stability.Value)})"); }
-        if (homeUpload is { } uploaded && settings.Now - uploaded > MarketAnalysis.FreshLimit) { points += 1; notes.Add($"données du monde d’origine anciennes ({MarketAnalysis.Ago(uploaded, settings.Now)})"); }
-        if (days > 7) { points += 2; notes.Add($"revente lente (≈ {MarketAnalysis.Days(days)} avec {queue} unité(s) devant toi)"); }
-        else if (days > 3) { points += 1; notes.Add($"revente en plusieurs jours (≈ {MarketAnalysis.Days(days)})"); }
-        if (margin > 1.5) { points += 1; notes.Add($"marge très élevée ({MarketAnalysis.Percent(margin)}) : à vérifier en jeu avant d’acheter"); }
-        if (buyUpload is { } bought && settings.Now - bought > MarketAnalysis.FreshLimit) { points += 1; notes.Add($"annonces d’achat anciennes ({MarketAnalysis.Ago(bought, settings.Now)}) : le prix a pu changer"); }
-        else if (buyUpload is null) { points += 1; notes.Add("fraîcheur des annonces d’achat inconnue"); }
+        if (stats.Dispersion > 0.8) { points += 2; notes.Add(Loc.F("prix de vente très dispersés ({0})", MarketAnalysis.Percent(stats.Dispersion))); }
+        else if (stats.Dispersion > 0.4) { points += 1; notes.Add(Loc.F("prix de vente assez dispersés ({0})", MarketAnalysis.Percent(stats.Dispersion))); }
+        if (stats.Stability is > 0.25) { points += 1; notes.Add(Loc.F("prix des 48 dernières heures éloigné de la médiane ({0})", MarketAnalysis.Percent(stats.Stability.Value))); }
+        if (homeUpload is { } uploaded && settings.Now - uploaded > MarketAnalysis.FreshLimit) { points += 1; notes.Add(Loc.F("données du monde d’origine anciennes ({0})", MarketAnalysis.Ago(uploaded, settings.Now))); }
+        if (days > 7) { points += 2; notes.Add(Loc.F("revente lente (≈ {0} avec {1} unité(s) devant toi)", MarketAnalysis.Days(days), queue)); }
+        else if (days > 3) { points += 1; notes.Add(Loc.F("revente en plusieurs jours (≈ {0})", MarketAnalysis.Days(days))); }
+        if (margin > 1.5) { points += 1; notes.Add(Loc.F("marge très élevée ({0}) : à vérifier en jeu avant d’acheter", MarketAnalysis.Percent(margin))); }
+        if (buyUpload is { } bought && settings.Now - bought > MarketAnalysis.FreshLimit) { points += 1; notes.Add(Loc.F("annonces d’achat anciennes ({0}) : le prix a pu changer", MarketAnalysis.Ago(bought, settings.Now))); }
+        else if (buyUpload is null) { points += 1; notes.Add(Loc.T("fraîcheur des annonces d’achat inconnue")); }
         var risk = points >= 4 ? "élevé" : points >= 2 ? "moyen" : "faible";
         return new Opportunity(itemId, hq, worldId, world, units, cost / units, cost, tax, reference, units * netUnit, profit, margin, stats.UnitsPerDay, days, risk,
             notes, stats, homeUpload, buyUpload, queue);

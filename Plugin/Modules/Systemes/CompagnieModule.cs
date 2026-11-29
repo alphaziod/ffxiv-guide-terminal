@@ -20,16 +20,16 @@ internal sealed partial class CompagnieModule : IGuideModule
         var data = context.Data;
         var character = context.Character;
         if (character.GrandCompanyId is not { } company)
-            return GuideReply.Error("Grande Compagnie non lue pour l’instant : attends que le personnage soit chargé.");
+            return GuideReply.Error(Loc.T("Grande Compagnie non lue pour l’instant : attends que le personnage soit chargé."));
         if (company is < 1 or > 3)
-            return GuideReply.Error("Ce personnage n’a rejoint aucune Grande Compagnie (le Maelstrom, l’ordre des Deux Vipères et les Immortels recrutent à partir de la quête de niveau 20).");
-        var companyName = data.Sheet<GrandCompany>().GetRowOrDefault(company)?.Name.ExtractText() ?? $"Grande Compagnie #{company}";
+            return GuideReply.Error(Loc.T("Ce personnage n’a rejoint aucune Grande Compagnie (le Maelstrom, l’ordre des Deux Vipères et les Immortels recrutent à partir de la quête de niveau 20)."));
+        var companyName = data.Sheet<GrandCompany>().GetRowOrDefault(company)?.Name.ExtractText() ?? Loc.F("Grande Compagnie #{0}", company);
         var ranks = data.Sheet<GrandCompanyRank>();
         var rank = character.GrandCompanyRank(company);
         var lines = new List<string>();
         if (rank is not { } current)
         {
-            lines.Add($"{companyName} — grade non lu.");
+            lines.Add(Loc.F("{0} — grade non lu.", companyName));
             return GuideReply.Output([.. lines]);
         }
 
@@ -39,11 +39,11 @@ internal sealed partial class CompagnieModule : IGuideModule
         // The cap read in game wins over the sheet value.
         var detectedCap = snapshot?.GrandCompanySealCap is > 0 ? snapshot.GrandCompanySealCap : null;
         var cap = detectedCap ?? (tableCap is > 0 ? (int?)tableCap : null);
-        lines.Add($"{companyName} — grade {current} ({RankName(data, company, (uint)current)}) · détecté.");
+        lines.Add(Loc.F("{0} — grade {1} ({2}) · détecté.", companyName, current, RankName(data, company, (uint)current)));
         var sealName = SystemeText.ItemName(data, 19 + company);
         lines.Add(seals is { } held
-            ? $"Sceaux : {Gil.Number(held)}{(cap is { } limit ? $" / {Gil.Number(limit)} ({(detectedCap is null ? "plafond du grade, calculé" : "plafond détecté")})" : "")} · {sealName} · détecté."
-            : $"Sceaux ({sealName}) : non lus.");
+            ? Loc.F("Sceaux : {0}{1} · {2} · détecté.", Gil.Number(held), cap is { } limit ? Loc.F(" / {0} ({1})", Gil.Number(limit), detectedCap is null ? Loc.T("plafond du grade, calculé") : Loc.T("plafond détecté")) : "", sealName)
+            : Loc.F("Sceaux ({0}) : non lus.", sealName));
 
         var promotion = Promotion(context, company, current, seals, lines);
 
@@ -79,7 +79,7 @@ internal sealed partial class CompagnieModule : IGuideModule
         var male = Male(rank);
         var female = Female(rank);
         if (string.IsNullOrWhiteSpace(male))
-            return $"grade {rank}";
+            return Loc.F("grade {0}", rank);
         return string.IsNullOrWhiteSpace(female) || male == female ? male : $"{male} / {female}";
     }
 
@@ -90,29 +90,29 @@ internal sealed partial class CompagnieModule : IGuideModule
         var target = ranks.GetRowOrDefault((uint)current + 1);
         if (target is not { } next || next.MaxSeals == 0)
         {
-            lines.Add("Promotion : grade maximum atteint (aucun grade suivant dans les données).");
+            lines.Add(Loc.T("Promotion : grade maximum atteint (aucun grade suivant dans les données)."));
             return null;
         }
         var quest = (company switch { 1 => next.QuestMaelstrom, 2 => next.QuestSerpents, _ => next.QuestFlames }).RowId;
-        lines.Add($"Prochaine promotion : {RankName(data, company, next.RowId)} (grade {next.RowId}) · calculé depuis la feuille GrandCompanyRank (ligne du grade visé).");
+        lines.Add(Loc.F("Prochaine promotion : {0} (grade {1}) · calculé depuis la feuille GrandCompanyRank (ligne du grade visé).", RankName(data, company, next.RowId), next.RowId));
         var conditions = new List<object>();
         if (next.RequiredSeals > 0)
         {
             var enough = seals is { } held ? held >= next.RequiredSeals : (bool?)null;
-            lines.Add($"  - Sceaux : {Gil.Number(next.RequiredSeals)} requis · {(seals is { } have ? $"{Gil.Number(have)} possédés · {(enough == true ? "suffisant" : $"il manque {Gil.Number(next.RequiredSeals - have)}")}" : "possédés non lus")}.");
+            lines.Add(Loc.F("  - Sceaux : {0} requis · {1}.", Gil.Number(next.RequiredSeals), seals is { } have ? Loc.F("{0} possédés · {1}", Gil.Number(have), enough == true ? Loc.T("suffisant") : Loc.F("il manque {0}", Gil.Number(next.RequiredSeals - have))) : Loc.T("possédés non lus")));
             conditions.Add(new { type = "sceaux", requis = next.RequiredSeals, possedes = seals, rempli = enough });
         }
         else
-            lines.Add("  - Sceaux : aucun coût dans les données pour ce grade.");
+            lines.Add(Loc.T("  - Sceaux : aucun coût dans les données pour ce grade."));
         if (quest != 0)
         {
             var done = context.Character.Completed(quest);
-            lines.Add($"  - Quête : {new Locator(data).Quest(quest)} · {(done ? "terminée" : "à faire")} · détecté.");
+            lines.Add(Loc.F("  - Quête : {0} · {1} · détecté.", new Locator(data).Quest(quest), done ? Loc.T("terminée") : Loc.T("à faire")));
             conditions.Add(new { type = "quete", id = quest, rempli = done });
         }
         if (next.RequiredHuntingLogRank > 0)
         {
-            lines.Add($"  - Journal de chasse : rang {next.RequiredHuntingLogRank} requis · état non lu (ouvre le journal de chasse pour vérifier).");
+            lines.Add(Loc.F("  - Journal de chasse : rang {0} requis · état non lu (ouvre le journal de chasse pour vérifier).", next.RequiredHuntingLogRank));
             conditions.Add(new { type = "journalDeChasse", requis = (int)next.RequiredHuntingLogRank, rempli = (bool?)null });
         }
         return new { grade = next.RowId, nom = RankName(data, company, next.RowId), conditions };
@@ -126,12 +126,12 @@ internal sealed partial class CompagnieModule : IGuideModule
         var best = context.Character.JobLevels.Where(entry => jobs.Contains(entry.Key)).Select(entry => entry.Value).DefaultIfEmpty(0).Max();
         if (best <= 0 || data.Sheet<GCSupplyDutyReward>().GetRowOrDefault((uint)best) is not { } reward)
         {
-            yield return "Approvisionnement : niveau d’artisan ou de récolteur non lu, récompenses non calculables.";
+            yield return Loc.T("Approvisionnement : niveau d’artisan ou de récolteur non lu, récompenses non calculables.");
             yield break;
         }
-        yield return $"Approvisionnement (niveau {best}, calculé) : {Gil.Number(reward.SealsSupply)} sceaux par livraison, {Gil.Number(reward.SealsProvisioning)} par ravitaillement, {Gil.Number(reward.SealsExpertDelivery)} en livraison experte.";
+        yield return Loc.F("Approvisionnement (niveau {0}, calculé) : {1} sceaux par livraison, {2} par ravitaillement, {3} en livraison experte.", best, Gil.Number(reward.SealsSupply), Gil.Number(reward.SealsProvisioning), Gil.Number(reward.SealsExpertDelivery));
         var reset = ResetClock.Period(ResetKind.GrandCompany, context.Now)!.Value.End;
-        yield return $"  La liste du jour (objets demandés) n’est pas lisible hors de l’interface de l’officier ; elle change {context.Local(reset)}.";
+        yield return Loc.F("  La liste du jour (objets demandés) n’est pas lisible hors de l’interface de l’officier ; elle change {0}.", context.Local(reset));
     }
 
     private static object? Squadron(ModuleContext context, List<string> lines)
@@ -140,27 +140,28 @@ internal sealed partial class CompagnieModule : IGuideModule
         var snapshot = context.SnapshotAs<CompagnieSnapshot>();
         if (members is 0)
         {
-            lines.Add("Escadron : pas encore formé · détecté.");
+            lines.Add(Loc.T("Escadron : pas encore formé · détecté."));
             return new { formé = false };
         }
         if (snapshot is null)
         {
-            lines.Add($"Escadron : {(members is { } count ? $"{count} membres · détecté ; " : "")}missions et entraînements non lus.");
+            lines.Add(Loc.F("Escadron : {0}missions et entraînements non lus.", members is { } count ? Loc.F("{0} membres · détecté ; ", count) : ""));
             return null;
         }
         var data = context.Data;
         string Timer(DateTimeOffset? end, int id, string kind, string label)
         {
             if (id == 0 && end is null)
-                return $"{label} : aucun{(kind == "mission" ? "e" : "")} en cours · détecté.";
+                return kind == "mission" ? Loc.F("{0} : aucune en cours · détecté.", label) : Loc.F("{0} : aucun en cours · détecté.", label);
             var name = kind == "mission" ? data.Sheet<GcArmyExpedition>().GetRowOrDefault((uint)id)?.Name.ExtractText() : data.Sheet<GcArmyTraining>().GetRowOrDefault((uint)id)?.Name.ExtractText();
             var what = string.IsNullOrWhiteSpace(name) ? "" : $" « {name} »";
-            return end is { } finish && finish > context.Now ? $"{label}{what} : en cours, fin {context.Local(finish)} · détecté."
-                : $"{label}{what} : terminé{(kind == "mission" ? "e" : "")}, à récupérer auprès du sergent recruteur · détecté.";
+            return end is { } finish && finish > context.Now ? Loc.F("{0}{1} : en cours, fin {2} · détecté.", label, what, context.Local(finish))
+                : kind == "mission" ? Loc.F("{0}{1} : terminée, à récupérer auprès du sergent recruteur · détecté.", label, what)
+                : Loc.F("{0}{1} : terminé, à récupérer auprès du sergent recruteur · détecté.", label, what);
         }
-        lines.Add($"Escadron{(members is { } n ? $" ({n} membres)" : "")} :");
-        lines.Add("  " + Timer(snapshot.MissionDone, snapshot.ExpeditionId, "mission", "Mission"));
-        lines.Add("  " + Timer(snapshot.TrainingDone, snapshot.TrainingId, "entraînement", "Entraînement"));
+        lines.Add(Loc.F("Escadron{0} :", members is { } n ? Loc.F(" ({0} membres)", n) : ""));
+        lines.Add("  " + Timer(snapshot.MissionDone, snapshot.ExpeditionId, "mission", Loc.T("Mission")));
+        lines.Add("  " + Timer(snapshot.TrainingDone, snapshot.TrainingId, "entraînement", Loc.T("Entraînement")));
         return new { membres = members, mission = snapshot.ExpeditionId, finMission = snapshot.MissionDone, entrainement = snapshot.TrainingId, finEntrainement = snapshot.TrainingDone };
     }
 
@@ -170,16 +171,16 @@ internal sealed partial class CompagnieModule : IGuideModule
         var data = context.Data;
         var items = data.Sheet<Item>();
         var offers = EconomyGuide.Exchanges(data).ByCurrency[19 + company]
-            .Where(offer => items.GetRowOrDefault(offer.ItemId) is { } item && TradeGuide.IsTradable(item) && RequiredRank(offer) <= rank)
+            .Where(offer => items.GetRowOrDefault(offer.ItemId) is { } item && TradeGuide.IsTradable(item) && offer.RequiredRank <= rank)
             .Take(400).ToArray();
         if (offers.Length == 0)
         {
-            lines.Add("Achats de sceaux : aucune conversion revendable à ton grade dans les données.");
+            lines.Add(Loc.T("Achats de sceaux : aucune conversion revendable à ton grade dans les données."));
             return null;
         }
         if (context.Market is null || context.Character.HomeWorldId == 0)
         {
-            lines.Add($"Achats de sceaux : {offers.Length} objets revendables à ton grade ; prix du marché indisponibles (monde d’origine inconnu ou service hors ligne).");
+            lines.Add(Loc.F("Achats de sceaux : {0} objets revendables à ton grade ; prix du marché indisponibles (monde d’origine inconnu ou service hors ligne).", offers.Length));
             return null;
         }
         IReadOnlyDictionary<(uint Item, bool Hq), MarketPrice> prices;
@@ -189,7 +190,7 @@ internal sealed partial class CompagnieModule : IGuideModule
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            lines.Add("Achats de sceaux : Universalis ne répond pas, réessaie dans quelques minutes.");
+            lines.Add(Loc.T("Achats de sceaux : Universalis ne répond pas, réessaie dans quelques minutes."));
             return null;
         }
         var tax = context.Market.TaxRate(context.Character.HomeWorldId).Rate;
@@ -201,18 +202,14 @@ internal sealed partial class CompagnieModule : IGuideModule
             .OrderByDescending(entry => entry.PerSeal).Take(5).ToArray();
         if (ranked.Length == 0)
         {
-            lines.Add("Achats de sceaux : aucune revente régulière (au moins 0,3 vente par jour) parmi les objets de ton grade.");
+            lines.Add(Loc.T("Achats de sceaux : aucune revente régulière (au moins 0,3 vente par jour) parmi les objets de ton grade."));
             return null;
         }
-        lines.Add($"Meilleurs achats de sceaux (revente nette de taxe {Gil.Rate(tax * 100)} %, prix Universalis, estimé) :");
+        lines.Add(Loc.F("Meilleurs achats de sceaux (revente nette de taxe {0} %, prix Universalis, estimé) :", Gil.Rate(tax * 100)));
         foreach (var (offer, perSeal, velocity, updated) in ranked)
-            lines.Add($"  {SystemeText.ItemName(data, offer.ItemId)}{(offer.Quantity > 1 ? $" ×{offer.Quantity}" : "")} — {Gil.Number(offer.Cost)} sceaux · ≈ {Gil.Format(perSeal)} par sceau · {Gil.Rate(velocity)} ventes/jour" +
-                (updated is { } at ? $" · relevé {SystemeText.Age(at, context.Now)}" : ""));
+            lines.Add(Loc.F("  {0}{1} — {2} sceaux · ≈ {3} par sceau · {4} ventes/jour", SystemeText.ItemName(data, offer.ItemId), offer.Quantity > 1 ? $" ×{offer.Quantity}" : "", Gil.Number(offer.Cost), Gil.Format(perSeal), Gil.Rate(velocity)) +
+                (updated is { } at ? Loc.F(" · relevé {0}", SystemeText.Age(at, context.Now)) : ""));
         return ranked.Select(entry => new { objet = entry.Offer.ItemId, nom = SystemeText.ItemName(data, entry.Offer.ItemId), cout = entry.Offer.Cost,
             quantite = entry.Offer.Quantity, gilsParSceau = Math.Round(entry.PerSeal, 1), ventesParJour = entry.Velocity, nature = "estimé" }).ToArray();
     }
-
-    /// <summary>Rank written in the vendor label by the exchange index ("… (grade 7 requis)").</summary>
-    private static int RequiredRank(Exchange offer) =>
-        int.TryParse(new string(offer.Vendor.SkipWhile(character => !char.IsDigit(character)).TakeWhile(char.IsDigit).ToArray()), out var rank) ? rank : 0;
 }
