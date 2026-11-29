@@ -17,10 +17,13 @@ import urllib.request
 from pathlib import Path, PureWindowsPath
 
 try:
-    from . import __version__, paths
+    from . import __version__, i18n, paths
 except ImportError:  # run as a plain script
+    import i18n
     import paths
     from __init__ import __version__
+
+_ = i18n._
 
 
 def identity(bridge: Path) -> dict | None:
@@ -73,8 +76,8 @@ def stale_warning(bridge: Path) -> str | None:
     disk = installed(info)
     if disk.get("time", 0) > int(info.get("dllTime", 0) or 0) + 2:
         newer = f" ({disk['version']})" if disk.get("version") else ""
-        return (f"Une nouvelle version du plugin est installée{newer} mais le jeu utilise encore l’ancienne "
-                f"({info.get('version', '?')}). Dans le jeu : /xlplugins → désactive puis réactive Guide FFXIV Terminal.")
+        return _("Une nouvelle version du plugin est installée{newer} mais le jeu utilise encore l’ancienne ({version}). Dans le jeu : /xlplugins → désactive puis réactive Guide FFXIV Terminal.",
+                 newer=newer, version=info.get("version", "?"))
     return None
 
 
@@ -92,51 +95,56 @@ def report(ask) -> tuple[list[str], dict, bool]:
     """Checks everything. `ask(args)` sends a request to the plugin and returns (ok, lines, seconds)."""
     bridge = paths.find_bridge()
     info = identity(bridge)
-    lines = [f"Diagnostic — terminal {__version__}, Python {platform.python_version()}, {platform.system()} {platform.release()}."]
+    lines = [_("Diagnostic — terminal {version}, Python {python}, {systeme}.", version=__version__, python=platform.python_version(),
+               systeme=f"{platform.system()} {platform.release()}")]
     data: dict = {"terminal": __version__, "python": platform.python_version(), "systeme": platform.system(), "dossier": str(bridge)}
     healthy = True
 
-    lines.append(f"Dossier de dialogue : {bridge}" + ("" if bridge.is_dir() else " (absent)"))
+    lines.append(_("Dossier de dialogue : {dossier}", dossier=bridge) + ("" if bridge.is_dir() else _(" (absent)")))
     if info is None:
         healthy = False
-        lines.append("✗ Plugin : pas de signe de vie. Lance le jeu, active Guide FFXIV Terminal dans /xlplugins.")
+        lines.append(_("✗ Plugin : pas de signe de vie. Lance le jeu, active Guide FFXIV Terminal dans /xlplugins."))
         others = [str(path) for path in paths.bridge_candidates() if path != bridge]
         if others:
-            lines.append("  Autres emplacements cherchés : " + " ; ".join(others[:4]))
+            lines.append(_("  Autres emplacements cherchés : {liste}", liste=" ; ".join(others[:4])))
     else:
         data["plugin"] = info
-        lines.append(f"✓ Plugin chargé : version {info.get('version', '?')}" + (f", jeu {info['game']}" if info.get("game") else ""))
+        lines.append(_("✓ Plugin chargé : version {version}", version=info.get("version", "?"))
+                     + (_(", jeu {jeu}", jeu=info["game"]) if info.get("game") else ""))
         if info.get("version") == "< 1.0":
             healthy = False
-            lines.append("✗ Le jeu utilise un plugin antérieur à 1.0 : /xlplugins → désactive puis réactive Guide FFXIV Terminal.")
+            lines.append(_("✗ Le jeu utilise un plugin antérieur à 1.0 : /xlplugins → désactive puis réactive Guide FFXIV Terminal."))
         elif warning := stale_warning(bridge):
             healthy = False
             lines.append("✗ " + warning)
         elif disk := installed(info):
-            lines.append(f"✓ DLL sur le disque identique à celle chargée ({disk.get('version', '?')}).")
+            lines.append(_("✓ DLL sur le disque identique à celle chargée ({version}).", version=disk.get("version", "?")))
         ok, answer, seconds = ask(["perso"])
         data["reponse_plugin"] = {"ok": ok, "secondes": round(seconds, 2)}
         if ok:
-            lines.append(f"✓ Le plugin répond ({seconds:.2f} s) : {answer[0] if answer else ''}")
+            lines.append(_("✓ Le plugin répond ({seconds:.2f} s) : {reponse}", seconds=seconds, reponse=answer[0] if answer else ""))
         else:
             healthy = False
-            lines.append(f"✗ Le plugin ne répond pas correctement : {answer[0] if answer else 'pas de réponse'}")
+            lines.append(_("✗ Le plugin ne répond pas correctement : {reponse}", reponse=answer[0] if answer else _("pas de réponse")))
 
     for name, url in (("Universalis", "https://universalis.app/api/v2/data-centers"),
                       ("PaissaDB", "https://paissadb.zhu.codes/worlds/33")):
         ok, detail = _reachable(url)
         data.setdefault("sources", {})[name] = {"ok": ok, "detail": detail}
-        lines.append(f"{'✓' if ok else '✗'} {name} : {'joignable' if ok else 'injoignable'} ({detail})")
+        lines.append(_("{signe} {name} : {etat} ({detail})", signe="✓" if ok else "✗", name=name,
+                       etat=_("joignable") if ok else _("injoignable"), detail=detail))
 
-    notifier = "toast Windows" if paths.is_windows() else ("osascript" if sys.platform == "darwin" else
+    notifier = _("toast Windows") if paths.is_windows() else ("osascript" if sys.platform == "darwin" else
                                                            ("notify-send" if shutil.which("notify-send") else None))
-    lines.append(f"{'✓' if notifier else '·'} Notifications : {notifier or 'aucun outil (installe libnotify / notify-send)'}")
+    lines.append(_("{signe} Notifications : {outil}", signe="✓" if notifier else "·",
+                   outil=notifier or _("aucun outil (installe libnotify / notify-send)")))
     if str(paths.settings().get("assistant") or "chatgpt") == "claude":
-        lines.append(f"{'✓' if shutil.which('claude') else '·'} Questions libres (Claude Code) : {'disponibles' if shutil.which('claude') else 'non installé, facultatif'}")
+        lines.append(_("{signe} Questions libres (Claude Code) : {etat}", signe="✓" if shutil.which("claude") else "·",
+                       etat=_("disponibles") if shutil.which("claude") else _("non installé, facultatif")))
     else:
-        lines.append("✓ Questions libres : prompt ChatGPT à copier-coller (rien n’est envoyé ; réglage « assistant »: \"claude\" pour Claude Code)")
-    lines.append(f"Réglages : {paths.config_dir() / 'config.json'} · données du terminal : {paths.data_dir()}")
-    lines.insert(1, "Tout fonctionne." if healthy else "Un ou plusieurs problèmes, détail ci-dessous.")
+        lines.append(_("✓ Questions libres : prompt ChatGPT à copier-coller (rien n’est envoyé ; réglage « assistant »: \"claude\" pour Claude Code)"))
+    lines.append(_("Réglages : {fichier} · données du terminal : {dossier}", fichier=paths.config_dir() / "config.json", dossier=paths.data_dir()))
+    lines.insert(1, _("Tout fonctionne.") if healthy else _("Un ou plusieurs problèmes, détail ci-dessous."))
     return lines, data, healthy
 
 
@@ -147,11 +155,11 @@ def version_lines() -> tuple[list[str], dict]:
     data = {"terminal": __version__, "plugin_charge": info.get("version"), "plugin_installe": disk.get("version"),
             "jeu": info.get("game"), "python": platform.python_version(), "systeme": f"{platform.system()} {platform.release()}"}
     lines = [
-        f"Terminal (ffxiv-guide, ff14) : {__version__}",
-        f"Plugin chargé dans le jeu : {info.get('version') or 'aucun (jeu fermé ou plugin désactivé)'}",
-        f"Plugin installé sur le disque : {disk.get('version') or 'inconnu'}",
-        f"Version du jeu : {info.get('game') or 'inconnue (plugin non chargé)'}",
-        f"Système : {data['systeme']} · Python {data['python']}",
+        _("Terminal (ffxiv-guide, ff14) : {version}", version=__version__),
+        _("Plugin chargé dans le jeu : {version}", version=info.get("version") or _("aucun (jeu fermé ou plugin désactivé)")),
+        _("Plugin installé sur le disque : {version}", version=disk.get("version") or _("inconnu")),
+        _("Version du jeu : {version}", version=info.get("game") or _("inconnue (plugin non chargé)")),
+        _("Système : {systeme} · Python {python}", systeme=data["systeme"], python=data["python"]),
     ]
     if warning := stale_warning(bridge):
         lines.append("⚠ " + warning)

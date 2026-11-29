@@ -35,6 +35,7 @@ except ImportError:  # run as a plain script
     import paths
     from commands import COMMANDS, normalize
 
+_ = i18n._
 HERE = Path(__file__).resolve().parent
 CLAUDE_DIR = paths.data_dir() / "assistant"
 
@@ -110,24 +111,13 @@ INTENTS: list[tuple[str, list[list[str]], str]] = [
     (r"\bzone\b|\bici\b", [["zone"]], "Zone actuelle"),
 ]
 
-CLAUDE_PROMPT = (
-    "Tu es l'assistant intégré à « ff14 », un terminal qui accompagne Final Fantasy XIV. "
-    "Réponds en français, court et clair, en Markdown simple (titres courts, listes). "
-    "Pour une question sans rapport avec FFXIV, réponds simplement, sans parler du guide."
-)
+def claude_prompt() -> str:
+    return _("Tu es l'assistant intégré à « ff14 », un terminal qui accompagne Final Fantasy XIV. Réponds en français, court et clair, en Markdown simple (titres courts, listes). Pour une question sans rapport avec FFXIV, réponds simplement, sans parler du guide.")
 
-AGENT_PROMPT = (
-    "Tu es l'assistant intégré à « ff14 », un terminal qui accompagne Final Fantasy XIV. "
-    "Tu peux consulter le personnage du joueur en lançant, avec l'outil Bash, uniquement la commande "
-    "`{guide} --json COMMANDE [ARGUMENTS]` (rien d'autre). Commandes : {commands}. "
-    "Lis d'abord ce dont tu as besoin (souvent `perso`), combine plusieurs commandes si la question le demande, "
-    "et ne demande jamais au joueur une information que le guide peut lire. "
-    "Consulte uniquement les données. N’utilise ni les marqueurs, ni les actions du cache ou du suivi,. "
-    "N'invente rien : si une donnée est « non lu » ou absente, dis-le et explique comment la rendre lisible. "
-    "Garde la provenance (détecté, calculé, estimé). Ne confonds pas existant, débloqué, accessible et terminé. "
-    "Réponds en français, court, en Markdown simple, avec les noms exacts du jeu et les commandes utiles entre backticks. "
-    "Pour une question sans rapport avec FFXIV, réponds simplement sans lancer de commande."
-)
+
+def agent_prompt(guide: str, commands: str) -> str:
+    return _("Tu es l'assistant intégré à « ff14 », un terminal qui accompagne Final Fantasy XIV. Tu peux consulter le personnage du joueur en lançant, avec l'outil Bash, uniquement la commande `{guide} --json COMMANDE [ARGUMENTS]` (rien d'autre). Commandes : {commands}. Lis d'abord ce dont tu as besoin (souvent `perso`), combine plusieurs commandes si la question le demande, et ne demande jamais au joueur une information que le guide peut lire. Consulte uniquement les données. N’utilise ni les marqueurs, ni les actions du cache ou du suivi. N'invente rien : si une donnée est « non lu » ou absente, dis-le et explique comment la rendre lisible. Garde la provenance (détecté, calculé, estimé). Ne confonds pas existant, débloqué, accessible et terminé. Réponds en français, court, en Markdown simple, avec les noms exacts du jeu et les commandes utiles entre backticks. Pour une question sans rapport avec FFXIV, réponds simplement sans lancer de commande.", guide=guide, commands=commands)
+
 
 STATUS_STYLES = {
     "fait": "bold #1e1e2e on #a6e3a1",
@@ -204,6 +194,7 @@ class Plan:
     attempts: list[list[str]]  # tried in order until one succeeds (or all run when `combine`)
     question: str | None = None  # sent to Claude when the commands do not answer
     combine: bool = False  # run every command and show every answer
+    label_fr: str = ""  # the French label (compared with the command name), `label` being translated
 
 
 def plan_for(text: str, claude_ready: bool = False) -> Plan:
@@ -219,7 +210,7 @@ def plan_for(text: str, claude_ready: bool = False) -> Plan:
     if not (long_question and claude_ready):
         for pattern, commands, label in INTENTS:
             if re.search(pattern, key):
-                return Plan(label, commands, combine=len(commands) > 1)
+                return Plan(_(label), commands, combine=len(commands) > 1, label_fr=label)
     # A short name may be an item or a quest; anything else goes to Claude.
     short = len(words) <= 5 and "?" not in text
     attempts = [["objet", text], ["quete", text]] if short else []
@@ -259,7 +250,7 @@ async def ask_guide(args: list[str], *, private_profile: bool = False) -> Reply:
             await process.communicate()
             raise
     except OSError as error:
-        return Reply(False, [f"Impossible de lancer le guide : {error}"], 0, " ".join(args), argv=tuple(args))
+        return Reply(False, [_("Impossible de lancer le guide : {error}", error=error)], 0, " ".join(args), argv=tuple(args))
     seconds = time.monotonic() - start
     try:
         data = json.loads(out.decode("utf-8"))
@@ -268,7 +259,7 @@ async def ask_guide(args: list[str], *, private_profile: bool = False) -> Reply:
                      {key: clean(value) for key, value in data.items() if key not in ("ok", "lines", "data")})
     except (ValueError, KeyError, TypeError):
         message = err.decode("utf-8", "replace").strip().splitlines()
-        text = message[-1] if message else "Pas de réponse du guide."
+        text = message[-1] if message else _("Pas de réponse du guide.")
         text = re.sub(r"^ffxiv-guide[^:]*: error: ", "", text)
         return Reply(False, [text], seconds, " ".join(args), argv=tuple(args))
 
@@ -288,16 +279,16 @@ async def ask_claude(question: str, with_guide: bool = True) -> Reply:
     start = time.monotonic()
     claude = shutil.which("claude")
     if claude is None:
-        return Reply(False, ["Claude Code n’est pas installé : les questions libres ne sont pas disponibles.",
-                             "Les commandes du guide et les phrases courtes fonctionnent sans lui."], 0)
+        return Reply(False, [_("Claude Code n’est pas installé : les questions libres ne sont pas disponibles."),
+                             _("Les commandes du guide et les phrases courtes fonctionnent sans lui.")], 0)
     CLAUDE_DIR.mkdir(parents=True, exist_ok=True)
     model = str(paths.settings().get("modele_ia") or "sonnet")
     guide = guide_for_claude() if with_guide and plugin_online() else None
     if guide:
-        prompt = AGENT_PROMPT.replace("{guide}", guide).replace("{commands}", ", ".join(sorted(COMMANDS)))
+        prompt = agent_prompt(guide, ", ".join(sorted(COMMANDS)))
         tools = ["--tools", "Bash", "--allowedTools", f"Bash({guide} --json:*)"]
     else:
-        prompt, tools = CLAUDE_PROMPT, ["--tools", ""]
+        prompt, tools = claude_prompt(), ["--tools", ""]
     process = await asyncio.create_subprocess_exec(
         claude, "-p", "--model", model, *tools, "--no-session-persistence", "--strict-mcp-config",
         "--system-prompt", prompt, question,
@@ -311,28 +302,28 @@ async def ask_claude(question: str, with_guide: bool = True) -> Reply:
         await process.communicate()
         if isinstance(error, asyncio.CancelledError):
             raise
-        return Reply(False, ["Claude n’a pas répondu en 5 minutes."], time.monotonic() - start)
+        return Reply(False, [_("Claude n’a pas répondu en 5 minutes.")], time.monotonic() - start)
     text = out.decode("utf-8", "replace").strip() or err.decode("utf-8", "replace").strip()
     if process.returncode != 0 or not text:
-        return Reply(False, [claude_error(text)], time.monotonic() - start, "avec le guide" if guide else "")
-    return Reply(True, [text], time.monotonic() - start, "avec le guide" if guide else "")
+        return Reply(False, [claude_error(text)], time.monotonic() - start, _("avec le guide") if guide else "")
+    return Reply(True, [text], time.monotonic() - start, _("avec le guide") if guide else "")
 
 
 def claude_error(text: str) -> str:
     """A clear French message for Claude failures (the local guide keeps working)."""
     key = text.casefold()
     if any(word in key for word in ("usage limit", "rate limit", "quota", "limit reached", "too many requests", "429")):
-        reason = "quota de Claude atteint pour le moment"
+        reason = _("quota de Claude atteint pour le moment")
     elif any(word in key for word in ("overloaded", "529", "503", "unavailable")):
-        reason = "Claude est surchargé ou indisponible"
+        reason = _("Claude est surchargé ou indisponible")
     elif any(word in key for word in ("login", "logged in", "authenticat", "api key", "401")):
-        reason = "Claude Code n’est pas connecté (lance `claude` une fois pour te connecter)"
+        reason = _("Claude Code n’est pas connecté (lance `claude` une fois pour te connecter)")
     elif any(word in key for word in ("network", "connection", "timed out", "timeout", "enotfound", "getaddrinfo")):
-        reason = "pas de connexion à Claude"
+        reason = _("pas de connexion à Claude")
     else:
-        reason = "Claude n’a pas pu répondre" + (f" ({text.splitlines()[0][:120]})" if text else "")
-    return (f"{reason[:1].upper()}{reason[1:]}. Toutes les fonctions locales du guide restent disponibles : "
-            "commandes, phrases courtes, recherche (Ctrl+K).")
+        reason = _("Claude n’a pas pu répondre") + (f" ({text.splitlines()[0][:120]})" if text else "")
+    return _("{reason}. Toutes les fonctions locales du guide restent disponibles : commandes, phrases courtes, recherche (Ctrl+K).",
+             reason=f"{reason[:1].upper()}{reason[1:]}")
 
 
 COMMAND_IN_TEXT = re.compile(r"`(?:ffxiv-guide\s+(?:--json\s+)?)?([a-z][a-z-]+(?:\s+[^`\n]{0,60})?)`")
@@ -357,6 +348,7 @@ def plugin_online() -> bool:
 def render(lines: list[str]) -> Text:
     """Turns guide lines into coloured text: status badges, coordinates, gils, commands."""
     result = Text()
+    provenance = "|".join(re.escape(word) for key in ("détecté", "calculé", "non lisible") for word in i18n.forms(key))
     for index, line in enumerate(lines):
         piece = Text(line)
         if index == 0:
@@ -364,11 +356,12 @@ def render(lines: list[str]) -> Text:
         elif not line.startswith(" ") and (re.search(r"\(\d+\)$", line) or line.endswith(":")):
             piece.stylize("bold #f9e2af")
         for status, style in STATUS_STYLES.items():
-            piece.highlight_regex(re.escape(f"[{status}]"), style)
+            for form in i18n.forms(status):
+                piece.highlight_regex(re.escape(f"[{form}]"), style)
         piece.highlight_regex(r"\(X [\d.,]+ · Y [\d.,]+\)", "#89dceb")
         piece.highlight_regex(r"[\d  ]*\d gils?", "bold #f9e2af")
         piece.highlight_regex(r"`[^`]+`", "italic #cba6f7")
-        piece.highlight_regex(r"· (détecté|calculé|non lisible)", "#6c7086")
+        piece.highlight_regex(r"· (" + provenance + ")", "#6c7086")
         piece.highlight_regex(r"\d+/\d+", "bold #a6e3a1")
         result.append(piece)
         if index < len(lines) - 1:
@@ -392,9 +385,10 @@ async def chatgpt_prompt(question: str, context: list[Reply] | None = None) -> R
     if online:
         profile = await ask_guide(["perso"], private_profile=True)
         # Job, zone, data center: useful for prices and travel. The character's name is never included.
-        kept = [line for line in profile.lines if line.startswith(("Job actuel", "Monde d"))] if profile.ok else []
+        markers = [*i18n.forms("Job actuel : "), *i18n.forms("Monde d’origine : ")]
+        kept = [line for line in profile.lines if any(line.startswith(form) for form in markers)] if profile.ok else []
         if kept:
-            sections.append(("Mon personnage", kept))
+            sections.append((_("Mon personnage"), kept))
         try:
             from .search import NAMES
         except ImportError:
@@ -407,26 +401,25 @@ async def chatgpt_prompt(question: str, context: list[Reply] | None = None) -> R
             for command in commands:
                 reply = await ask_guide(command)
                 if reply.ok:
-                    sections.append((f"Guide FFXIV — ffxiv-guide {' '.join(command)} ({name})", reply.lines[:60]))
+                    sections.append((_("Guide FFXIV — ffxiv-guide {command} ({name})", command=" ".join(command), name=name), reply.lines[:60]))
     for reply in context or []:
         if reply.ok and reply.command and reply.lines:
-            sections.append((f"Page ouverte dans le guide — ffxiv-guide {reply.command}", reply.lines[:60]))
+            sections.append((_("Page ouverte dans le guide — ffxiv-guide {command}", command=reply.command), reply.lines[:60]))
     moment = time.strftime("%d/%m/%Y %H:%M")
     parts = [
-        "Tu m’aides sur Final Fantasy XIV (client français, serveurs européens). Réponds en français, court et concret.",
-        f"Les données ci-dessous viennent de mon outil « Guide FFXIV Terminal », lues dans le jeu le {moment}. "
-        "Appuie-toi d’abord sur elles ; si tu complètes avec tes connaissances, dis-le et signale ce qui a pu changer depuis.",
-        "S’il te manque une donnée, demande-moi de lancer une commande `ffxiv-guide …` et de te coller le résultat "
-        "(commandes : " + ", ".join(sorted(name for name, command in COMMANDS.items() if command.kind != "local")) + ").",
+        _("Tu m’aides sur Final Fantasy XIV (client français, serveurs européens). Réponds en français, court et concret."),
+        _("Les données ci-dessous viennent de mon outil « Guide FFXIV Terminal », lues dans le jeu le {moment}. Appuie-toi d’abord sur elles ; si tu complètes avec tes connaissances, dis-le et signale ce qui a pu changer depuis.", moment=moment),
+        _("S’il te manque une donnée, demande-moi de lancer une commande `ffxiv-guide …` et de te coller le résultat (commandes : {commandes}).",
+          commandes=", ".join(sorted(name for name, command in COMMANDS.items() if command.kind != "local"))),
         "",
-        f"Ma question : {question}",
+        _("Ma question : {question}", question=question),
     ]
     if not online:
-        parts += ["", "(Le jeu n’est pas lancé : aucune donnée du guide n’est jointe.)"]
+        parts += ["", _("(Le jeu n’est pas lancé : aucune donnée du guide n’est jointe.)")]
     for title, lines in sections:
         parts += ["", f"### {title}", *lines]
     prompt = "\n".join(parts)
-    return Reply(True, [prompt], time.monotonic() - start, "prompt ChatGPT", None, (), {"prompt": prompt})
+    return Reply(True, [prompt], time.monotonic() - start, _("prompt ChatGPT"), None, (), {"prompt": prompt})
 
 
 async def answer(text: str, use_claude: bool = True, context: list[Reply] | None = None) -> tuple[Plan, list[Reply], bool]:
@@ -436,8 +429,8 @@ async def answer(text: str, use_claude: bool = True, context: list[Reply] | None
     plan = plan_for(text, chatgpt or (use_claude and claude_ready()))
     if (plan.attempts and plan.question is None
             and all(COMMANDS[args[0]].kind != "local" for args in plan.attempts) and not plugin_online()):
-        return plan, [Reply(False, ["Le plugin Guide FFXIV n’est pas chargé.",
-                                    "Lance le jeu, connecte ton perso et active le plugin dans /xlplugins."], 0)], False
+        return plan, [Reply(False, [_("Le plugin Guide FFXIV n’est pas chargé."),
+                                    _("Lance le jeu, connecte ton perso et active le plugin dans /xlplugins.")], 0)], False
     if plan.combine:
         replies = await asyncio.gather(*(ask_guide(command) for command in plan.attempts))
         return plan, list(replies), False
@@ -453,13 +446,13 @@ async def answer(text: str, use_claude: bool = True, context: list[Reply] | None
         return plan, [await ask_claude(plan.question)], True
     if reply is None or plan.question:
         guesses = difflib.get_close_matches(normalize(text.split()[0]) if text.split() else "", sorted(COMMANDS), n=3)
-        hint = f"Tu voulais peut-être : {', '.join(guesses)}." if guesses else "Tape /aide pour voir les commandes."
-        reply = Reply(False, [f"Je n’ai pas compris « {text} ».", hint], 0)
+        hint = _("Tu voulais peut-être : {liste}.", liste=", ".join(guesses)) if guesses else _("Tape /aide pour voir les commandes.")
+        reply = Reply(False, [_("Je n’ai pas compris « {text} ».", text=text), hint], 0)
     return plan, [reply], False
 
 
 def card_title(plan: Plan, reply: Reply) -> str:
-    if not reply.command or normalize(plan.label) == normalize(reply.command):
+    if not reply.command or normalize(plan.label_fr or plan.label) == normalize(reply.command):
         return plan.label
     return f"{plan.label}  ·  {reply.command}"
 
@@ -484,14 +477,14 @@ def copy_text(text: str) -> bool:
 def one_shot(argv: list[str]) -> int:
     console = Console()
     text = argv[0] if len(argv) == 1 else command_text(argv)
-    with console.status("[#cba6f7]Je demande au guide…", spinner="dots"):
+    with console.status("[#cba6f7]" + _("Je demande au guide…"), spinner="dots"):
         plan, replies, by_claude = asyncio.run(answer(text))
     for reply in replies:
         if reply.extra.get("prompt"):
             # ChatGPT prompt: printed raw (no frame), so it can be selected and copied as is.
             copied = copy_text(reply.extra["prompt"])
-            console.print(Text("Prompt pour ChatGPT — " + ("copié dans le presse-papiers" if copied else "à copier ci-dessous")
-                               + " ; rien n’a été envoyé.", style="bold #8fe3a9"))
+            console.print(Text(_("Prompt pour ChatGPT — {etat} ; rien n’a été envoyé.",
+                                 etat=_("copié dans le presse-papiers") if copied else _("à copier ci-dessous")), style="bold #8fe3a9"))
             print(reply.extra["prompt"])
             continue
         if by_claude:
@@ -534,10 +527,10 @@ def main() -> None:
             import veille
         sys.exit(veille.run(sys.argv[1:]))
     if sys.argv[1:] in (["--help"], ["-h"]):
-        print("ff14 [COMMANDE ou QUESTION] · sans argument, ouvre l’application.\n"
-              "ff14 --veille · suit les alertes (notifications).\n"
-              "Dans l’application : Ctrl+K recherche tout, F8 efface les marqueurs, Alt+← revient, F1 aide.\n"
-              "ffxiv-guide --help · documentation de la ligne de commande et du JSON.")
+        print(_("ff14 [COMMANDE ou QUESTION] · sans argument, ouvre l’application.") + "\n"
+              + _("ff14 --veille · suit les alertes (notifications).") + "\n"
+              + _("Dans l’application : Ctrl+K recherche tout, F8 efface les marqueurs, Alt+← revient, F1 aide.") + "\n"
+              + _("ffxiv-guide --help · documentation de la ligne de commande et du JSON."))
         return
     if len(sys.argv) > 1:
         sys.exit(one_shot(sys.argv[1:]))
