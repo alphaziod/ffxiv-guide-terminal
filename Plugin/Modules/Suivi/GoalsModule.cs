@@ -54,54 +54,57 @@ internal sealed class GoalsModule : IGuideModule
             case "ajoute" or "ajouter" or "add" or "+":
                 var (goal, error) = Parse(context, words.Skip(1).ToList());
                 if (goal is null)
-                    return GuideReply.Error(error ?? "Objectif illisible.", "Exemples : `suivi ajoute gils 5000000`, `suivi ajoute niveau faucheur 100`, `suivi ajoute collection montures 50`, `suivi ajoute note farmer la monture de Zadnor`.");
+                    return GuideReply.Error(error ?? Loc.T("Objectif illisible."), Loc.T("Exemples : `suivi ajoute gils 5000000`, `suivi ajoute niveau faucheur 100`, `suivi ajoute collection montures 50`, `suivi ajoute note farmer la monture de Zadnor`."));
                 if (goals.Count >= 50)
-                    return GuideReply.Error("50 objectifs au plus : retire-en un avec `suivi retire N`.");
+                    return GuideReply.Error(Loc.T("50 objectifs au plus : retire-en un avec `suivi retire N`."));
                 goals.Add(goal with { Added = context.Now });
                 Save(context, goals);
                 var added = Evaluate(context, goal);
-                return new GuideReply(true, [$"Objectif ajouté (n° {goals.Count}) : {added.Label} — {Describe(added)}."]) { Data = added };
+                return new GuideReply(true, [Loc.F("Objectif ajouté (n° {0}) : {1} — {2}.", goals.Count, added.Label, Describe(added))]) { Data = added };
             case "retire" or "retirer" or "supprime" or "remove" or "-":
                 if (words.Count < 2 || !int.TryParse(words[1], out var number) || number < 1 || number > goals.Count)
-                    return GuideReply.Error($"Indique le numéro de l’objectif à retirer (1 à {goals.Count}) : `suivi retire 2`.");
+                    return GuideReply.Error(Loc.F("Indique le numéro de l’objectif à retirer (1 à {0}) : `suivi retire 2`.", goals.Count));
                 var removed = goals[number - 1];
                 goals.RemoveAt(number - 1);
                 Save(context, goals);
-                return GuideReply.Output($"Objectif retiré : {Evaluate(context, removed).Label}.");
+                return GuideReply.Output(Loc.F("Objectif retiré : {0}.", Evaluate(context, removed).Label));
             case "liste" or "list" or "":
                 return List(context, goals);
             default:
-                return GuideReply.Error($"Action inconnue « {words[0]} » : `suivi`, `suivi ajoute …` ou `suivi retire N`.");
+                return GuideReply.Error(Loc.F("Action inconnue « {0} » : `suivi`, `suivi ajoute …` ou `suivi retire N`.", words[0]));
         }
     }
 
     private static GuideReply List(ModuleContext context, List<Goal> goals)
     {
         if (goals.Count == 0)
-            return GuideReply.Output("Aucun objectif suivi pour ce personnage.",
-                "Ajoute-en un : `suivi ajoute gils 5000000`, `suivi ajoute niveau faucheur 100`, `suivi ajoute collection montures 50`, `suivi ajoute quete NOM`.");
+            return GuideReply.Output(Loc.T("Aucun objectif suivi pour ce personnage."),
+                Loc.T("Ajoute-en un : `suivi ajoute gils 5000000`, `suivi ajoute niveau faucheur 100`, `suivi ajoute collection montures 50`, `suivi ajoute quete NOM`."));
         var progress = goals.Select(goal => Evaluate(context, goal)).ToArray();
         var lines = new List<string>
         {
-            $"Objectifs suivis — {progress.Count(item => item.Reached == true)}/{progress.Count(item => item.Goal.Kind != "note")} atteints · détecté.",
+            Loc.F("Objectifs suivis — {0}/{1} atteints · détecté.", progress.Count(item => item.Reached == true), progress.Count(item => item.Goal.Kind != "note")),
         };
         for (var index = 0; index < progress.Length; index++)
-            lines.Add($"  {index + 1}. [{(progress[index].Reached switch { true => "fait", false => "en cours", null => progress[index].Goal.Kind == "note" ? "note" : "non lu" })}] "
-                + $"{progress[index].Label} — {Describe(progress[index])}");
-        lines.Add("Retirer : `suivi retire N`. Les alertes signalent un objectif atteint (`ff14 --veille`).");
+            lines.Add(Loc.F("  {0}. [{1}] {2} — {3}", index + 1,
+                Loc.T(progress[index].Reached switch { true => "fait", false => "en cours", null => progress[index].Goal.Kind == "note" ? "note" : "non lu" }),
+                progress[index].Label, Describe(progress[index])));
+        lines.Add(Loc.T("Retirer : `suivi retire N`. Les alertes signalent un objectif atteint (`ff14 --veille`)."));
         return new GuideReply(true, lines) { Data = progress };
     }
 
     private static string Describe(GoalProgress progress)
     {
         if (progress.Goal.Kind == "note")
-            return "rappel";
+            return Loc.T("rappel");
         if (progress.Goal.Kind == "quete")
-            return progress.Reached switch { true => "terminée", false => "pas encore terminée", null => "non lu" };
+            return Loc.T(progress.Reached switch { true => "terminée", false => "pas encore terminée", null => "non lu" });
         if (progress.Current is not { } current)
-            return "non lu";
+            return Loc.T("non lu");
         var percent = progress.Target > 0 ? Math.Min(100, 100.0 * current / progress.Target) : 100;
-        return $"{Gil.Number(current)}/{Gil.Number(progress.Target)} ({percent:0} %)" + (progress.Reached == true ? " — atteint" : $" — reste {Gil.Number(progress.Target - current)}");
+        return progress.Reached == true
+            ? Loc.F("{0}/{1} ({2:0} %) — atteint", Gil.Number(current), Gil.Number(progress.Target), percent)
+            : Loc.F("{0}/{1} ({2:0} %) — reste {3}", Gil.Number(current), Gil.Number(progress.Target), percent, Gil.Number(progress.Target - current));
     }
 
     /// <summary>Current value of a goal, read from the character.</summary>
@@ -111,37 +114,37 @@ internal sealed class GoalsModule : IGuideModule
         var character = context.Character;
         var activities = character.Activities;
         long? Currency(uint item) => activities?.Currencies.TryGetValue(item, out var amount) == true ? amount : activities is null ? null : 0;
-        string ItemName(uint id) => data.Sheet<Item>().GetRowOrDefault(id)?.Name.ExtractText() ?? $"objet #{id}";
+        string ItemName(uint id) => data.Sheet<Item>().GetRowOrDefault(id)?.Name.ExtractText() ?? Loc.F("objet #{0}", id);
         GoalProgress Count(string label, long? current) => new(goal, label, current, goal.Target, current is null ? null : current >= goal.Target);
         switch (goal.Kind)
         {
             case "gils":
-                return Count("Gils", Currency(GilItem));
+                return Count(Loc.T("Gils"), Currency(GilItem));
             case "pgs":
-                return Count("Points du Gold Saucer", Currency(GoldSaucerPointsItem));
+                return Count(Loc.T("Points du Gold Saucer"), Currency(GoldSaucerPointsItem));
             case "monnaie":
                 return Count(ItemName(goal.Id), Currency(goal.Id));
             case "niveau":
             {
                 var job = data.Sheet<ClassJob>().GetRowOrDefault(goal.Id);
                 long? level = character.JobLevels.Count == 0 ? null : character.JobLevels.GetValueOrDefault(goal.Id);
-                return Count($"Niveau {job?.Name.ExtractText() ?? $"job #{goal.Id}"}", level);
+                return Count(Loc.F("Niveau {0}", job?.Name.ExtractText() ?? Loc.F("job #{0}", goal.Id)), level);
             }
             case "collection":
             {
                 long? owned = activities is null ? null : activities.Collections.TryGetValue(goal.Text, out var value) ? value.Owned : null;
-                return Count($"Collection {goal.Text}", owned);
+                return Count(Loc.F("Collection {0}", Loc.T(goal.Text)), owned);
             }
             case "reputation":
             {
-                var tribe = data.Sheet<BeastTribe>().GetRowOrDefault(goal.Id)?.Name.ExtractText() ?? $"peuple #{goal.Id}";
-                return Count($"Rang {tribe}", character.Reputation(goal.Id)?.Rank);
+                var tribe = data.Sheet<BeastTribe>().GetRowOrDefault(goal.Id)?.Name.ExtractText() ?? Loc.F("peuple #{0}", goal.Id);
+                return Count(Loc.F("Rang {0}", tribe), character.Reputation(goal.Id)?.Rank);
             }
             case "quete":
             {
-                var name = data.Sheet<Quest>().GetRowOrDefault(goal.Id)?.Name.ExtractText() ?? $"quête #{goal.Id}";
+                var name = data.Sheet<Quest>().GetRowOrDefault(goal.Id)?.Name.ExtractText() ?? Loc.F("quête #{0}", goal.Id);
                 var done = character.Completed(goal.Id);
-                return new GoalProgress(goal, $"Quête « {name} »", done ? 1 : 0, 1, done);
+                return new GoalProgress(goal, Loc.F("Quête « {0} »", name), done ? 1 : 0, 1, done);
             }
             default:
                 return new GoalProgress(goal, goal.Text, null, 0, null);
@@ -151,7 +154,7 @@ internal sealed class GoalsModule : IGuideModule
     private static (Goal? Goal, string? Error) Parse(ModuleContext context, List<string> words)
     {
         if (words.Count == 0)
-            return (null, "Indique le type d’objectif.");
+            return (null, Loc.T("Indique le type d’objectif."));
         var data = context.Data;
         var kind = QuestGraph.Normalize(words[0]);
         var rest = words.Skip(1).ToList();
@@ -160,57 +163,58 @@ internal sealed class GoalsModule : IGuideModule
         switch (kind)
         {
             case "gils" or "gil":
-                return Target() is { } gils ? (new Goal { Kind = "gils", Target = gils }, null) : (null, "Indique le montant : `suivi ajoute gils 5000000`.");
+                return Target() is { } gils ? (new Goal { Kind = "gils", Target = gils }, null) : (null, Loc.T("Indique le montant : `suivi ajoute gils 5000000`."));
             case "pgs" or "mgp":
-                return Target() is { } mgp ? (new Goal { Kind = "pgs", Target = mgp }, null) : (null, "Indique le montant : `suivi ajoute pgs 1000000`.");
+                return Target() is { } mgp ? (new Goal { Kind = "pgs", Target = mgp }, null) : (null, Loc.T("Indique le montant : `suivi ajoute pgs 1000000`."));
             case "niveau" or "job" or "level":
             {
                 if (Target() is not { } level || level > 200)
-                    return (null, "Indique le job et le niveau : `suivi ajoute niveau faucheur 100`.");
+                    return (null, Loc.T("Indique le job et le niveau : `suivi ajoute niveau faucheur 100`."));
                 var wanted = QuestGraph.Normalize(Name());
                 var job = data.Sheet<ClassJob>().Where(row => row.RowId > 0 && !row.Name.IsEmpty)
                     .FirstOrDefault(row => QuestGraph.Normalize(row.Name.ExtractText()) == wanted || QuestGraph.Normalize(row.Abbreviation.ExtractText()) == wanted);
-                return job.RowId == 0 ? (null, $"Job inconnu « {Name()} ».") : (new Goal { Kind = "niveau", Id = job.RowId, Target = level }, null);
+                return job.RowId == 0 ? (null, Loc.F("Job inconnu « {0} ».", Name())) : (new Goal { Kind = "niveau", Id = job.RowId, Target = level }, null);
             }
             case "monnaie":
             {
                 if (Target() is not { } amount)
-                    return (null, "Indique la monnaie et la quantité : `suivi ajoute monnaie Mémoquartz allagois poétique 2000`.");
+                    return (null, Loc.T("Indique la monnaie et la quantité : `suivi ajoute monnaie Mémoquartz allagois poétique 2000`."));
                 var wanted = QuestGraph.Normalize(Name());
                 var item = data.Sheet<Item>().FirstOrDefault(row => !row.Name.IsEmpty && QuestGraph.Normalize(row.Name.ExtractText()) == wanted);
-                return item.RowId == 0 ? (null, $"Monnaie inconnue « {Name()} ».") : (new Goal { Kind = "monnaie", Id = item.RowId, Target = amount }, null);
+                return item.RowId == 0 ? (null, Loc.F("Monnaie inconnue « {0} ».", Name())) : (new Goal { Kind = "monnaie", Id = item.RowId, Target = amount }, null);
             }
             case "collection":
             {
                 if (Target() is not { } count)
-                    return (null, "Indique la collection et le nombre visé : `suivi ajoute collection montures 50`.");
+                    return (null, Loc.T("Indique la collection et le nombre visé : `suivi ajoute collection montures 50`."));
                 var wanted = QuestGraph.Normalize(Name());
                 var labels = context.Character.Activities?.Collections.Keys.ToArray() ?? [];
-                var label = labels.FirstOrDefault(name => QuestGraph.Normalize(name) == wanted)
-                    ?? labels.FirstOrDefault(name => QuestGraph.Normalize(name).Contains(wanted));
+                // The collection labels are French keys: the player may type them in French or in the answer language.
+                var label = labels.FirstOrDefault(name => QuestGraph.Normalize(name) == wanted || QuestGraph.Normalize(Loc.T(name)) == wanted)
+                    ?? labels.FirstOrDefault(name => QuestGraph.Normalize(name).Contains(wanted) || QuestGraph.Normalize(Loc.T(name)).Contains(wanted));
                 return label is null
-                    ? (null, labels.Length == 0 ? "Collections non lues pour l’instant : réessaie une fois le personnage chargé." : $"Collection inconnue « {Name()} ». Possibles : {string.Join(", ", labels)}.")
+                    ? (null, labels.Length == 0 ? Loc.T("Collections non lues pour l’instant : réessaie une fois le personnage chargé.") : Loc.F("Collection inconnue « {0} ». Possibles : {1}.", Name(), string.Join(", ", labels.Select(name => Loc.T(name)))))
                     : (new Goal { Kind = "collection", Text = label, Target = count }, null);
             }
             case "reputation" or "peuple":
             {
                 if (Target() is not { } rank || rank > 20)
-                    return (null, "Indique le peuple et le rang : `suivi ajoute reputation Sylphes 4`.");
+                    return (null, Loc.T("Indique le peuple et le rang : `suivi ajoute reputation Sylphes 4`."));
                 var wanted = QuestGraph.Normalize(Name());
                 var tribe = data.Sheet<BeastTribe>().Where(row => row.RowId > 0 && !row.Name.IsEmpty)
                     .FirstOrDefault(row => QuestGraph.Normalize(row.Name.ExtractText()).Contains(wanted));
-                return tribe.RowId == 0 ? (null, $"Peuple inconnu « {Name()} ».") : (new Goal { Kind = "reputation", Id = tribe.RowId, Target = rank }, null);
+                return tribe.RowId == 0 ? (null, Loc.F("Peuple inconnu « {0} ».", Name())) : (new Goal { Kind = "reputation", Id = tribe.RowId, Target = rank }, null);
             }
             case "quete":
             {
                 var wanted = QuestGraph.Normalize(string.Join(' ', rest));
                 var matches = data.Sheet<Quest>().Where(row => !row.Name.IsEmpty && QuestGraph.Normalize(row.Name.ExtractText()) == wanted).ToArray();
-                return matches.Length == 0 ? (null, $"Quête introuvable « {string.Join(' ', rest)} » (nom exact du jeu).") : (new Goal { Kind = "quete", Id = matches[0].RowId, Target = 1 }, null);
+                return matches.Length == 0 ? (null, Loc.F("Quête introuvable « {0} » (nom exact du jeu).", string.Join(' ', rest))) : (new Goal { Kind = "quete", Id = matches[0].RowId, Target = 1 }, null);
             }
             case "note" or "favori":
-                return rest.Count == 0 ? (null, "Indique le texte : `suivi ajoute note …`.") : (new Goal { Kind = "note", Text = string.Join(' ', rest) }, null);
+                return rest.Count == 0 ? (null, Loc.T("Indique le texte : `suivi ajoute note …`.")) : (new Goal { Kind = "note", Text = string.Join(' ', rest) }, null);
             default:
-                return (null, $"Type d’objectif inconnu « {words[0]} » (gils, pgs, niveau, monnaie, collection, quete, reputation, note).");
+                return (null, Loc.F("Type d’objectif inconnu « {0} » (gils, pgs, niveau, monnaie, collection, quete, reputation, note).", words[0]));
         }
     }
 

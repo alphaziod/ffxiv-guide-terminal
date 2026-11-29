@@ -15,6 +15,7 @@ internal sealed class QuestEnrichment
     private static readonly ConditionalWeakTable<GameCatalog, QuestEnrichment> Cache = [];
 
     private readonly GameCatalog data;
+    private readonly Lumina.Data.Language language = Loc.GameLanguage;
     private readonly Lazy<ILookup<uint, uint>> followers;
     private readonly Lazy<ILookup<uint, (uint Id, string Name)>> missions;
     private readonly Lazy<ILookup<uint, (uint Id, string Name)>> shops;
@@ -42,11 +43,19 @@ internal sealed class QuestEnrichment
             return found.ToLookup(pair => pair.Quest, pair => pair.Item2);
         });
         flights = new(() => data.Flights.Regions.SelectMany(region => region.Currents.Where(current => current.QuestId > 0)
-            .Select(current => (current.QuestId, (current.Row.RowId, $"Vol · {data.Zone(region.TerritoryIds.FirstOrDefault()) ?? "zone inconnue"}"))))
+            .Select(current => (current.QuestId, (current.Row.RowId, Loc.F("Vol · {0}", data.Zone(region.TerritoryIds.FirstOrDefault()) ?? Loc.T("zone inconnue"))))))
             .Distinct().ToLookup(pair => pair.QuestId, pair => pair.Item2));
     }
 
-    internal static QuestEnrichment For(GameCatalog data) => Cache.GetValue(data, key => new QuestEnrichment(key));
+    /// <summary>The enrichment index of the catalog, rebuilt when the answer language changes (names come from the sheets).</summary>
+    internal static QuestEnrichment For(GameCatalog data)
+    {
+        var enrichment = Cache.GetValue(data, key => new QuestEnrichment(key));
+        if (enrichment.language == Loc.GameLanguage)
+            return enrichment;
+        Cache.Remove(data);
+        return Cache.GetValue(data, key => new QuestEnrichment(key));
+    }
 
     /// <summary>Quest kind in French, from the journal category and the client's quest icon.</summary>
     internal (string Type, string? Genre, string? Categorie) Kind(Quest quest)

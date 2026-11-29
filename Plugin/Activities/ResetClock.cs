@@ -89,7 +89,14 @@ internal static class ResetClock
 
     // ── Display ──────────────────────────────────────────────────────────────
 
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+    /// <summary>Culture of the answer language, for the day and month names of local times.</summary>
+    private static CultureInfo Culture => CultureInfo.GetCultureInfo(Loc.Lang switch
+    {
+        "en" => "en-US",
+        "de" => "de-DE",
+        "ja" => "ja-JP",
+        _ => "fr-FR",
+    });
 
     /// <summary>Time zone named by the terminal (IANA id such as Europe/Paris), else the system one.</summary>
     internal static TimeZoneInfo Zone(string? id)
@@ -110,21 +117,21 @@ internal static class ResetClock
     internal static string Format(DateTimeOffset when, DateTimeOffset now, TimeZoneInfo zone)
     {
         var delay = when - now;
-        var relative = delay <= TimeSpan.Zero ? "maintenant" : $"dans {Duration(delay)}";
+        var relative = delay <= TimeSpan.Zero ? Loc.T("maintenant") : Loc.F("dans {0}", Duration(delay));
         return $"{Local(when, zone)} ({relative})";
     }
 
     /// <summary>"mar. 2 déc. 09:00" in the player's time zone.</summary>
     internal static string Local(DateTimeOffset when, TimeZoneInfo zone) =>
-        TimeZoneInfo.ConvertTime(when, zone).ToString("ddd d MMM HH:mm", French);
+        TimeZoneInfo.ConvertTime(when, zone).ToString("ddd d MMM HH:mm", Culture);
 
     internal static string Duration(TimeSpan delay)
     {
         if (delay.TotalMinutes < 60)
-            return $"{Math.Max(1, (int)Math.Ceiling(delay.TotalMinutes))} min";
+            return Loc.F("{0} min", Math.Max(1, (int)Math.Ceiling(delay.TotalMinutes)));
         if (delay.TotalHours < 24)
-            return $"{(int)delay.TotalHours} h {delay.Minutes:00}";
-        return $"{(int)delay.TotalDays} j {delay.Hours} h";
+            return Loc.F("{0} h {1:00}", (int)delay.TotalHours, delay.Minutes);
+        return Loc.F("{0} j {1} h", (int)delay.TotalDays, delay.Hours);
     }
 
     /// <summary>UTC offset label of a moment, e.g. "UTC+1" or "UTC+2" in summer.</summary>

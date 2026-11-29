@@ -1,0 +1,2332 @@
+{
+  "débloqué (quête « {0} » terminée)": {
+    "en": "unlocked (quest “{0}” completed)",
+    "de": "freigeschaltet (Quest „{0}“ abgeschlossen)",
+    "ja": "解放済み（クエスト「{0}」クリア済み）"
+  },
+  "{0} : {1}": {
+    "en": "{0}: {1}",
+    "de": "{0}: {1}",
+    "ja": "{0}：{1}"
+  },
+  "outil de mission, depuis n’importe où": {
+    "en": "Duty Finder, from anywhere",
+    "de": "Inhaltssuche, von überall aus",
+    "ja": "コンテンツファインダー（どこからでも）"
+  },
+  "extension non possédée": {
+    "en": "expansion not owned",
+    "de": "Erweiterung nicht vorhanden",
+    "ja": "拡張パッケージ未所持"
+  },
+  "niveau {0} requis (meilleur job : {1})": {
+    "en": "level {0} required (best job: {1})",
+    "de": "Stufe {0} erforderlich (bester Job: {1})",
+    "ja": "Lv{0}が必要（最高ジョブ：Lv{1}）"
+  },
+  "statut de mentor obtenu": {
+    "en": "mentor status obtained",
+    "de": "Mentor-Status erhalten",
+    "ja": "メンターの資格を取得済み"
+  },
+  "réservée aux mentors (statut de mentor non obtenu)": {
+    "en": "mentors only (mentor status not obtained)",
+    "de": "nur für Mentoren (Mentor-Status nicht erhalten)",
+    "ja": "メンター専用（メンターの資格が未取得）"
+  },
+  "statut de mentor non lu": {
+    "en": "mentor status not readable",
+    "de": "Mentor-Status nicht lesbar",
+    "ja": "メンターの資格を読み取れません"
+  },
+  "missions de la roulette non lues": {
+    "en": "roulette duties not readable",
+    "de": "Inhalte der Zufallsinhalte nicht lesbar",
+    "ja": "ルーレットのコンテンツを読み取れません"
+  },
+  "{0}/{1} missions débloquées": {
+    "en": "{0}/{1} duties unlocked",
+    "de": "{0}/{1} Inhalte freigeschaltet",
+    "ja": "{0}/{1}個のコンテンツを解放済み"
+  },
+  "{0}/{1} missions débloquées, {2} requises — manque : {3}": {
+    "en": "{0}/{1} duties unlocked, {2} required — missing: {3}",
+    "de": "{0}/{1} Inhalte freigeschaltet, {2} erforderlich — es fehlt: {3}",
+    "ja": "{0}/{1}個のコンテンツを解放済み（{2}個必要）— 不足：{3}"
+  },
+  "job actuel d’artisan ou de récolteur : passe sur un job de combat": {
+    "en": "current job is a crafter or gatherer: switch to a combat job",
+    "de": "aktueller Job ist Handwerker oder Sammler: wechsle zu einem Kampfjob",
+    "ja": "現在のジョブはクラフターまたはギャザラー：戦闘ジョブに変更してください"
+  },
+  "job actuel niveau {0}, niveau {1} requis : change de job": {
+    "en": "current job is level {0}, level {1} required: switch jobs",
+    "de": "aktueller Job hat Stufe {0}, Stufe {1} erforderlich: wechsle den Job",
+    "ja": "現在のジョブはLv{0}（Lv{1}が必要）：ジョブを変更してください"
+  },
+  "niveau d’objet moyen {0}, {1} requis": {
+    "en": "average item level {0}, {1} required",
+    "de": "durchschnittliche Gegenstandsstufe {0}, {1} erforderlich",
+    "ja": "平均アイテムレベル{0}（{1}が必要）"
+  },
+  "bonus quotidien obtenu": {
+    "en": "daily bonus obtained",
+    "de": "Tagesbonus erhalten",
+    "ja": "デイリーボーナス取得済み"
+  },
+  "bonus quotidien disponible": {
+    "en": "daily bonus available",
+    "de": "Tagesbonus verfügbar",
+    "ja": "デイリーボーナス取得可能"
+  },
+  "bonus disponible — {0}": {
+    "en": "bonus available — {0}",
+    "de": "Bonus verfügbar — {0}",
+    "ja": "ボーナス取得可能 — {0}"
+  },
+  "job actuel éligible": {
+    "en": "current job is eligible",
+    "de": "aktueller Job ist teilnahmeberechtigt",
+    "ja": "現在のジョブで参加可能"
+  },
+  "bonus du jour déjà obtenu": {
+    "en": "today’s bonus already obtained",
+    "de": "Tagesbonus bereits erhalten",
+    "ja": "本日のボーナスは取得済み"
+  },
+  "bonus du jour disponible": {
+    "en": "today’s bonus available",
+    "de": "Tagesbonus verfügbar",
+    "ja": "本日のボーナスは取得可能"
+  },
+  "au moins un peuple allié débloqué": {
+    "en": "at least one beast tribe unlocked",
+    "de": "mindestens ein Stamm freigeschaltet",
+    "ja": "蛮族を1つ以上解放済み"
+  },
+  "aucun peuple allié débloqué (quêtes d’introduction dans chaque zone)": {
+    "en": "no beast tribe unlocked (introductory quests in each zone)",
+    "de": "kein Stamm freigeschaltet (Einführungsquests in jedem Gebiet)",
+    "ja": "解放済みの蛮族なし（各エリアの導入クエスト）"
+  },
+  "aucune Grande Compagnie rejointe": {
+    "en": "no Grand Company joined",
+    "de": "keiner Staatlichen Gesellschaft beigetreten",
+    "ja": "グランドカンパニーに未加入"
+  },
+  "Grande Compagnie rejointe": {
+    "en": "Grand Company joined",
+    "de": "Staatlicher Gesellschaft beigetreten",
+    "ja": "グランドカンパニーに加入済み"
+  },
+  "récolteur niveau {0}": {
+    "en": "gatherer level {0}",
+    "de": "Sammler Stufe {0}",
+    "ja": "ギャザラーLv{0}"
+  },
+  "un récolteur (mineur, botaniste ou pêcheur) niveau 40 est requis — meilleur : {0}": {
+    "en": "a level 40 gatherer (miner, botanist or fisher) is required — best: {0}",
+    "de": "ein Sammler (Minenarbeiter, Gärtner oder Fischer) auf Stufe 40 ist erforderlich — bester: {0}",
+    "ja": "Lv40のギャザラー（採掘師・園芸師・漁師）が必要 — 最高：Lv{0}"
+  },
+  "aucun mandat disponible": {
+    "en": "no levequests available",
+    "de": "keine Gildenaufträge verfügbar",
+    "ja": "利用可能なリーヴなし"
+  },
+  "{0} mandat(s) disponible(s) — presque au maximum (100)": {
+    "en": "{0} levequest(s) available — almost at the maximum (100)",
+    "de": "{0} Gildenauftrag/-aufträge verfügbar — fast am Maximum (100)",
+    "ja": "リーヴ{0}件利用可能 — 上限（100）間近"
+  },
+  "{0} mandat(s) disponible(s)": {
+    "en": "{0} levequest(s) available",
+    "de": "{0} Gildenauftrag/-aufträge verfügbar",
+    "ja": "リーヴ{0}件利用可能"
+  },
+  "ouvre {0}": {
+    "en": "opens {0}",
+    "de": "öffnet {0}",
+    "ja": "開始：{0}"
+  },
+  "aucune partie de Front cette semaine": {
+    "en": "no Frontline match this week",
+    "de": "keine Frontlinien-Partie in dieser Woche",
+    "ja": "今週のフロントラインの対戦なし"
+  },
+  "{0} partie(s) de Front cette semaine": {
+    "en": "{0} Frontline match(es) this week",
+    "de": "{0} Frontlinien-Partie(n) in dieser Woche",
+    "ja": "今週のフロントライン：{0}戦"
+  },
+  "mage bleu débloqué": {
+    "en": "Blue Mage unlocked",
+    "de": "Blaumagier freigeschaltet",
+    "ja": "青魔道士を解放済み"
+  },
+  "mage bleu non débloqué (quête de départ à Ul’dah, un autre job niveau 50 requis)": {
+    "en": "Blue Mage not unlocked (starting quest in Ul’dah, another job at level 50 required)",
+    "de": "Blaumagier nicht freigeschaltet (Startquest in Ul’dah, ein anderer Job auf Stufe 50 erforderlich)",
+    "ja": "青魔道士は未解放（ウルダハで開始、他ジョブのLv50が必要）"
+  },
+  "répétable sans limite ; le rôle en manque s’affiche dans l’outil de mission": {
+    "en": "repeatable without limit; the role in demand is shown in the Duty Finder",
+    "de": "unbegrenzt wiederholbar; die gesuchte Rolle wird in der Inhaltssuche angezeigt",
+    "ja": "回数制限なし。不足しているロールはコンテンツファインダーに表示されます"
+  },
+  "{0}/1 500 gemmes bicolores — presque au plafond, à dépenser": {
+    "en": "{0}/1,500 bicolor gemstones — almost at the cap, spend some",
+    "de": "{0}/1.500 Zweifarbige Edelsteine — fast am Limit, gib welche aus",
+    "ja": "バイカラージェム {0}/1,500 — 上限間近、使いましょう"
+  },
+  "{0}/1 500 gemmes bicolores": {
+    "en": "{0}/1,500 bicolor gemstones",
+    "de": "{0}/1.500 Zweifarbige Edelsteine",
+    "ja": "バイカラージェム {0}/1,500"
+  },
+  "{0}/{1} cartes": {
+    "en": "{0}/{1} cards",
+    "de": "{0}/{1} Karten",
+    "ja": "カード {0}/{1}"
+  },
+  "les 12 quêtes du jour sont prises": {
+    "en": "all 12 quests of the day have been taken",
+    "de": "alle 12 Quests des Tages sind angenommen",
+    "ja": "本日の12件のクエストをすべて受注済み"
+  },
+  "{0} quête(s) encore possible(s) aujourd’hui": {
+    "en": "{0} quest(s) still possible today",
+    "de": "heute noch {0} Quest(s) möglich",
+    "ja": "本日あと{0}件受注可能"
+  },
+  "{0} · rangs à monter : {1}{2}": {
+    "en": "{0} · ranks to raise: {1}{2}",
+    "de": "{0} · Ränge zum Steigern: {1}{2}",
+    "ja": "{0} · 上げるべきランク：{1}{2}"
+  },
+  "{0}/{1} contrats d’extension débloqués (+ A Realm Reborn selon ton rang de compagnie)": {
+    "en": "{0}/{1} expansion bills unlocked (+ A Realm Reborn depending on your Grand Company rank)",
+    "de": "{0}/{1} Erweiterungs-Jagdscheine freigeschaltet (+ A Realm Reborn je nach Rang in deiner Gesellschaft)",
+    "ja": "拡張パッケージの手配書 {0}/{1}を解放済み（＋新生エオルゼアはグランドカンパニーの階級次第）"
+  },
+  "aucune Grande Compagnie rejointe ; contrats d’extension : {0}": {
+    "en": "no Grand Company joined; expansion bills: {0}",
+    "de": "keiner Staatlichen Gesellschaft beigetreten; Erweiterungs-Jagdscheine: {0}",
+    "ja": "グランドカンパニー未加入。拡張パッケージの手配書：{0}"
+  },
+  "contrats d’A Realm Reborn selon ton rang de compagnie ; extensions : {0}": {
+    "en": "A Realm Reborn bills depend on your Grand Company rank; expansions: {0}",
+    "de": "Jagdscheine von A Realm Reborn je nach Rang in deiner Gesellschaft; Erweiterungen: {0}",
+    "ja": "新生エオルゼアの手配書はグランドカンパニーの階級次第。拡張パッケージ：{0}"
+  },
+  "{0} contrat(s) terminé(s) : à rendre": {
+    "en": "{0} bill(s) completed: ready to turn in",
+    "de": "{0} Jagdschein(e) abgeschlossen: abzugeben",
+    "ja": "手配書{0}枚が完了：報告してください"
+  },
+  "{0} contrat(s) en cours sur {1}": {
+    "en": "{0} of {1} bill(s) in progress",
+    "de": "{0} von {1} Jagdschein(en) in Arbeit",
+    "ja": "手配書{1}枚中{0}枚が進行中"
+  },
+  "prochaine carte récoltable {0}": {
+    "en": "next gatherable map {0}",
+    "de": "nächste sammelbare Karte {0}",
+    "ja": "次に採集できる地図：{0}"
+  },
+  "aucun délai en cours : une carte peut tomber en récolte": {
+    "en": "no cooldown running: a map can drop while gathering",
+    "de": "keine Wartezeit aktiv: beim Sammeln kann eine Karte fallen",
+    "ja": "待機時間なし：採集で地図が出る可能性があります"
+  },
+  "aucune carte dans les sacs": {
+    "en": "no map in your bags",
+    "de": "keine Karte in den Taschen",
+    "ja": "バッグに地図なし"
+  },
+  "1 carte déchiffrée à ouvrir": {
+    "en": "1 deciphered map to open",
+    "de": "1 entschlüsselte Karte zum Öffnen",
+    "ja": "解読済みの地図1枚（開封可能）"
+  },
+  "aucune carte déchiffrée": {
+    "en": "no deciphered map",
+    "de": "keine entschlüsselte Karte",
+    "ja": "解読済みの地図なし"
+  },
+  "{0} · à déchiffrer : {1}": {
+    "en": "{0} · to decipher: {1}",
+    "de": "{0} · zu entschlüsseln: {1}",
+    "ja": "{0} · 未解読：{1}"
+  },
+  "prochain GATE {0}": {
+    "en": "next GATE {0}",
+    "de": "nächstes GATE {0}",
+    "ja": "次のGATE：{0}"
+  },
+  "aucun servant": {
+    "en": "no retainer",
+    "de": "kein Gehilfe",
+    "ja": "リテイナーなし"
+  },
+  "{0} tâche(s) terminée(s)": {
+    "en": "{0} venture(s) completed",
+    "de": "{0} Aufgabe(n) abgeschlossen",
+    "ja": "ベンチャー{0}件が完了"
+  },
+  "{0} servant(s) sans tâche": {
+    "en": "{0} retainer(s) without a venture",
+    "de": "{0} Gehilfe(n) ohne Aufgabe",
+    "ja": "ベンチャー未実行のリテイナー{0}人"
+  },
+  "{0} vente(s) expirent sous 24 h": {
+    "en": "{0} sale(s) expire within 24 h",
+    "de": "{0} Verkauf/Verkäufe laufen in unter 24 Std. ab",
+    "ja": "{0}件の出品が24時間以内に期限切れ"
+  },
+  "prochain retour {0}": {
+    "en": "next return {0}",
+    "de": "nächste Rückkehr {0}",
+    "ja": "次の帰還：{0}"
+  },
+  "toutes les tâches tournent": {
+    "en": "all ventures are running",
+    "de": "alle Aufgaben laufen",
+    "ja": "すべてのベンチャーが実行中"
+  },
+  "carnet en main": {
+    "en": "journal in hand",
+    "de": "Journal im Besitz",
+    "ja": "ジャーナルを所持"
+  },
+  "nouveau carnet : {0}": {
+    "en": "new journal: {0}",
+    "de": "neues Journal: {0}",
+    "ja": "新しいジャーナル：{0}"
+  },
+  "carnet expiré le {0} : échange-le contre un nouveau auprès de Khloé": {
+    "en": "journal expired on {0}: swap it for a new one with Khloé",
+    "de": "Journal am {0} abgelaufen: tausche es bei Khloé gegen ein neues",
+    "ja": "ジャーナルは{0}に期限切れ：クロエで新しいものと交換してください"
+  },
+  " · à rendre avant {0}": {
+    "en": " · to turn in before {0}",
+    "de": " · abzugeben vor {0}",
+    "ja": " · 提出期限：{0}"
+  },
+  "9 vignettes : rends le carnet à Khloé{0}": {
+    "en": "9 stickers: turn the journal in to Khloé{0}",
+    "de": "9 Sticker: gib das Journal bei Khloé ab{0}",
+    "ja": "シール9枚：ジャーナルをクロエに提出してください{0}"
+  },
+  "{0}/9 vignettes · {1} seconde(s) chance(s){2}": {
+    "en": "{0}/9 stickers · {1} second chance(s){2}",
+    "de": "{0}/9 Sticker · {1} zweite(n) Chance(n){2}",
+    "ja": "シール {0}/9 · セカンドチャンス{1}回{2}"
+  },
+  "{0}/{1} clients débloqués": {
+    "en": "{0}/{1} clients unlocked",
+    "de": "{0}/{1} Kunden freigeschaltet",
+    "ja": "依頼主 {0}/{1}を解放済み"
+  },
+  "aucun client débloqué — premier client : {0}": {
+    "en": "no client unlocked — first client: {0}",
+    "de": "kein Kunde freigeschaltet — erster Kunde: {0}",
+    "ja": "解放済みの依頼主なし — 最初の依頼主：{0}"
+  },
+  " · clients : {0}": {
+    "en": " · clients: {0}",
+    "de": " · Kunden: {0}",
+    "ja": " · 依頼主：{0}"
+  },
+  "les 12 livraisons de la semaine sont faites{0}": {
+    "en": "all 12 deliveries of the week are done{0}",
+    "de": "alle 12 Lieferungen der Woche sind erledigt{0}",
+    "ja": "今週の納品12件をすべて完了{0}"
+  },
+  "{0} livraison(s) restante(s) cette semaine{1}": {
+    "en": "{0} delivery/deliveries left this week{1}",
+    "de": "noch {0} Lieferung(en) in dieser Woche{1}",
+    "ja": "今週の残り納品：{0}件{1}"
+  },
+  "plafond atteint ({0})": {
+    "en": "cap reached ({0})",
+    "de": "Limit erreicht ({0})",
+    "ja": "上限に到達（{0}）"
+  },
+  "{0} cette semaine": {
+    "en": "{0} this week",
+    "de": "{0} in dieser Woche",
+    "ja": "今週：{0}"
+  },
+  "nouvelle semaine {0}": {
+    "en": "new week {0}",
+    "de": "neue Woche {0}",
+    "ja": "次の週：{0}"
+  },
+  "{0}/{1} défis validés cette semaine": {
+    "en": "{0}/{1} challenges completed this week",
+    "de": "{0}/{1} Herausforderungen diese Woche abgeschlossen",
+    "ja": "今週のチャレンジ {0}/{1}を達成"
+  },
+  "escadron formé ({0} membre(s))": {
+    "en": "squadron formed ({0} member(s))",
+    "de": "Trupp gebildet ({0} Mitglied(er))",
+    "ja": "分隊を編成済み（{0}人）"
+  },
+  "escadron non formé : quête de la caserne de ta Grande Compagnie (grade de compagnie requis)": {
+    "en": "squadron not formed: quest at your Grand Company barracks (Grand Company rank required)",
+    "de": "Trupp nicht gebildet: Quest in der Kaserne deiner Staatlichen Gesellschaft (Rang erforderlich)",
+    "ja": "分隊は未編成：所属グランドカンパニーの兵舎のクエスト（階級が必要）"
+  },
+  "{0} débloqué": {
+    "en": "{0} unlocked",
+    "de": "{0} freigeschaltet",
+    "ja": "{0}を解放済み"
+  },
+  "{0} non débloqué (niveau {1}, niveau d’objet {2})": {
+    "en": "{0} not unlocked (level {1}, item level {2})",
+    "de": "{0} nicht freigeschaltet (Stufe {1}, Gegenstandsstufe {2})",
+    "ja": "{0}は未解放（Lv{1}、アイテムレベル{2}）"
+  },
+  "Le suivi des activités n’est pas lisible pour l’instant : attends que le personnage soit chargé.": {
+    "en": "Activity tracking is not readable yet: wait until the character has loaded.",
+    "de": "Die Aktivitätsübersicht ist noch nicht lesbar: warte, bis der Charakter geladen ist.",
+    "ja": "アクティビティの追跡はまだ読み取れません。キャラクターの読み込みが終わるまでお待ちください。"
+  },
+  "Activités quotidiennes": {
+    "en": "Daily activities",
+    "de": "Tägliche Aktivitäten",
+    "ja": "デイリーアクティビティ"
+  },
+  "Activités hebdomadaires": {
+    "en": "Weekly activities",
+    "de": "Wöchentliche Aktivitäten",
+    "ja": "ウィークリーアクティビティ"
+  },
+  "Commande inconnue.": {
+    "en": "Unknown command.",
+    "de": "Unbekannter Befehl.",
+    "ja": "不明なコマンドです。"
+  },
+  "non vérifié : {0}": {
+    "en": "not verified: {0}",
+    "de": "nicht geprüft: {0}",
+    "ja": "未確認：{0}"
+  },
+  "{0} (noté à la main, mais le jeu indique encore ceci)": {
+    "en": "{0} (noted by hand, but the game still shows this)",
+    "de": "{0} (von Hand notiert, aber das Spiel zeigt weiterhin dies an)",
+    "ja": "{0}（手動で記録済みですが、ゲームではまだこの状態です）"
+  },
+  "{0}/{1} noté(s) à la main": {
+    "en": "{0}/{1} noted by hand",
+    "de": "{0}/{1} von Hand notiert",
+    "ja": "手動記録 {0}/{1}"
+  },
+  "noté fait": {
+    "en": "noted as done",
+    "de": "als erledigt notiert",
+    "ja": "完了として記録済み"
+  },
+  "{0}, dernière note {1}": {
+    "en": "{0}, last note {1}",
+    "de": "{0}, letzte Notiz {1}",
+    "ja": "{0}、最終記録：{1}"
+  },
+  "répétable ; progression non lue ({0})": {
+    "en": "repeatable; progress not readable ({0})",
+    "de": "wiederholbar; Fortschritt nicht lesbar ({0})",
+    "ja": "繰り返し可能。進捗は読み取れません（{0}）"
+  },
+  "sans limite": {
+    "en": "no limit",
+    "de": "unbegrenzt",
+    "ja": "制限なし"
+  },
+  "pas lisible en jeu : `activite {0} fait` pour le noter": {
+    "en": "not readable in game: use `activite {0} fait` to note it",
+    "de": "im Spiel nicht lesbar: mit `activite {0} fait` notieren",
+    "ja": "ゲーム内では読み取れません：`activite {0} fait`で記録してください"
+  },
+  "  [{0}] {1} — {2} · {3}": {
+    "en": "  [{0}] {1} — {2} · {3}",
+    "de": "  [{0}] {1} — {2} · {3}",
+    "ja": "  [{0}] {1} — {2} · {3}"
+  },
+  " · ≈{0} min": {
+    "en": " · ≈{0} min",
+    "de": " · ≈{0} Min.",
+    "ja": " · 約{0}分"
+  },
+  "{0} — {1}/{2} faites ou en attente (hors activités verrouillées) · remise à zéro {3} · heure locale {4}.": {
+    "en": "{0} — {1}/{2} done or waiting (locked activities excluded) · reset {3} · local time {4}.",
+    "de": "{0} — {1}/{2} erledigt oder wartend (ohne gesperrte Aktivitäten) · Reset {3} · Ortszeit {4}.",
+    "ja": "{0} — {1}/{2} 完了または待機中（ロック中のアクティビティを除く）· リセット：{3} · 現地時間 {4}。"
+  },
+  "Grande Compagnie : remise à zéro {0}.": {
+    "en": "Grand Company: reset {0}.",
+    "de": "Staatliche Gesellschaft: Reset {0}.",
+    "ja": "グランドカンパニー：リセット {0}。"
+  },
+  "Détail, déblocage et gains : `ffxiv-guide activite NOM` · noter une activité non lisible : `ffxiv-guide activite NOM fait` (ou `+1`).": {
+    "en": "Details, unlock and rewards: `ffxiv-guide activite NAME` · note an unreadable activity: `ffxiv-guide activite NAME fait` (or `+1`).",
+    "de": "Details, Freischaltung und Belohnungen: `ffxiv-guide activite NAME` · nicht lesbare Aktivität notieren: `ffxiv-guide activite NAME fait` (oder `+1`).",
+    "ja": "詳細・解放条件・報酬：`ffxiv-guide activite 名前` · 読み取れないアクティビティの記録：`ffxiv-guide activite 名前 fait`（または`+1`）。"
+  },
+  "Objectif inconnu « {0} ». Objectifs : {1}.": {
+    "en": "Unknown goal “{0}”. Goals: {1}.",
+    "de": "Unbekanntes Ziel „{0}“. Ziele: {1}.",
+    "ja": "不明な目標「{0}」です。目標：{1}。"
+  },
+  "Priorités maintenant": {
+    "en": "Priorities now",
+    "de": "Prioritäten jetzt",
+    "ja": "今の優先事項"
+  },
+  "Priorités pour l’objectif « {0} »": {
+    "en": "Priorities for the goal “{0}”",
+    "de": "Prioritäten für das Ziel „{0}“",
+    "ja": "目標「{0}」の優先事項"
+  },
+  "{0} : rien à faire tout de suite parmi ce qui est lisible. `ffxiv-guide farm` pour des idées.": {
+    "en": "{0}: nothing to do right now among what is readable. `ffxiv-guide farm` for ideas.",
+    "de": "{0}: unter dem Lesbaren gibt es gerade nichts zu tun. `ffxiv-guide farm` für Ideen.",
+    "ja": "{0}：読み取れる範囲では今すぐやることはありません。アイデアは`ffxiv-guide farm`で。"
+  },
+  "{0} ({1}) — classées par intérêt, urgence et durée :": {
+    "en": "{0} ({1}) — ranked by interest, urgency and duration:",
+    "de": "{0} ({1}) — sortiert nach Nutzen, Dringlichkeit und Dauer:",
+    "ja": "{0}（{1}件）— 重要度・緊急度・所要時間の順："
+  },
+  "{0} ({1}) — classées par intérêt pour cet objectif, urgence et durée :": {
+    "en": "{0} ({1}) — ranked by interest for this goal, urgency and duration:",
+    "de": "{0} ({1}) — sortiert nach Nutzen für dieses Ziel, Dringlichkeit und Dauer:",
+    "ja": "{0}（{1}件）— この目標への重要度・緊急度・所要時間の順："
+  },
+  "  {0}. {1} — {2} ({3})": {
+    "en": "  {0}. {1} — {2} ({3})",
+    "de": "  {0}. {1} — {2} ({3})",
+    "ja": "  {0}. {1} — {2}（{3}）"
+  },
+  "Les activités verrouillées n’apparaissent jamais ici : `ffxiv-guide contenus` liste ce qui reste à débloquer.": {
+    "en": "Locked activities never appear here: `ffxiv-guide contenus` lists what is still to unlock.",
+    "de": "Gesperrte Aktivitäten erscheinen hier nie: `ffxiv-guide contenus` listet auf, was noch freizuschalten ist.",
+    "ja": "ロック中のアクティビティはここには表示されません。未解放のものは`ffxiv-guide contenus`で確認できます。"
+  },
+  "intérêt {0}/5": {
+    "en": "interest {0}/5",
+    "de": "Nutzen {0}/5",
+    "ja": "重要度 {0}/5"
+  },
+  "sert d’abord « {0} »": {
+    "en": "serves “{0}” first",
+    "de": "dient zuerst „{0}“",
+    "ja": "まず「{0}」に役立つ"
+  },
+  "remise à zéro dans {0}": {
+    "en": "reset in {0}",
+    "de": "Reset in {0}",
+    "ja": "リセットまで{0}"
+  },
+  "déjà commencé": {
+    "en": "already started",
+    "de": "bereits begonnen",
+    "ja": "開始済み"
+  },
+  "à vérifier": {
+    "en": "to check",
+    "de": "zu prüfen",
+    "ja": "要確認"
+  },
+  "≈{0} min": {
+    "en": "≈{0} min",
+    "de": "≈{0} Min.",
+    "ja": "約{0}分"
+  },
+  "Aucune activité ne correspond à « {0} ».": {
+    "en": "No activity matches “{0}”.",
+    "de": "Keine Aktivität passt zu „{0}“.",
+    "ja": "「{0}」に一致するアクティビティはありません。"
+  },
+  "Activités : {0}, roulette-N.": {
+    "en": "Activities: {0}, roulette-N.",
+    "de": "Aktivitäten: {0}, roulette-N.",
+    "ja": "アクティビティ：{0}、roulette-N。"
+  },
+  "Plusieurs activités correspondent : {0}. Précise la clé.": {
+    "en": "Several activities match: {0}. Specify the key.",
+    "de": "Mehrere Aktivitäten passen: {0}. Gib den Schlüssel an.",
+    "ja": "複数のアクティビティが該当します：{0}。キーを指定してください。"
+  },
+  "Personnage non identifié : impossible d’enregistrer une note pour l’instant.": {
+    "en": "Character not identified: cannot save a note for now.",
+    "de": "Charakter nicht erkannt: Notiz kann derzeit nicht gespeichert werden.",
+    "ja": "キャラクターを識別できないため、現在は記録を保存できません。"
+  },
+  "{0} n’est pas encore disponible : {1}": {
+    "en": "{0} is not available yet: {1}",
+    "de": "{0} ist noch nicht verfügbar: {1}",
+    "ja": "{0}はまだ利用できません：{1}"
+  },
+  "{0} est répétable sans limite : rien à noter.": {
+    "en": "{0} is repeatable without limit: nothing to note.",
+    "de": "{0} ist unbegrenzt wiederholbar: nichts zu notieren.",
+    "ja": "{0}は回数制限なしで繰り返せるため、記録は不要です。"
+  },
+  "Noté : {0} fait (jusqu’à la prochaine remise à zéro).": {
+    "en": "Noted: {0} done (until the next reset).",
+    "de": "Notiert: {0} erledigt (bis zum nächsten Reset).",
+    "ja": "記録しました：{0}を完了（次のリセットまで）。"
+  },
+  "Noté : {0} {1}/{2}.": {
+    "en": "Noted: {0} {1}/{2}.",
+    "de": "Notiert: {0} {1}/{2}.",
+    "ja": "記録しました：{0} {1}/{2}。"
+  },
+  "Notes retirées : {0}.": {
+    "en": "Notes removed: {0}.",
+    "de": "Notizen entfernt: {0}.",
+    "ja": "記録を削除しました：{0}。"
+  },
+  "{0} [{1}] — {2}": {
+    "en": "{0} [{1}] — {2}",
+    "de": "{0} [{1}] — {2}",
+    "ja": "{0} [{1}] — {2}"
+  },
+  "  État : {0} ({1}).": {
+    "en": "  Status: {0} ({1}).",
+    "de": "  Status: {0} ({1}).",
+    "ja": "  状態：{0}（{1}）。"
+  },
+  "  Déblocage : {0}.": {
+    "en": "  Unlock: {0}.",
+    "de": "  Freischaltung: {0}.",
+    "ja": "  解放条件：{0}。"
+  },
+  "  Éligibilité : {0}.": {
+    "en": "  Eligibility: {0}.",
+    "de": "  Teilnahmeberechtigung: {0}.",
+    "ja": "  参加条件：{0}。"
+  },
+  "  Récompense : {0}.": {
+    "en": "  Reward: {0}.",
+    "de": "  Belohnung: {0}.",
+    "ja": "  報酬：{0}。"
+  },
+  "  Compteur : {0}.": {
+    "en": "  Counter: {0}.",
+    "de": "  Zähler: {0}.",
+    "ja": "  カウンター：{0}。"
+  },
+  "  Remise à zéro : {0}.": {
+    "en": "  Reset: {0}.",
+    "de": "  Reset: {0}.",
+    "ja": "  リセット：{0}。"
+  },
+  "  Pas de remise à zéro fixe.": {
+    "en": "  No fixed reset.",
+    "de": "  Kein fester Reset.",
+    "ja": "  固定のリセットなし。"
+  },
+  "  Limite : {0}.": {
+    "en": "  Limit: {0}.",
+    "de": "  Limit: {0}.",
+    "ja": "  上限：{0}。"
+  },
+  "  Lieu : {0}.": {
+    "en": "  Location: {0}.",
+    "de": "  Ort: {0}.",
+    "ja": "  場所：{0}。"
+  },
+  "  Gain : {0} · intérêt {1}/5 · ≈{2} min.": {
+    "en": "  Reward: {0} · interest {1}/5 · ≈{2} min.",
+    "de": "  Gewinn: {0} · Nutzen {1}/5 · ≈{2} Min.",
+    "ja": "  獲得：{0} · 重要度 {1}/5 · 約{2}分。"
+  },
+  "  Gain : {0} · intérêt {1}/5.": {
+    "en": "  Reward: {0} · interest {1}/5.",
+    "de": "  Gewinn: {0} · Nutzen {1}/5.",
+    "ja": "  獲得：{0} · 重要度 {1}/5。"
+  },
+  "  Comment : {0}": {
+    "en": "  How: {0}",
+    "de": "  Vorgehen: {0}",
+    "ja": "  方法：{0}"
+  },
+  "Remise à zéro quotidienne (missions aléatoires, peuples alliés, Mini Cactpot, contrats de chasse)": {
+    "en": "Daily reset (duty roulettes, beast tribes, Mini Cactpot, hunt bills)",
+    "de": "Täglicher Reset (Zufallsinhalte, Stämme, Mini-Cactpot, Jagdscheine)",
+    "ja": "デイリーリセット（ルーレット、蛮族、ミニカクタポット、手配書）"
+  },
+  "Grande Compagnie (approvisionnement, entraînements d’escadron)": {
+    "en": "Grand Company (provisioning, squadron training)",
+    "de": "Staatliche Gesellschaft (Versorgung, Trupp-Training)",
+    "ja": "グランドカンパニー（調達、分隊訓練）"
+  },
+  "Remise à zéro hebdomadaire (mémoquartz, nouveau carnet de Khloé, livraisons, raids, élites, mission prioritaire)": {
+    "en": "Weekly reset (tomestones, new Khloé journal, deliveries, raids, elite bills, priority mission)",
+    "de": "Wöchentlicher Reset (Steine, neues Khloé-Journal, Lieferungen, Raids, Elite-Jagdscheine, Prioritätsmission)",
+    "ja": "ウィークリーリセット（トームストーン、クロエのジャーナル、納品、レイド、エリート手配書、優先任務）"
+  },
+  "Fin de la revue de mode": {
+    "en": "End of the Fashion Report",
+    "de": "Ende des Mode-Reports",
+    "ja": "ファッションチェックの終了"
+  },
+  "Ouverture de la revue de mode": {
+    "en": "Fashion Report opens",
+    "de": "Beginn des Mode-Reports",
+    "ja": "ファッションチェックの開始"
+  },
+  "Tirage du Jumbo Cactpot": {
+    "en": "Jumbo Cactpot draw",
+    "de": "Jumbo-Cactpot-Ziehung",
+    "ja": "ジャンボカクタポットの抽選"
+  },
+  "Prochaine carte au trésor récoltable": {
+    "en": "Next gatherable treasure map",
+    "de": "Nächste sammelbare Schatzkarte",
+    "ja": "次に採集できる宝の地図"
+  },
+  "+3 mandats": {
+    "en": "+3 levequests",
+    "de": "+3 Gildenaufträge",
+    "ja": "リーヴ+3"
+  },
+  "Expiration du carnet de Khloé en main": {
+    "en": "Expiry of the Khloé journal in hand",
+    "de": "Ablauf des Khloé-Journals im Besitz",
+    "ja": "所持中のクロエのジャーナルの期限"
+  },
+  "Prochain retour de servant": {
+    "en": "Next retainer return",
+    "de": "Nächste Gehilfen-Rückkehr",
+    "ja": "次のリテイナー帰還"
+  },
+  "Prochaines remises à zéro — heure locale ({0}, changement d’heure pris en compte) :": {
+    "en": "Upcoming resets — local time ({0}, daylight saving time taken into account):",
+    "de": "Nächste Resets — Ortszeit ({0}, Zeitumstellung berücksichtigt):",
+    "ja": "今後のリセット — 現地時間（{0}、夏時間を考慮）："
+  },
+  "Contenus à farmer, sans remise à zéro :": {
+    "en": "Content to farm, with no reset:",
+    "de": "Inhalte zum Farmen, ohne Reset:",
+    "ja": "周回向けコンテンツ（リセットなし）："
+  },
+  "Contenu #{0}": {
+    "en": "Content #{0}",
+    "de": "Inhalt #{0}",
+    "ja": "コンテンツ #{0}"
+  },
+  "  {0} — {1} donjons, accessibles uniquement par certaines cartes au trésor (pas de déblocage) · {2} terminés · détecté": {
+    "en": "  {0} — {1} dungeons, only reachable through certain treasure maps (no unlock) · {2} completed · detected",
+    "de": "  {0} — {1} Dungeons, nur über bestimmte Schatzkarten erreichbar (keine Freischaltung) · {2} abgeschlossen · erkannt",
+    "ja": "  {0} — ダンジョン{1}件、特定の宝の地図からのみ入場可能（解放なし）· {2}件クリア · 検出済み"
+  },
+  " · paliers suivants selon ta sauvegarde (non lisible)": {
+    "en": " · next floors depend on your save (not readable)",
+    "de": " · nächste Etagen laut deinem Speicherstand (nicht lesbar)",
+    "ja": " · 次の階層はセーブデータ次第（読み取り不可）"
+  },
+  "  {0} — {1}/{2} débloqués · {3} terminés{4} · détecté": {
+    "en": "  {0} — {1}/{2} unlocked · {3} completed{4} · detected",
+    "de": "  {0} — {1}/{2} freigeschaltet · {3} abgeschlossen{4} · erkannt",
+    "ja": "  {0} — {1}/{2}解放済み · {3}件クリア{4} · 検出済み"
+  },
+  "      prochain déblocage : {0}": {
+    "en": "      next unlock: {0}",
+    "de": "      nächste Freischaltung: {0}",
+    "ja": "      次の解放：{0}"
+  },
+  "  Réputations à monter ({0}) : {1} · détecté": {
+    "en": "  Reputations to raise ({0}): {1} · detected",
+    "de": "  Rufe zum Steigern ({0}): {1} · erkannt",
+    "ja": "  上げるべき親密度（{0}）：{1} · 検出済み"
+  },
+  "  Jobs sous le niveau {0} ({1}) : {2} · détecté": {
+    "en": "  Jobs below level {0} ({1}): {2} · detected",
+    "de": "  Jobs unter Stufe {0} ({1}): {2} · erkannt",
+    "ja": "  Lv{0}未満のジョブ（{1}）：{2} · 検出済み"
+  },
+  "  {0} — {1}/{2} quêtes · `ffxiv-guide suite \"{0}\"` · détecté": {
+    "en": "  {0} — {1}/{2} quests · `ffxiv-guide suite \"{0}\"` · detected",
+    "de": "  {0} — {1}/{2} Quests · `ffxiv-guide suite \"{0}\"` · erkannt",
+    "ja": "  {0} — クエスト {1}/{2} · `ffxiv-guide suite \"{0}\"` · 検出済み"
+  },
+  "  Collection — {0} : {1}/{2} · détecté (total = lignes du jeu, certaines ne s’obtiennent plus)": {
+    "en": "  Collection — {0}: {1}/{2} · detected (total = game rows, some can no longer be obtained)",
+    "de": "  Sammlung — {0}: {1}/{2} · erkannt (Gesamt = Spielzeilen, manche sind nicht mehr erhältlich)",
+    "ja": "  コレクション — {0}：{1}/{2} · 検出済み（総数＝ゲーム内データの行数。入手できなくなったものを含む）"
+  },
+  "  Collection — Hauts faits : non lus tant que la fenêtre des hauts faits n’a pas été ouverte pendant la session.": {
+    "en": "  Collection — Achievements: not read until the achievements window has been opened during the session.",
+    "de": "  Sammlung — Errungenschaften: nicht gelesen, bis das Errungenschaften-Fenster in dieser Sitzung geöffnet wurde.",
+    "ja": "  コレクション — アチーブメント：セッション中にアチーブメントのウィンドウを開くまで読み取れません。"
+  },
+  "  Trains de chasse et rangs des ALÉA partagés : non lus par le guide.": {
+    "en": "  Hunt trains and shared FATE ranks: not read by the guide.",
+    "de": "  Jagdzüge und geteilte FATE-Ränge: werden vom Guide nicht gelesen.",
+    "ja": "  討伐列車や共有FATEのランク：ガイドでは読み取れません。"
+  },
+  "Fin de jeu (niveau {0}) :": {
+    "en": "Endgame (level {0}):",
+    "de": "Endgame (Stufe {0}):",
+    "ja": "エンドコンテンツ（Lv{0}）："
+  },
+  "  {0} — {1}/{2} débloqués · {3} terminés · détecté": {
+    "en": "  {0} — {1}/{2} unlocked · {3} completed · detected",
+    "de": "  {0} — {1}/{2} freigeschaltet · {3} abgeschlossen · erkannt",
+    "ja": "  {0} — {1}/{2}解放済み · {3}件クリア · 検出済み"
+  },
+  "    débloqués, jamais terminés : {0}{1}": {
+    "en": "    unlocked, never completed: {0}{1}",
+    "de": "    freigeschaltet, nie abgeschlossen: {0}{1}",
+    "ja": "    解放済み・未クリア：{0}{1}"
+  },
+  "    prochain déblocage : {0}": {
+    "en": "    next unlock: {0}",
+    "de": "    nächste Freischaltung: {0}",
+    "ja": "    次の解放：{0}"
+  },
+  "Liste complète de ce qui reste à débloquer, avec quêtes et lieux : `ffxiv-guide contenus [TYPE]`.": {
+    "en": "Full list of what is still to unlock, with quests and locations: `ffxiv-guide contenus [TYPE]`.",
+    "de": "Vollständige Liste dessen, was noch freizuschalten ist, mit Quests und Orten: `ffxiv-guide contenus [TYP]`.",
+    "ja": "未解放コンテンツの全一覧（クエストと場所つき）：`ffxiv-guide contenus [種類]`。"
+  },
+  "Aucun type de contenu ne correspond à « {0} ».": {
+    "en": "No content type matches “{0}”.",
+    "de": "Kein Inhaltstyp passt zu „{0}“.",
+    "ja": "「{0}」に一致するコンテンツの種類はありません。"
+  },
+  "Types : {0}.": {
+    "en": "Types: {0}.",
+    "de": "Typen: {0}.",
+    "ja": "種類：{0}。"
+  },
+  "{0} — {1} à débloquer :": {
+    "en": "{0} — {1} to unlock:",
+    "de": "{0} — {1} freizuschalten:",
+    "ja": "{0} — 未解放{1}件："
+  },
+  "  - {0} · niv. {1} · niveau d’objet {2} · {3}": {
+    "en": "  - {0} · lv. {1} · item level {2} · {3}",
+    "de": "  - {0} · Stufe {1} · Gegenstandsstufe {2} · {3}",
+    "ja": "  - {0} · Lv{1} · アイテムレベル{2} · {3}"
+  },
+  "  - {0} · niv. {1} · {2}": {
+    "en": "  - {0} · lv. {1} · {2}",
+    "de": "  - {0} · Stufe {1} · {2}",
+    "ja": "  - {0} · Lv{1} · {2}"
+  },
+  "  … et {0} autres : `ffxiv-guide contenus \"{1}\"`.": {
+    "en": "  … and {0} more: `ffxiv-guide contenus \"{1}\"`.",
+    "de": "  … und {0} weitere: `ffxiv-guide contenus \"{1}\"`.",
+    "ja": "  … ほか{0}件：`ffxiv-guide contenus \"{1}\"`。"
+  },
+  "Rien à débloquer dans cette sélection pour les extensions possédées.": {
+    "en": "Nothing to unlock in this selection for the expansions you own.",
+    "de": "In dieser Auswahl ist für die vorhandenen Erweiterungen nichts freizuschalten.",
+    "ja": "所持している拡張パッケージでは、この選択に未解放のものはありません。"
+  },
+  "déblocage non décrit par le client (souvent la quête ou la mission précédente de la série)": {
+    "en": "unlock not described by the client (often the previous quest or duty of the series)",
+    "de": "Freischaltung vom Client nicht beschrieben (oft die vorherige Quest oder der vorherige Inhalt der Reihe)",
+    "ja": "解放条件はクライアントに記載なし（多くはシリーズ前のクエストやコンテンツ）"
+  },
+  "intendant de compagnie (grade {0} requis)": {
+    "en": "Grand Company quartermaster (rank {0} required)",
+    "de": "Quartiermeister der Gesellschaft (Rang {0} erforderlich)",
+    "ja": "グランドカンパニーの補給担当官（階級{0}が必要）"
+  },
+  "Le portefeuille n’est pas lisible pour l’instant : attends que le personnage soit chargé.": {
+    "en": "The wallet is not readable yet: wait until the character has loaded.",
+    "de": "Die Geldbörse ist noch nicht lesbar: warte, bis der Charakter geladen ist.",
+    "ja": "所持金はまだ読み取れません。キャラクターの読み込みが終わるまでお待ちください。"
+  },
+  "Monnaies — {0} avec un solde, {1} à zéro (quantité / plafond) :": {
+    "en": "Currencies — {0} with a balance, {1} at zero (amount / cap):",
+    "de": "Währungen — {0} mit Guthaben, {1} bei null (Menge / Limit):",
+    "ja": "通貨 — 残高あり{0}種、残高ゼロ{1}種（所持数／上限）："
+  },
+  " — presque au plafond, à dépenser": {
+    "en": " — almost at the cap, spend some",
+    "de": " — fast am Limit, gib etwas aus",
+    "ja": " — 上限間近、使いましょう"
+  },
+  "Plafond hebdomadaire : {0}/{1} {2} (remise à zéro {3}).": {
+    "en": "Weekly cap: {0}/{1} {2} (reset {3}).",
+    "de": "Wöchentliches Limit: {0}/{1} {2} (Reset {3}).",
+    "ja": "週間上限：{2} {0}/{1}（リセット {3}）。"
+  },
+  "À zéro : {0}.": {
+    "en": "At zero: {0}.",
+    "de": "Bei null: {0}.",
+    "ja": "残高ゼロ：{0}。"
+  },
+  "{0} monnaies à zéro : `ffxiv-guide monnaies toutes` pour les lister.": {
+    "en": "{0} currencies at zero: `ffxiv-guide monnaies toutes` to list them.",
+    "de": "{0} Währungen bei null: `ffxiv-guide monnaies toutes` zeigt sie an.",
+    "ja": "残高ゼロの通貨が{0}種：`ffxiv-guide monnaies toutes`で一覧表示。"
+  },
+  "Gils : {0}.": {
+    "en": "Gil: {0}.",
+    "de": "Gil: {0}.",
+    "ja": "ギル：{0}。"
+  },
+  "Vendre l’inventaire au tableau des ventes": {
+    "en": "Sell your inventory on the market board",
+    "de": "Inventar am Marktbrett verkaufen",
+    "ja": "インベントリをマーケットボードで売る"
+  },
+  "`ffxiv-guide vente` (prix Universalis, taxe déduite)": {
+    "en": "`ffxiv-guide vente` (Universalis prices, tax deducted)",
+    "de": "`ffxiv-guide vente` (Universalis-Preise, nach Abzug der Steuer)",
+    "ja": "`ffxiv-guide vente`（Universalisの価格、税引き後）"
+  },
+  "Convertir des monnaies en objets revendables": {
+    "en": "Convert currencies into resellable items",
+    "de": "Währungen in weiterverkaufbare Gegenstände umtauschen",
+    "ja": "通貨を転売できるアイテムに交換する"
+  },
+  "`ffxiv-guide economie` (conversions, gils par heure, objectif)": {
+    "en": "`ffxiv-guide economie` (conversions, gil per hour, goal)",
+    "de": "`ffxiv-guide economie` (Umtausch, Gil pro Stunde, Ziel)",
+    "ja": "`ffxiv-guide economie`（交換、1時間あたりのギル、目標）"
+  },
+  "Transformer un objet en produit plus cher": {
+    "en": "Turn an item into a more valuable product",
+    "de": "Einen Gegenstand in ein teureres Produkt verwandeln",
+    "ja": "アイテムをより高価な品に加工する"
+  },
+  "`ffxiv-guide transfo` (demande de l’artisanat)": {
+    "en": "`ffxiv-guide transfo` (crafting demand)",
+    "de": "`ffxiv-guide transfo` (Nachfrage nach Handwerk)",
+    "ja": "`ffxiv-guide transfo`（クラフトの需要）"
+  },
+  "{0} — {1}": {
+    "en": "{0} — {1}",
+    "de": "{0} — {1}",
+    "ja": "{0} — {1}"
+  },
+  "Pistes pour gagner des gils (garanti = montant fixe du jeu, marché = dépend des prix, hasard = butin aléatoire) :": {
+    "en": "Ways to earn gil (guaranteed = fixed game amount, market = depends on prices, chance = random loot):",
+    "de": "Möglichkeiten, Gil zu verdienen (garantiert = fester Spielbetrag, Markt = abhängig von Preisen, Zufall = zufällige Beute):",
+    "ja": "ギルを稼ぐ方法（確実＝ゲーム内の固定額、マーケット＝価格次第、運＝ランダムな入手）："
+  },
+  "  [{0}] {1} ({2}) — {3}": {
+    "en": "  [{0}] {1} ({2}) — {3}",
+    "de": "  [{0}] {1} ({2}) — {3}",
+    "ja": "  [{0}] {1}（{2}）— {3}"
+  },
+  "Prix du marché indisponibles : monde d’origine inconnu ou service hors ligne.": {
+    "en": "Market prices unavailable: home world unknown or service offline.",
+    "de": "Marktpreise nicht verfügbar: Heimatwelt unbekannt oder Dienst offline.",
+    "ja": "マーケット価格を取得できません：所属ワールドが不明か、サービスがオフラインです。"
+  },
+  "Objectif financier illisible : indique un montant en gils, par exemple `--objectif 5000000`.": {
+    "en": "Financial goal unreadable: give an amount in gil, for example `--objectif 5000000`.",
+    "de": "Finanzziel nicht lesbar: gib einen Betrag in Gil an, zum Beispiel `--objectif 5000000`.",
+    "ja": "金額の目標を読み取れません：ギルで金額を指定してください（例：`--objectif 5000000`）。"
+  },
+  "Universalis ne répond pas : réessaie dans quelques minutes.": {
+    "en": "Universalis is not responding: try again in a few minutes.",
+    "de": "Universalis antwortet nicht: versuche es in ein paar Minuten erneut.",
+    "ja": "Universalisが応答しません。数分後にもう一度お試しください。"
+  },
+  "Économie · {0} en poche · prix Universalis du monde d’origine, taxe {1} %{2} déduite.": {
+    "en": "Economy · {0} on hand · Universalis prices for your home world, {1} % tax{2} deducted.",
+    "de": "Wirtschaft · {0} im Besitz · Universalis-Preise der Heimatwelt, {1} % Steuer{2} abgezogen.",
+    "ja": "経済 · 所持{0} · 所属ワールドのUniversalis価格、税{1}％{2}を差し引き済み。"
+  },
+  "Seules les ventes régulières sont retenues (au moins {0} vente par jour, prix avec ventes récentes).": {
+    "en": "Only regular sales are kept (at least {0} sale per day, prices with recent sales).",
+    "de": "Nur regelmäßige Verkäufe werden berücksichtigt (mindestens {0} Verkauf pro Tag, Preise mit aktuellen Verkäufen).",
+    "ja": "継続的に売れているもののみ対象（1日{0}件以上の販売、直近の販売実績がある価格）。"
+  },
+  "Monnaies convertibles maintenant (dépend du marché) :": {
+    "en": "Currencies convertible now (depends on the market):",
+    "de": "Jetzt umtauschbare Währungen (marktabhängig):",
+    "ja": "今すぐ交換できる通貨（相場次第）："
+  },
+  "  {0} ({1}) → {2} ×{3} pour {4} · ≈ {5} par unité de monnaie · {6} ventes/jour · relevé {7} · {8}": {
+    "en": "  {0} ({1}) → {2} ×{3} for {4} · ≈ {5} per currency unit · {6} sales/day · checked {7} · {8}",
+    "de": "  {0} ({1}) → {2} ×{3} für {4} · ≈ {5} pro Währungseinheit · {6} Verkäufe/Tag · Stand {7} · {8}",
+    "ja": "  {0}（{1}）→ {2} ×{3}（{4}消費）· 通貨1あたり約{5} · 1日{6}件販売 · 取得時刻 {7} · {8}"
+  },
+  "      autres : {0}": {
+    "en": "      others: {0}",
+    "de": "      weitere: {0}",
+    "ja": "      その他：{0}"
+  },
+  "{0} ≈ {1}/unité": {
+    "en": "{0} ≈ {1}/unit",
+    "de": "{0} ≈ {1}/Einheit",
+    "ja": "{0} 約{1}/個"
+  },
+  "      ≈ {0} pour {1} objet(s), limité à environ une semaine de ventes": {
+    "en": "      ≈ {0} for {1} item(s), limited to about a week of sales",
+    "de": "      ≈ {0} für {1} Gegenstand/Gegenstände, begrenzt auf etwa eine Woche Verkäufe",
+    "ja": "      約{0}（アイテム{1}個、約1週間分の販売量が上限）"
+  },
+  "      puis {0} ×{1} ({2} {3}) ≈ {4}": {
+    "en": "      then {0} ×{1} ({2} {3}) ≈ {4}",
+    "de": "      dann {0} ×{1} ({2} {3}) ≈ {4}",
+    "ja": "      次に {0} ×{1}（{3} {2}）約{4}"
+  },
+  "      reste {0} {1} sans débouché régulier (marché trop étroit : à garder ou à dépenser en jeu)": {
+    "en": "      {0} {1} left with no regular outlet (market too narrow: keep it or spend it in game)",
+    "de": "      {0} {1} übrig ohne regelmäßigen Absatz (Markt zu klein: behalten oder im Spiel ausgeben)",
+    "ja": "      {1}が{0}残り、安定した売り先なし（市場が小さい：保管するかゲーム内で使う）"
+  },
+  "{0} (quête « {1} »)": {
+    "en": "{0} (quest “{1}”)",
+    "de": "{0} (Quest „{1}“)",
+    "ja": "{0}（クエスト「{1}」）"
+  },
+  "  {0} échange(s) ignoré(s) : boutique non débloquée (quête requise non terminée), par exemple {1}.": {
+    "en": "  {0} exchange(s) skipped: shop not unlocked (required quest not completed), for example {1}.",
+    "de": "  {0} Tausch/Tausche übersprungen: Laden nicht freigeschaltet (erforderliche Quest nicht abgeschlossen), zum Beispiel {1}.",
+    "ja": "  {0}件の交換を除外：ショップが未解放（必要なクエスト未クリア）。例：{1}。"
+  },
+  "  aucune conversion rentable et régulière avec les monnaies en poche.": {
+    "en": "  no profitable, regular conversion with the currencies on hand.",
+    "de": "  kein rentabler, regelmäßiger Umtausch mit den vorhandenen Währungen.",
+    "ja": "  所持している通貨で、利益が出て安定して売れる交換はありません。"
+  },
+  "  Total convertible estimé : ≈ {0} (estimation, les prix bougent).": {
+    "en": "  Estimated convertible total: ≈ {0} (estimate, prices move).",
+    "de": "  Geschätzte umtauschbare Summe: ≈ {0} (Schätzung, die Preise ändern sich).",
+    "ja": "  交換可能な合計の推定：約{0}（推定値、価格は変動します）。"
+  },
+  "Revenus garantis (montants fixes du jeu) :": {
+    "en": "Guaranteed income (fixed game amounts):",
+    "de": "Garantierte Einnahmen (feste Spielbeträge):",
+    "ja": "確実な収入（ゲーム内の固定額）："
+  },
+  "Gils par heure (estimations, hypothèses indiquées ; sans artisanat ni butin rare) :": {
+    "en": "Gil per hour (estimates, assumptions stated; no crafting or rare loot):",
+    "de": "Gil pro Stunde (Schätzungen, Annahmen angegeben; ohne Handwerk oder seltene Beute):",
+    "ja": "1時間あたりのギル（推定、前提を明記。クラフトやレアドロップを除く）："
+  },
+  "ALÉA → gemmes bicolores → {0}": {
+    "en": "FATEs → bicolor gemstones → {0}",
+    "de": "FATEs → Zweifarbige Edelsteine → {0}",
+    "ja": "FATE → バイカラージェム → {0}"
+  },
+  "{0} gemmes par heure d’ALÉA dans les zones récentes, {1} par gemme, {2} ventes/jour": {
+    "en": "{0} gemstones per hour of FATEs in recent zones, {1} per gemstone, {2} sales/day",
+    "de": "{0} Edelsteine pro Stunde FATE in aktuellen Gebieten, {1} pro Edelstein, {2} Verkäufe/Tag",
+    "ja": "最新エリアのFATE1時間で{0}個、1個あたり{1}、1日{2}件販売"
+  },
+  "Mandats": {
+    "en": "Levequests",
+    "de": "Gildenaufträge",
+    "ja": "リーヴ"
+  },
+  "  {0} : ≈ {1}/h — hypothèse : {2}": {
+    "en": "  {0}: ≈ {1}/h — assumption: {2}",
+    "de": "  {0}: ≈ {1}/Std. — Annahme: {2}",
+    "ja": "  {0}：約{1}/時 — 前提：{2}"
+  },
+  "  aucune estimation possible avec les prix disponibles.": {
+    "en": "  no estimate possible with the available prices.",
+    "de": "  mit den verfügbaren Preisen ist keine Schätzung möglich.",
+    "ja": "  取得できた価格では推定できません。"
+  },
+  "  Hasard (non chiffré) : cartes au trésor, tâches des servants, butin des donjons.": {
+    "en": "  Chance (not quantified): treasure maps, retainer ventures, dungeon loot.",
+    "de": "  Zufall (nicht beziffert): Schatzkarten, Gehilfen-Aufgaben, Dungeon-Beute.",
+    "ja": "  運（数値化なし）：宝の地図、リテイナーのベンチャー、ダンジョンのドロップ。"
+  },
+  "Objectif {0} : déjà atteint.": {
+    "en": "Goal {0}: already reached.",
+    "de": "Ziel {0}: bereits erreicht.",
+    "ja": "目標{0}：すでに達成しています。"
+  },
+  "Objectif {0} : il manque {1}.": {
+    "en": "Goal {0}: {1} missing.",
+    "de": "Ziel {0}: es fehlen {1}.",
+    "ja": "目標{0}：あと{1}足りません。"
+  },
+  "  Après les conversions immédiates (≈ {0}) : reste {1}.": {
+    "en": "  After the immediate conversions (≈ {0}): {1} left.",
+    "de": "  Nach den sofortigen Umtauschen (≈ {0}): noch {1}.",
+    "ja": "  すぐにできる交換（約{0}）の後：残り{1}。"
+  },
+  "  Au rythme de « {0} » : ≈ {1} h de jeu (estimation).": {
+    "en": "  At the pace of “{0}”: ≈ {1} h of play (estimate).",
+    "de": "  Im Tempo von „{0}“: ≈ {1} Std. Spielzeit (Schätzung).",
+    "ja": "  「{0}」のペースでは：約{1}時間のプレイ（推定）。"
+  },
+  "Vendre ce qui est déjà dans les sacs : `ffxiv-guide vente`.": {
+    "en": "Sell what is already in your bags: `ffxiv-guide vente`.",
+    "de": "Verkaufe, was schon in deinen Taschen ist: `ffxiv-guide vente`.",
+    "ja": "すでにバッグにあるものを売る：`ffxiv-guide vente`。"
+  },
+  "Mandats : ≈ {0} par mandat de niveau {1} × {2} disponibles = ≈ {3} (sans compter les bonus)": {
+    "en": "Levequests: ≈ {0} per level {1} levequest × {2} available = ≈ {3} (bonuses not counted)",
+    "de": "Gildenaufträge: ≈ {0} pro Gildenauftrag der Stufe {1} × {2} verfügbar = ≈ {3} (ohne Boni)",
+    "ja": "リーヴ：Lv{1}のリーヴ1件あたり約{0} × 利用可能{2}件 ＝ 約{3}（ボーナスを除く）"
+  },
+  "{0} par mandat de niveau {1}, 4 mandats par heure": {
+    "en": "{0} per level {1} levequest, 4 levequests per hour",
+    "de": "{0} pro Gildenauftrag der Stufe {1}, 4 Gildenaufträge pro Stunde",
+    "ja": "Lv{1}のリーヴ1件あたり{0}、1時間に4件"
+  },
+  "Livraisons spéciales : {0} restantes cette semaine, de {1} à {2} par livraison selon le client, son rang et la collectabilité": {
+    "en": "Custom Deliveries: {0} left this week, from {1} to {2} per delivery depending on the client, their rank and collectability",
+    "de": "Sonderlieferungen: noch {0} in dieser Woche, von {1} bis {2} pro Lieferung je nach Kunde, Rang und Sammlerwert",
+    "ja": "特別納品：今週あと{0}件、1件あたり{1}〜{2}（依頼主、親密度、収集品によって変動）"
+  },
+  "Missions aléatoires : un bonus de gils fixe par roulette et par jour (montant selon le niveau, non publié par le client)": {
+    "en": "Duty Roulette: a fixed gil bonus per roulette and per day (amount depends on level, not published by the client)",
+    "de": "Zufallsinhalte: ein fester Gil-Bonus pro Zufallsinhalt und Tag (Betrag je nach Stufe, vom Client nicht veröffentlicht)",
+    "ja": "ルーレット：ルーレットごと・1日ごとに固定額のギルボーナス（金額はレベル次第で、クライアントには記載なし）"
+  },
+  "date inconnue": {
+    "en": "unknown date",
+    "de": "Datum unbekannt",
+    "ja": "日時不明"
+  },
+  "il y a {0} min": {
+    "en": "{0} min ago",
+    "de": "vor {0} Min.",
+    "ja": "{0}分前"
+  },
+  "il y a {0} h": {
+    "en": "{0} h ago",
+    "de": "vor {0} Std.",
+    "ja": "{0}時間前"
+  },
+  "il y a {0} j": {
+    "en": "{0} d ago",
+    "de": "vor {0} T.",
+    "ja": "{0}日前"
+  },
+  "quête #{0}": {
+    "en": "quest #{0}",
+    "de": "Quest #{0}",
+    "ja": "クエスト #{0}"
+  },
+  "quête « {0} » [#{1}]": {
+    "en": "quest “{0}” [#{1}]",
+    "de": "Quest „{0}“ [#{1}]",
+    "ja": "クエスト「{0}」[#{1}]"
+  },
+  "quête « {0} » [#{1}] : {2}": {
+    "en": "quest “{0}” [#{1}]: {2}",
+    "de": "Quest „{0}“ [#{1}]: {2}",
+    "ja": "クエスト「{0}」[#{1}]：{2}"
+  },
+  "éthérite {0}": {
+    "en": "aetheryte {0}",
+    "de": "Ätheryt {0}",
+    "ja": "エーテライト {0}"
+  },
+  "sous-éthérite {0}": {
+    "en": "aethernet shard {0}",
+    "de": "Ätherkristall {0}",
+    "ja": "エーテライトプラザ {0}"
+  },
+  "maintenant": {
+    "en": "now",
+    "de": "jetzt",
+    "ja": "今すぐ"
+  },
+  "dans {0}": {
+    "en": "in {0}",
+    "de": "in {0}",
+    "ja": "{0}後"
+  },
+  "{0} min": {
+    "en": "{0} min",
+    "de": "{0} Min.",
+    "ja": "{0}分"
+  },
+  "{0} h {1:00}": {
+    "en": "{0} h {1:00}",
+    "de": "{0} Std. {1:00}",
+    "ja": "{0}時間{1:00}分"
+  },
+  "{0} j {1} h": {
+    "en": "{0} d {1} h",
+    "de": "{0} T. {1} Std.",
+    "ja": "{0}日{1}時間"
+  },
+  "Historique — {0} relevé(s) enregistré(s) sur ce PC, pour ce personnage uniquement · détecté.": {
+    "en": "History — {0} snapshot(s) saved on this PC, for this character only · detected.",
+    "de": "Verlauf — {0} Aufzeichnung(en) auf diesem PC gespeichert, nur für diesen Charakter · erkannt.",
+    "ja": "履歴 — このPCに保存した記録{0}件（このキャラクターのみ）· 検出済み。"
+  },
+  "  {0} — {1} quêtes · niveaux cumulés {2}": {
+    "en": "  {0} — {1} quests · combined levels {2}",
+    "de": "  {0} — {1} Quests · Gesamtstufen {2}",
+    "ja": "  {0} — クエスト{1}件 · ジョブレベル合計 {2}"
+  },
+  " · montures {0}": {
+    "en": " · mounts {0}",
+    "de": " · Reittiere {0}",
+    "ja": " · マウント {0}"
+  },
+  "  … et {0} relevé(s) plus ancien(s).": {
+    "en": "  … and {0} older snapshot(s).",
+    "de": "  … und {0} ältere Aufzeichnung(en).",
+    "ja": "  … ほか古い記録{0}件。"
+  },
+  "Un relevé est pris à chaque `historique` ou `progression` (au plus un toutes les 30 min, le premier du jour est gardé).": {
+    "en": "A snapshot is taken at each `historique` or `progression` (at most one every 30 min, the first of the day is kept).",
+    "de": "Bei jedem `historique` oder `progression` wird eine Aufzeichnung gemacht (höchstens alle 30 Min., die erste des Tages bleibt erhalten).",
+    "ja": "`historique`や`progression`を実行するたびに記録します（30分に1回まで。その日の最初の記録は残ります）。"
+  },
+  "Comparer : `progression` (dernier relevé), `progression aujourd'hui`, `progression semaine`, `progression mois`.": {
+    "en": "Compare: `progression` (last snapshot), `progression aujourd'hui`, `progression semaine`, `progression mois`.",
+    "de": "Vergleichen: `progression` (letzte Aufzeichnung), `progression aujourd'hui`, `progression semaine`, `progression mois`.",
+    "ja": "比較：`progression`（直近の記録）、`progression aujourd'hui`、`progression semaine`、`progression mois`。"
+  },
+  "aujourd’hui": {
+    "en": "today",
+    "de": "heute",
+    "ja": "今日"
+  },
+  "cette semaine (7 jours)": {
+    "en": "this week (7 days)",
+    "de": "diese Woche (7 Tage)",
+    "ja": "今週（7日間）"
+  },
+  "ce mois-ci (30 jours)": {
+    "en": "this month (30 days)",
+    "de": "diesen Monat (30 Tage)",
+    "ja": "今月（30日間）"
+  },
+  "depuis le dernier relevé": {
+    "en": "since the last snapshot",
+    "de": "seit der letzten Aufzeichnung",
+    "ja": "前回の記録から"
+  },
+  "Premier relevé enregistré : rien à comparer pour l’instant · détecté.": {
+    "en": "First snapshot saved: nothing to compare yet · detected.",
+    "de": "Erste Aufzeichnung gespeichert: noch nichts zu vergleichen · erkannt.",
+    "ja": "最初の記録を保存しました：まだ比較できるものはありません · 検出済み。"
+  },
+  "Relance `progression` plus tard (ou demain avec `progression aujourd'hui`) pour voir ce qui a changé.": {
+    "en": "Run `progression` again later (or tomorrow with `progression aujourd'hui`) to see what changed.",
+    "de": "Führe `progression` später erneut aus (oder morgen mit `progression aujourd'hui`), um die Änderungen zu sehen.",
+    "ja": "後で（または明日`progression aujourd'hui`で）もう一度`progression`を実行すると、変化を確認できます。"
+  },
+  "Progression {0} : rien n’a changé depuis le relevé du {1} · calculé.": {
+    "en": "Progress {0}: nothing has changed since the snapshot of {1} · computed.",
+    "de": "Fortschritt {0}: seit der Aufzeichnung vom {1} hat sich nichts geändert · berechnet.",
+    "ja": "進捗（{0}）：{1}の記録から変化はありません · 計算値。"
+  },
+  "Progression {0} — comparé au relevé du {1} · calculé.": {
+    "en": "Progress {0} — compared with the snapshot of {1} · computed.",
+    "de": "Fortschritt {0} — verglichen mit der Aufzeichnung vom {1} · berechnet.",
+    "ja": "進捗（{0}）— {1}の記録との比較 · 計算値。"
+  },
+  "Le plus ancien relevé date du {0} : la période est plus courte que demandé.": {
+    "en": "The oldest snapshot is from {0}: the period is shorter than requested.",
+    "de": "Die älteste Aufzeichnung stammt vom {0}: der Zeitraum ist kürzer als angefragt.",
+    "ja": "最も古い記録は{0}のもの：期間が指定より短くなっています。"
+  },
+  "Non comparé : {0} (non lu lors d’un des relevés).": {
+    "en": "Not compared: {0} (not read in one of the snapshots).",
+    "de": "Nicht verglichen: {0} (bei einer der Aufzeichnungen nicht gelesen).",
+    "ja": "比較できません：{0}（どちらかの記録で読み取れていません）。"
+  },
+  "Quêtes : +{0} terminée(s) ({1})": {
+    "en": "Quests: +{0} completed ({1})",
+    "de": "Quests: +{0} abgeschlossen ({1})",
+    "ja": "クエスト：+{0}件クリア（{1}）"
+  },
+  "  … et {0} autre(s).": {
+    "en": "  … and {0} more.",
+    "de": "  … und {0} weitere.",
+    "ja": "  … ほか{0}件。"
+  },
+  "job #{0}": {
+    "en": "job #{0}",
+    "de": "Job #{0}",
+    "ja": "ジョブ #{0}"
+  },
+  "Jobs : {0} en progression": {
+    "en": "Jobs: {0} progressing",
+    "de": "Jobs: {0} im Aufstieg",
+    "ja": "ジョブ：{0}個が成長"
+  },
+  "Collections et hauts faits :": {
+    "en": "Collections and achievements:",
+    "de": "Sammlungen und Errungenschaften:",
+    "ja": "コレクションとアチーブメント："
+  },
+  "peuple #{0}": {
+    "en": "tribe #{0}",
+    "de": "Stamm #{0}",
+    "ja": "蛮族 #{0}"
+  },
+  "  - {0} : rang {1} → {2}": {
+    "en": "  - {0}: rank {1} → {2}",
+    "de": "  - {0}: Rang {1} → {2}",
+    "ja": "  - {0}：ランク{1} → {2}"
+  },
+  "  - {0} : rang {1}, {2} → {3} points": {
+    "en": "  - {0}: rank {1}, {2} → {3} points",
+    "de": "  - {0}: Rang {1}, {2} → {3} Punkte",
+    "ja": "  - {0}：ランク{1}、{2} → {3}ポイント"
+  },
+  "Réputations :": {
+    "en": "Reputations:",
+    "de": "Rufe:",
+    "ja": "親密度："
+  },
+  "Vol :": {
+    "en": "Flight:",
+    "de": "Fliegen:",
+    "ja": "飛行："
+  },
+  "  - +{0} vent(s) éthéré(s) harmonisé(s)": {
+    "en": "  - +{0} aether current(s) attuned",
+    "de": "  - +{0} Ätherstrom/-ströme abgestimmt",
+    "ja": "  - エーテル流 +{0}件を取得"
+  },
+  "  - vol débloqué : {0}": {
+    "en": "  - flying unlocked: {0}",
+    "de": "  - Fliegen freigeschaltet: {0}",
+    "ja": "  - 飛行を解放：{0}"
+  },
+  "région #{0}": {
+    "en": "region #{0}",
+    "de": "Region #{0}",
+    "ja": "地域 #{0}"
+  },
+  "Éthérites : +{0} ({1})": {
+    "en": "Aetherytes: +{0} ({1})",
+    "de": "Ätheryten: +{0} ({1})",
+    "ja": "エーテライト：+{0}（{1}）"
+  },
+  "mission #{0}": {
+    "en": "duty #{0}",
+    "de": "Inhalt #{0}",
+    "ja": "コンテンツ #{0}"
+  },
+  "Contenus débloqués : +{0}": {
+    "en": "Content unlocked: +{0}",
+    "de": "Freigeschaltete Inhalte: +{0}",
+    "ja": "解放したコンテンツ：+{0}"
+  },
+  "Contenus terminés pour la première fois : +{0}": {
+    "en": "Content completed for the first time: +{0}",
+    "de": "Erstmals abgeschlossene Inhalte: +{0}",
+    "ja": "初クリアしたコンテンツ：+{0}"
+  },
+  "monnaie #{0}": {
+    "en": "currency #{0}",
+    "de": "Währung #{0}",
+    "ja": "通貨 #{0}"
+  },
+  "Monnaies :": {
+    "en": "Currencies:",
+    "de": "Währungen:",
+    "ja": "通貨："
+  },
+  "Vol · {0}": {
+    "en": "Flight · {0}",
+    "de": "Fliegen · {0}",
+    "ja": "飛行 · {0}"
+  },
+  "zone inconnue": {
+    "en": "unknown zone",
+    "de": "unbekanntes Gebiet",
+    "ja": "不明なエリア"
+  },
+  "Alertes : les activités ne sont pas lisibles pour l’instant (personnage en cours de chargement).": {
+    "en": "Alerts: activities are not readable yet (character is loading).",
+    "de": "Hinweise: Die Aktivitäten sind noch nicht lesbar (Charakter wird geladen).",
+    "ja": "アラート：アクティビティはまだ読み取れません（キャラクターを読み込み中）。"
+  },
+  "Aucune alerte en ce moment · détecté.": {
+    "en": "No alerts right now · detected.",
+    "de": "Im Moment keine Hinweise · erkannt.",
+    "ja": "現在アラートはありません · 検出済み。"
+  },
+  "Alertes — {0} · détecté :": {
+    "en": "Alerts — {0} · detected:",
+    "de": "Hinweise — {0} · erkannt:",
+    "ja": "アラート — {0}件 · 検出済み："
+  },
+  "  [{0}] {1} — {2}": {
+    "en": "  [{0}] {1} — {2}",
+    "de": "  [{0}] {1} — {2}",
+    "ja": "  [{0}] {1} — {2}"
+  },
+  "Servants": {
+    "en": "Retainers",
+    "de": "Gehilfen",
+    "ja": "リテイナー"
+  },
+  "{0} tâche(s) de servant terminée(s) depuis {1}.": {
+    "en": "{0} retainer venture(s) completed since {1}.",
+    "de": "{0} Gehilfen-Aufgabe(n) seit {1} abgeschlossen.",
+    "ja": "{1}からリテイナーのベンチャー{0}件が完了しています。"
+  },
+  "{0}/{1} — au plafond : les gains suivants sont perdus, à dépenser.": {
+    "en": "{0}/{1} — at the cap: further gains are lost, spend some.",
+    "de": "{0}/{1} — am Limit: weitere Gewinne gehen verloren, gib etwas aus.",
+    "ja": "{0}/{1} — 上限に到達：これ以上は失われます。使いましょう。"
+  },
+  "{0}/{1} — presque au plafond, à dépenser.": {
+    "en": "{0}/{1} — almost at the cap, spend some.",
+    "de": "{0}/{1} — fast am Limit, gib etwas aus.",
+    "ja": "{0}/{1} — 上限間近。使いましょう。"
+  },
+  "Remise à zéro hebdomadaire": {
+    "en": "Weekly reset",
+    "de": "Wöchentlicher Reset",
+    "ja": "ウィークリーリセット"
+  },
+  "dans {0} : {1}/{2} mémoquartz plafonnés cette semaine.": {
+    "en": "in {0}: {1}/{2} capped tomestones this week.",
+    "de": "in {0}: {1}/{2} begrenzte Steine in dieser Woche.",
+    "ja": "{0}後：今週の上限付きトームストーン {1}/{2}。"
+  },
+  "Remise à zéro quotidienne": {
+    "en": "Daily reset",
+    "de": "Täglicher Reset",
+    "ja": "デイリーリセット"
+  },
+  "dans {0} : {1} bonus de mission aléatoire encore disponible(s) (`quotidien`).": {
+    "en": "in {0}: {1} duty roulette bonus(es) still available (`quotidien`).",
+    "de": "in {0}: noch {1} Zufallsinhalt-Bonus/-Boni verfügbar (`quotidien`).",
+    "ja": "{0}後：ルーレットボーナスがまだ{1}件取得可能（`quotidien`）。"
+  },
+  "Objectif atteint": {
+    "en": "Goal reached",
+    "de": "Ziel erreicht",
+    "ja": "目標達成"
+  },
+  "Objectif illisible.": {
+    "en": "Unreadable goal.",
+    "de": "Ziel nicht lesbar.",
+    "ja": "目標を読み取れません。"
+  },
+  "Exemples : `suivi ajoute gils 5000000`, `suivi ajoute niveau faucheur 100`, `suivi ajoute collection montures 50`, `suivi ajoute note farmer la monture de Zadnor`.": {
+    "en": "Examples: `suivi ajoute gils 5000000`, `suivi ajoute niveau reaper 100`, `suivi ajoute collection mounts 50`, `suivi ajoute note farm the Zadnor mount`.",
+    "de": "Beispiele: `suivi ajoute gils 5000000`, `suivi ajoute niveau schnitter 100`, `suivi ajoute collection reittiere 50`, `suivi ajoute note Zadnor-Reittier farmen`.",
+    "ja": "例：`suivi ajoute gils 5000000`、`suivi ajoute niveau リーパー 100`、`suivi ajoute collection マウント 50`、`suivi ajoute note ザドノールのマウントを周回`。"
+  },
+  "50 objectifs au plus : retire-en un avec `suivi retire N`.": {
+    "en": "50 goals at most: remove one with `suivi retire N`.",
+    "de": "Höchstens 50 Ziele: entferne eines mit `suivi retire N`.",
+    "ja": "目標は最大50件です：`suivi retire N`で1件削除してください。"
+  },
+  "Objectif ajouté (n° {0}) : {1} — {2}.": {
+    "en": "Goal added (no. {0}): {1} — {2}.",
+    "de": "Ziel hinzugefügt (Nr. {0}): {1} — {2}.",
+    "ja": "目標を追加しました（No.{0}）：{1} — {2}。"
+  },
+  "Indique le numéro de l’objectif à retirer (1 à {0}) : `suivi retire 2`.": {
+    "en": "Give the number of the goal to remove (1 to {0}): `suivi retire 2`.",
+    "de": "Gib die Nummer des zu entfernenden Ziels an (1 bis {0}): `suivi retire 2`.",
+    "ja": "削除する目標の番号を指定してください（1〜{0}）：`suivi retire 2`。"
+  },
+  "Objectif retiré : {0}.": {
+    "en": "Goal removed: {0}.",
+    "de": "Ziel entfernt: {0}.",
+    "ja": "目標を削除しました：{0}。"
+  },
+  "Action inconnue « {0} » : `suivi`, `suivi ajoute …` ou `suivi retire N`.": {
+    "en": "Unknown action “{0}”: `suivi`, `suivi ajoute …` or `suivi retire N`.",
+    "de": "Unbekannte Aktion „{0}“: `suivi`, `suivi ajoute …` oder `suivi retire N`.",
+    "ja": "不明な操作「{0}」：`suivi`、`suivi ajoute …`、`suivi retire N`のいずれかを使ってください。"
+  },
+  "Aucun objectif suivi pour ce personnage.": {
+    "en": "No goal tracked for this character.",
+    "de": "Für diesen Charakter wird kein Ziel verfolgt.",
+    "ja": "このキャラクターで追跡中の目標はありません。"
+  },
+  "Ajoute-en un : `suivi ajoute gils 5000000`, `suivi ajoute niveau faucheur 100`, `suivi ajoute collection montures 50`, `suivi ajoute quete NOM`.": {
+    "en": "Add one: `suivi ajoute gils 5000000`, `suivi ajoute niveau reaper 100`, `suivi ajoute collection mounts 50`, `suivi ajoute quete NAME`.",
+    "de": "Füge eines hinzu: `suivi ajoute gils 5000000`, `suivi ajoute niveau schnitter 100`, `suivi ajoute collection reittiere 50`, `suivi ajoute quete NAME`.",
+    "ja": "追加するには：`suivi ajoute gils 5000000`、`suivi ajoute niveau リーパー 100`、`suivi ajoute collection マウント 50`、`suivi ajoute quete 名前`。"
+  },
+  "Objectifs suivis — {0}/{1} atteints · détecté.": {
+    "en": "Tracked goals — {0}/{1} reached · detected.",
+    "de": "Verfolgte Ziele — {0}/{1} erreicht · erkannt.",
+    "ja": "追跡中の目標 — {0}/{1}を達成 · 検出済み。"
+  },
+  "  {0}. [{1}] {2} — {3}": {
+    "en": "  {0}. [{1}] {2} — {3}",
+    "de": "  {0}. [{1}] {2} — {3}",
+    "ja": "  {0}. [{1}] {2} — {3}"
+  },
+  "Retirer : `suivi retire N`. Les alertes signalent un objectif atteint (`ff14 --veille`).": {
+    "en": "Remove: `suivi retire N`. Alerts report a reached goal (`ff14 --veille`).",
+    "de": "Entfernen: `suivi retire N`. Hinweise melden ein erreichtes Ziel (`ff14 --veille`).",
+    "ja": "削除：`suivi retire N`。目標を達成するとアラートで通知されます（`ff14 --veille`）。"
+  },
+  "rappel": {
+    "en": "reminder",
+    "de": "Erinnerung",
+    "ja": "リマインダー"
+  },
+  "non lu": {
+    "en": "not read",
+    "de": "nicht gelesen",
+    "ja": "未取得"
+  },
+  "{0}/{1} ({2:0} %) — atteint": {
+    "en": "{0}/{1} ({2:0} %) — reached",
+    "de": "{0}/{1} ({2:0} %) — erreicht",
+    "ja": "{0}/{1}（{2:0}％）— 達成"
+  },
+  "{0}/{1} ({2:0} %) — reste {3}": {
+    "en": "{0}/{1} ({2:0} %) — {3} to go",
+    "de": "{0}/{1} ({2:0} %) — noch {3}",
+    "ja": "{0}/{1}（{2:0}％）— 残り{3}"
+  },
+  "objet #{0}": {
+    "en": "item #{0}",
+    "de": "Gegenstand #{0}",
+    "ja": "アイテム #{0}"
+  },
+  "Gils": {
+    "en": "Gil",
+    "de": "Gil",
+    "ja": "ギル"
+  },
+  "Points du Gold Saucer": {
+    "en": "Gold Saucer Points",
+    "de": "Gold-Saucer-Punkte",
+    "ja": "ゴールドソーサーのMGP"
+  },
+  "Niveau {0}": {
+    "en": "Level {0}",
+    "de": "Stufe {0}",
+    "ja": "Lv {0}"
+  },
+  "Collection {0}": {
+    "en": "Collection {0}",
+    "de": "Sammlung {0}",
+    "ja": "コレクション {0}"
+  },
+  "Rang {0}": {
+    "en": "Rank {0}",
+    "de": "Rang {0}",
+    "ja": "ランク {0}"
+  },
+  "Quête « {0} »": {
+    "en": "Quest “{0}”",
+    "de": "Quest „{0}“",
+    "ja": "クエスト「{0}」"
+  },
+  "Indique le type d’objectif.": {
+    "en": "Give the type of goal.",
+    "de": "Gib die Art des Ziels an.",
+    "ja": "目標の種類を指定してください。"
+  },
+  "Indique le montant : `suivi ajoute gils 5000000`.": {
+    "en": "Give the amount: `suivi ajoute gils 5000000`.",
+    "de": "Gib den Betrag an: `suivi ajoute gils 5000000`.",
+    "ja": "金額を指定してください：`suivi ajoute gils 5000000`。"
+  },
+  "Indique le montant : `suivi ajoute pgs 1000000`.": {
+    "en": "Give the amount: `suivi ajoute pgs 1000000`.",
+    "de": "Gib den Betrag an: `suivi ajoute pgs 1000000`.",
+    "ja": "金額を指定してください：`suivi ajoute pgs 1000000`。"
+  },
+  "Indique le job et le niveau : `suivi ajoute niveau faucheur 100`.": {
+    "en": "Give the job and the level: `suivi ajoute niveau reaper 100`.",
+    "de": "Gib den Job und die Stufe an: `suivi ajoute niveau schnitter 100`.",
+    "ja": "ジョブとレベルを指定してください：`suivi ajoute niveau リーパー 100`。"
+  },
+  "Job inconnu « {0} ».": {
+    "en": "Unknown job “{0}”.",
+    "de": "Unbekannter Job „{0}“.",
+    "ja": "不明なジョブ「{0}」です。"
+  },
+  "Indique la monnaie et la quantité : `suivi ajoute monnaie Mémoquartz allagois poétique 2000`.": {
+    "en": "Give the currency and the amount: `suivi ajoute monnaie Allagan Tomestone of Poetics 2000`.",
+    "de": "Gib die Währung und die Menge an: `suivi ajoute monnaie Allagischer Stein der Poesie 2000`.",
+    "ja": "通貨と数量を指定してください：`suivi ajoute monnaie アラガンストーン：詩学 2000`。"
+  },
+  "Monnaie inconnue « {0} ».": {
+    "en": "Unknown currency “{0}”.",
+    "de": "Unbekannte Währung „{0}“.",
+    "ja": "不明な通貨「{0}」です。"
+  },
+  "Indique la collection et le nombre visé : `suivi ajoute collection montures 50`.": {
+    "en": "Give the collection and the target number: `suivi ajoute collection mounts 50`.",
+    "de": "Gib die Sammlung und die Zielanzahl an: `suivi ajoute collection reittiere 50`.",
+    "ja": "コレクションと目標数を指定してください：`suivi ajoute collection マウント 50`。"
+  },
+  "Collections non lues pour l’instant : réessaie une fois le personnage chargé.": {
+    "en": "Collections not read yet: try again once the character has loaded.",
+    "de": "Sammlungen noch nicht gelesen: versuche es erneut, sobald der Charakter geladen ist.",
+    "ja": "コレクションはまだ読み取れません。キャラクターの読み込み後にもう一度お試しください。"
+  },
+  "Collection inconnue « {0} ». Possibles : {1}.": {
+    "en": "Unknown collection “{0}”. Possible: {1}.",
+    "de": "Unbekannte Sammlung „{0}“. Möglich: {1}.",
+    "ja": "不明なコレクション「{0}」です。候補：{1}。"
+  },
+  "Indique le peuple et le rang : `suivi ajoute reputation Sylphes 4`.": {
+    "en": "Give the tribe and the rank: `suivi ajoute reputation Sylphs 4`.",
+    "de": "Gib den Stamm und den Rang an: `suivi ajoute reputation Sylphen 4`.",
+    "ja": "蛮族とランクを指定してください：`suivi ajoute reputation シルフ族 4`。"
+  },
+  "Peuple inconnu « {0} ».": {
+    "en": "Unknown tribe “{0}”.",
+    "de": "Unbekannter Stamm „{0}“.",
+    "ja": "不明な蛮族「{0}」です。"
+  },
+  "Quête introuvable « {0} » (nom exact du jeu).": {
+    "en": "Quest “{0}” not found (exact game name).",
+    "de": "Quest „{0}“ nicht gefunden (genauer Spielname).",
+    "ja": "クエスト「{0}」が見つかりません（ゲーム内の正確な名称で指定してください）。"
+  },
+  "Indique le texte : `suivi ajoute note …`.": {
+    "en": "Give the text: `suivi ajoute note …`.",
+    "de": "Gib den Text an: `suivi ajoute note …`.",
+    "ja": "テキストを指定してください：`suivi ajoute note …`。"
+  },
+  "Type d’objectif inconnu « {0} » (gils, pgs, niveau, monnaie, collection, quete, reputation, note).": {
+    "en": "Unknown goal type “{0}” (gils, pgs, niveau, monnaie, collection, quete, reputation, note).",
+    "de": "Unbekannte Zielart „{0}“ (gils, pgs, niveau, monnaie, collection, quete, reputation, note).",
+    "ja": "不明な目標の種類「{0}」です（gils、pgs、niveau、monnaie、collection、quete、reputation、note）。"
+  },
+  "Quêtes des peuples alliés": {
+    "en": "Beast tribe quests",
+    "de": "Stammesquests",
+    "ja": "蛮族クエスト"
+  },
+  "réputation (montures, mobilier), monnaies de peuple, gils": {
+    "en": "reputation (mounts, furnishings), tribe currencies, gil",
+    "de": "Ruf (Reittiere, Einrichtung), Stammeswährungen, Gil",
+    "ja": "親密度（マウント、家具）、蛮族通貨、ギル"
+  },
+  "12 quêtes par jour au total, chez les peuples alliés débloqués.": {
+    "en": "12 quests per day in total, among the unlocked beast tribes.",
+    "de": "Insgesamt 12 Quests pro Tag bei den freigeschalteten Stämmen.",
+    "ja": "解放済みの蛮族のクエストを、1日合計12件まで。"
+  },
+  "12 quêtes par jour, tous peuples confondus": {
+    "en": "12 quests per day, all tribes combined",
+    "de": "12 Quests pro Tag, alle Stämme zusammen",
+    "ja": "1日12件（全蛮族の合計）"
+  },
+  "Contrats de chasse quotidiens": {
+    "en": "Daily hunt bills",
+    "de": "Tägliche Jagdscheine",
+    "ja": "デイリー手配書"
+  },
+  "sceaux alliés, centurio ou insignes de chasse, expérience": {
+    "en": "allied seals, centurio seals or hunt insignia, experience",
+    "de": "Verbündetensiegel, Centurio-Siegel oder Jagdabzeichen, Erfahrung",
+    "ja": "同盟軍シール、センチュリオシール、討伐証、経験値"
+  },
+  "Contrats auprès des responsables de chasse de chaque extension, puis `ffxiv-guide chasse`.": {
+    "en": "Bills from the hunt clerks of each expansion, then `ffxiv-guide chasse`.",
+    "de": "Jagdscheine bei den Jagdleitern jeder Erweiterung, dann `ffxiv-guide chasse`.",
+    "ja": "各拡張パッケージの手配担当から手配書を受け取り、`ffxiv-guide chasse`を実行。"
+  },
+  "aucun contrat quotidien en main : déjà rendu ou pas encore pris (le jeu ne dit pas lequel)": {
+    "en": "no daily bill in hand: already turned in or not taken yet (the game does not say which)",
+    "de": "kein Tages-Jagdschein im Besitz: bereits abgegeben oder noch nicht angenommen (das Spiel sagt nicht, was zutrifft)",
+    "ja": "所持中のデイリー手配書なし：提出済みか未受注か（ゲームからは判別不可）"
+  },
+  "1 contrat par niveau et par extension, chaque jour": {
+    "en": "1 bill per level and per expansion, each day",
+    "de": "1 Jagdschein pro Stufe und Erweiterung, jeden Tag",
+    "ja": "毎日、拡張パッケージごと・レベル帯ごとに1枚"
+  },
+  "Mini Cactpot": {
+    "en": "Mini Cactpot",
+    "de": "Mini-Cactpot",
+    "ja": "ミニカクタポット"
+  },
+  "PGS (jusqu’à 10 000 par ticket)": {
+    "en": "MGP (up to 10,000 per ticket)",
+    "de": "MGP (bis zu 10.000 pro Los)",
+    "ja": "MGP（1枚あたり最大10,000）"
+  },
+  "Guichet du Cactpot au Gold Saucer. Note chaque ticket avec `activite mini-cactpot +1`.": {
+    "en": "Cactpot booth at the Gold Saucer. Note each ticket with `activite mini-cactpot +1`.",
+    "de": "Cactpot-Schalter im Gold Saucer. Notiere jedes Los mit `activite mini-cactpot +1`.",
+    "ja": "ゴールドソーサーのカクタポット窓口。チケットごとに`activite mini-cactpot +1`で記録してください。"
+  },
+  "tickets non lisibles en jeu : `activite mini-cactpot +1` après chaque ticket": {
+    "en": "tickets not readable in game: `activite mini-cactpot +1` after each ticket",
+    "de": "Lose im Spiel nicht lesbar: `activite mini-cactpot +1` nach jedem Los",
+    "ja": "チケットはゲーム内で読み取れません：チケットごとに`activite mini-cactpot +1`"
+  },
+  "3 tickets par jour": {
+    "en": "3 tickets per day",
+    "de": "3 Lose pro Tag",
+    "ja": "1日3枚"
+  },
+  "Gold Saucer": {
+    "en": "Gold Saucer",
+    "de": "Gold Saucer",
+    "ja": "ゴールドソーサー"
+  },
+  "Approvisionnement de la Grande Compagnie": {
+    "en": "Grand Company provisioning",
+    "de": "Versorgung der Staatlichen Gesellschaft",
+    "ja": "グランドカンパニーの調達"
+  },
+  "expérience d’artisan et de récolteur, sceaux de compagnie": {
+    "en": "crafter and gatherer experience, Grand Company seals",
+    "de": "Erfahrung für Handwerker und Sammler, Gesellschaftssiegel",
+    "ja": "クラフター・ギャザラーの経験値、グランドカンパニーシール"
+  },
+  "Missions d’approvisionnement et de ravitaillement au bureau du personnel de ta compagnie.": {
+    "en": "Provisioning and supply missions at your Grand Company’s personnel officer.",
+    "de": "Versorgungs- und Beschaffungsaufträge beim Personalbüro deiner Gesellschaft.",
+    "ja": "所属グランドカンパニーの人事担当で、調達・補給任務を行う。"
+  },
+  "non lisible en jeu : `activite approvisionnement fait` une fois les remises faites": {
+    "en": "not readable in game: `activite approvisionnement fait` once the turn-ins are done",
+    "de": "im Spiel nicht lesbar: `activite approvisionnement fait`, sobald die Abgaben erledigt sind",
+    "ja": "ゲーム内では読み取れません：納品が終わったら`activite approvisionnement fait`"
+  },
+  "1 remise par objet demandé et par jour (remise à zéro de la Grande Compagnie)": {
+    "en": "1 turn-in per requested item per day (Grand Company reset)",
+    "de": "1 Abgabe pro verlangtem Gegenstand und Tag (Reset der Staatlichen Gesellschaft)",
+    "ja": "依頼アイテムごとに1日1回納品可能（グランドカンパニーのリセット）"
+  },
+  "Carte au trésor à récolter": {
+    "en": "Gatherable treasure map",
+    "de": "Sammelbare Schatzkarte",
+    "ja": "採集で入手する宝の地図"
+  },
+  "une vieille carte (à ouvrir ou à revendre)": {
+    "en": "an old map (to open or to resell)",
+    "de": "eine alte Karte (zum Öffnen oder Weiterverkaufen)",
+    "ja": "古い地図（開封または転売用）"
+  },
+  "Une carte au plus toutes les 18 h en récolte (points de niveau 40 ou plus). Les cartes achetées n’ont pas de délai.": {
+    "en": "At most one map every 18 h from gathering (level 40+ nodes). Bought maps have no delay.",
+    "de": "Höchstens eine Karte alle 18 Std. beim Sammeln (Sammelpunkte ab Stufe 40). Gekaufte Karten haben keine Wartezeit.",
+    "ja": "採集で入手できる地図は18時間に最大1枚（Lv40以上の採集ポイント）。購入した地図に待機時間はありません。"
+  },
+  "1 carte récoltée toutes les 18 h (délai partagé entre récolteurs)": {
+    "en": "1 gathered map every 18 h (cooldown shared between gatherers)",
+    "de": "1 gesammelte Karte alle 18 Std. (Wartezeit für alle Sammler gemeinsam)",
+    "ja": "18時間に1枚（ギャザラー共通の待機時間）"
+  },
+  "Servants (tâches et ventes)": {
+    "en": "Retainers (ventures and sales)",
+    "de": "Gehilfen (Aufgaben und Verkäufe)",
+    "ja": "リテイナー（ベンチャーと販売）"
+  },
+  "gils, matériaux, objets rares des tâches": {
+    "en": "gil, materials, rare items from ventures",
+    "de": "Gil, Materialien, seltene Gegenstände aus Aufgaben",
+    "ja": "ギル、素材、ベンチャーで得られるレアアイテム"
+  },
+  "Sonnette d’appel : relance les tâches terminées et vérifie les ventes.": {
+    "en": "Summoning bell: restart finished ventures and check sales.",
+    "de": "Rufglocke: starte abgeschlossene Aufgaben neu und prüfe die Verkäufe.",
+    "ja": "呼び鈴：完了したベンチャーを再開し、販売状況を確認する。"
+  },
+  "liste des servants pas encore chargée par le jeu : passe à une sonnette d’appel": {
+    "en": "retainer list not loaded by the game yet: go to a summoning bell",
+    "de": "Gehilfenliste vom Spiel noch nicht geladen: geh zu einer Rufglocke",
+    "ja": "リテイナー一覧がまだゲームに読み込まれていません：呼び鈴まで行ってください"
+  },
+  "tâches de 1 h ou 18 h": {
+    "en": "1 h or 18 h ventures",
+    "de": "Aufgaben von 1 Std. oder 18 Std.",
+    "ja": "1時間または18時間のベンチャー"
+  },
+  "expérience (surtout artisans et récolteurs), gils": {
+    "en": "experience (mostly crafters and gatherers), gil",
+    "de": "Erfahrung (vor allem Handwerker und Sammler), Gil",
+    "ja": "経験値（主にクラフターとギャザラー）、ギル"
+  },
+  "Bureau des mandats de chaque zone.": {
+    "en": "Levequest office of each zone.",
+    "de": "Gildenauftragsbüro jedes Gebiets.",
+    "ja": "各エリアのリーヴ受付。"
+  },
+  "+3 mandats toutes les 12 h, 100 au maximum": {
+    "en": "+3 levequests every 12 h, 100 at most",
+    "de": "+3 Gildenaufträge alle 12 Std., höchstens 100",
+    "ja": "12時間ごとにリーヴ+3、最大100"
+  },
+  "Entraînements de l’escadron": {
+    "en": "Squadron training",
+    "de": "Trupp-Training",
+    "ja": "分隊の訓練"
+  },
+  "expérience d’escadron": {
+    "en": "squadron experience",
+    "de": "Trupp-Erfahrung",
+    "ja": "分隊の経験値"
+  },
+  "Tableau d’entraînement de la caserne ; impossible pendant une mission.": {
+    "en": "Barracks training board; not possible during a mission.",
+    "de": "Trainingstafel der Kaserne; während einer Mission nicht möglich.",
+    "ja": "兵舎の訓練掲示板。任務中は実行できません。"
+  },
+  "non lisible en jeu : `activite escadron-entrainement +1` par entraînement": {
+    "en": "not readable in game: `activite escadron-entrainement +1` per training",
+    "de": "im Spiel nicht lesbar: `activite escadron-entrainement +1` pro Training",
+    "ja": "ゲーム内では読み取れません：訓練ごとに`activite escadron-entrainement +1`"
+  },
+  "3 entraînements par jour (remise à zéro de la Grande Compagnie)": {
+    "en": "3 trainings per day (Grand Company reset)",
+    "de": "3 Trainings pro Tag (Reset der Staatlichen Gesellschaft)",
+    "ja": "1日3回の訓練（グランドカンパニーのリセット）"
+  },
+  "Carnet de vignettes de Khloé": {
+    "en": "Khloé’s sticker journal",
+    "de": "Khloés Sticker-Journal",
+    "ja": "クロエのシールジャーナル"
+  },
+  "expérience, objets au choix, PGS": {
+    "en": "experience, items of your choice, MGP",
+    "de": "Erfahrung, Gegenstände zur Auswahl, MGP",
+    "ja": "経験値、選択式のアイテム、MGP"
+  },
+  "Prends le carnet auprès de Khloé à Idyllée, complète 9 vignettes et rends-le avant son expiration.": {
+    "en": "Take the journal from Khloé in Idyllshire, complete 9 stickers and turn it in before it expires.",
+    "de": "Hol dir das Journal bei Khloé in Frohehalde, schließe 9 Sticker ab und gib es vor Ablauf zurück.",
+    "ja": "イディルシャイアのクロエからジャーナルを受け取り、シールを9枚集めて期限内に提出する。"
+  },
+  "pas de carnet en main : rendu cette semaine ou pas encore pris (non lisible) — `activite carnet-khloe fait` une fois rendu": {
+    "en": "no journal in hand: turned in this week or not taken yet (not readable) — `activite carnet-khloe fait` once turned in",
+    "de": "kein Journal im Besitz: diese Woche abgegeben oder noch nicht geholt (nicht lesbar) — `activite carnet-khloe fait` nach der Abgabe",
+    "ja": "ジャーナルを所持していません：今週提出済みか未受領か（判別不可）— 提出後に`activite carnet-khloe fait`"
+  },
+  "un nouveau carnet chaque mardi ; un carnet se garde deux semaines": {
+    "en": "a new journal every Tuesday; a journal can be kept for two weeks",
+    "de": "jeden Dienstag ein neues Journal; ein Journal bleibt zwei Wochen gültig",
+    "ja": "毎週火曜に新しいジャーナル。1冊は2週間所持できます"
+  },
+  "Livraisons spéciales": {
+    "en": "Custom Deliveries",
+    "de": "Sonderlieferungen",
+    "ja": "特別納品"
+  },
+  "gils, expérience, assignats d’artisan et de récolteur": {
+    "en": "gil, experience, crafter and gatherer scrips",
+    "de": "Gil, Erfahrung, Handwerker- und Sammlerwährung",
+    "ja": "ギル、経験値、クラフター・ギャザラーのスクリップ"
+  },
+  "Clients de livraisons spéciales débloqués, chacun par sa quête.": {
+    "en": "Unlocked Custom Delivery clients, each through its own quest.",
+    "de": "Freigeschaltete Kunden für Sonderlieferungen, jeder über seine eigene Quest.",
+    "ja": "解放済みの特別納品の依頼主（それぞれ専用クエストで解放）。"
+  },
+  "12 livraisons par semaine au total, 6 par client": {
+    "en": "12 deliveries per week in total, 6 per client",
+    "de": "Insgesamt 12 Lieferungen pro Woche, 6 pro Kunde",
+    "ja": "週に合計12件、依頼主ごとに6件まで"
+  },
+  "Mémoquartz plafonnés": {
+    "en": "Capped tomestones",
+    "de": "Begrenzte Steine",
+    "ja": "上限付きトームストーン"
+  },
+  "équipement de la saison": {
+    "en": "gear of the season",
+    "de": "Ausrüstung der Saison",
+    "ja": "シーズンの装備"
+  },
+  "Missions aléatoires et contenus de fin de jeu jusqu’au plafond hebdomadaire.": {
+    "en": "Duty Roulette and endgame content up to the weekly cap.",
+    "de": "Zufallsinhalte und Endgame-Inhalte bis zum Wochenlimit.",
+    "ja": "ルーレットやエンドコンテンツで週間上限まで。"
+  },
+  "plafond hebdomadaire du mémoquartz courant": {
+    "en": "weekly cap of the current tomestone",
+    "de": "Wochenlimit des aktuellen Steins",
+    "ja": "現行トームストーンの週間上限"
+  },
+  "Contrats de chasse d’élite": {
+    "en": "Elite hunt bills",
+    "de": "Elite-Jagdscheine",
+    "ja": "エリート手配書"
+  },
+  "sceaux alliés, centurio ou insignes de chasse": {
+    "en": "allied seals, centurio seals or hunt insignia",
+    "de": "Verbündetensiegel, Centurio-Siegel oder Jagdabzeichen",
+    "ja": "同盟軍シール、センチュリオシール、討伐証"
+  },
+  "Un contrat d’élite (rang B) par semaine et par extension.": {
+    "en": "One elite bill (rank B) per week and per expansion.",
+    "de": "Ein Elite-Jagdschein (Rang B) pro Woche und Erweiterung.",
+    "ja": "週に拡張パッケージごとにエリート手配書（Bランク）1枚。"
+  },
+  "aucun contrat d’élite en main : déjà rendu ou pas encore pris (non lisible)": {
+    "en": "no elite bill in hand: already turned in or not taken yet (not readable)",
+    "de": "kein Elite-Jagdschein im Besitz: bereits abgegeben oder noch nicht angenommen (nicht lesbar)",
+    "ja": "所持中のエリート手配書なし：提出済みか未受注か（判別不可）"
+  },
+  "1 contrat d’élite par extension et par semaine": {
+    "en": "1 elite bill per expansion per week",
+    "de": "1 Elite-Jagdschein pro Erweiterung und Woche",
+    "ja": "週に拡張パッケージごとにエリート手配書1枚"
+  },
+  "Revue de mode": {
+    "en": "Fashion Report",
+    "de": "Mode-Report",
+    "ja": "ファッションチェック"
+  },
+  "60 000 PGS (80 points ou plus)": {
+    "en": "60,000 MGP (80 points or more)",
+    "de": "60.000 MGP (80 Punkte oder mehr)",
+    "ja": "60,000 MGP（80点以上）"
+  },
+  "Masque de la Rosée au Gold Saucer, du vendredi à la remise à zéro du mardi. Non lisible : note-la à la main.": {
+    "en": "Masked Dew at the Gold Saucer, from Friday until the Tuesday reset. Not readable: note it by hand.",
+    "de": "Taumaske im Gold Saucer, von Freitag bis zum Reset am Dienstag. Nicht lesbar: notiere es von Hand.",
+    "ja": "ゴールドソーサーのファッションチェック。金曜からリセット（火曜）まで。読み取れないため手動で記録してください。"
+  },
+  "1 jugement noté par semaine": {
+    "en": "1 judged entry per week",
+    "de": "1 bewertete Einreichung pro Woche",
+    "ja": "週に1回の審査"
+  },
+  "revue de mode": {
+    "en": "Fashion Report",
+    "de": "Mode-Report",
+    "ja": "ファッションチェック"
+  },
+  "Jumbo Cactpot": {
+    "en": "Jumbo Cactpot",
+    "de": "Jumbo-Cactpot",
+    "ja": "ジャンボカクタポット"
+  },
+  "PGS (gros lot cumulatif)": {
+    "en": "MGP (cumulative jackpot)",
+    "de": "MGP (kumulativer Jackpot)",
+    "ja": "MGP（キャリーオーバー方式の大当たり）"
+  },
+  "Guichet du Jumbo Cactpot au Gold Saucer, tirage le samedi soir. Note chaque billet avec `activite jumbo-cactpot +1`.": {
+    "en": "Jumbo Cactpot booth at the Gold Saucer, draw on Saturday evening. Note each ticket with `activite jumbo-cactpot +1`.",
+    "de": "Jumbo-Cactpot-Schalter im Gold Saucer, Ziehung am Samstagabend. Notiere jedes Los mit `activite jumbo-cactpot +1`.",
+    "ja": "ゴールドソーサーのジャンボカクタポット窓口。抽選は土曜の夜。チケットごとに`activite jumbo-cactpot +1`で記録してください。"
+  },
+  "billets non lisibles en jeu : `activite jumbo-cactpot +1` après chaque billet": {
+    "en": "tickets not readable in game: `activite jumbo-cactpot +1` after each ticket",
+    "de": "Lose im Spiel nicht lesbar: `activite jumbo-cactpot +1` nach jedem Los",
+    "ja": "チケットはゲーム内で読み取れません：チケットごとに`activite jumbo-cactpot +1`"
+  },
+  "3 billets par semaine": {
+    "en": "3 tickets per week",
+    "de": "3 Lose pro Woche",
+    "ja": "週3枚"
+  },
+  "Butin des raids de la saison": {
+    "en": "Loot from the season’s raids",
+    "de": "Beute der Raids der Saison",
+    "ja": "シーズンのレイドの戦利品"
+  },
+  "équipement et jetons de la saison": {
+    "en": "gear and tokens of the season",
+    "de": "Ausrüstung und Wertmarken der Saison",
+    "ja": "シーズンの装備とトークン"
+  },
+  "Un butin par semaine et par étage. Le verrouillage n’est pas lisible : note chaque étage avec `activite raids +1`.": {
+    "en": "One loot per week and per floor. The lockout is not readable: note each floor with `activite raids +1`.",
+    "de": "Eine Beute pro Woche und Etage. Die Sperre ist nicht lesbar: notiere jede Etage mit `activite raids +1`.",
+    "ja": "戦利品は週に1階層ごと1回。ロックアウトは読み取れないため、階層ごとに`activite raids +1`で記録してください。"
+  },
+  "verrouillage du butin non lisible : `activite raids +1` par étage terminé": {
+    "en": "loot lockout not readable: `activite raids +1` per cleared floor",
+    "de": "Beutesperre nicht lesbar: `activite raids +1` pro abgeschlossener Etage",
+    "ja": "戦利品のロックアウトは読み取れません：クリアした階層ごとに`activite raids +1`"
+  },
+  "1 butin par étage et par semaine": {
+    "en": "1 loot per floor per week",
+    "de": "1 Beute pro Etage und Woche",
+    "ja": "週に階層ごと1回"
+  },
+  "Journal des défis": {
+    "en": "Challenge Log",
+    "de": "Herausforderungs-Log",
+    "ja": "チャレンジログ"
+  },
+  "expérience, gils, PGS": {
+    "en": "experience, gil, MGP",
+    "de": "Erfahrung, Gil, MGP",
+    "ja": "経験値、ギル、MGP"
+  },
+  "Se remplit en jouant (menu Journal des défis).": {
+    "en": "Fills up as you play (Challenge Log menu).",
+    "de": "Füllt sich beim Spielen (Menü Herausforderungs-Log).",
+    "ja": "プレイ中に自動で進行します（チャレンジログのメニュー）。"
+  },
+  "défis remis à zéro chaque mardi": {
+    "en": "challenges reset every Tuesday",
+    "de": "Herausforderungen werden jeden Dienstag zurückgesetzt",
+    "ja": "チャレンジは毎週火曜にリセット"
+  },
+  "JcJ hebdomadaire (Front)": {
+    "en": "Weekly PvP (Frontline)",
+    "de": "Wöchentliches PvP (Frontlinie)",
+    "ja": "ウィークリーPvP（フロントライン）"
+  },
+  "expérience de série JcJ, marques de loup": {
+    "en": "PvP series experience, Wolf Marks",
+    "de": "PvP-Serien-Erfahrung, Wolfsmarken",
+    "ja": "PvPシリーズ経験値、ウルフマーク"
+  },
+  "Le défi quotidien de Front est suivi avec les missions aléatoires ; ici, les parties de Front de la semaine.": {
+    "en": "The daily Frontline challenge is tracked with the duty roulettes; here, the week’s Frontline matches.",
+    "de": "Die tägliche Frontlinien-Herausforderung wird bei den Zufallsinhalten geführt; hier die Frontlinien-Partien der Woche.",
+    "ja": "デイリーのフロントラインはルーレットと一緒に追跡されます。ここでは今週のフロントラインの対戦数を表示します。"
+  },
+  "aucune limite ; récompenses de série JcJ": {
+    "en": "no limit; PvP series rewards",
+    "de": "keine Begrenzung; PvP-Serien-Belohnungen",
+    "ja": "制限なし。PvPシリーズの報酬"
+  },
+  "Mission prioritaire de l’escadron": {
+    "en": "Squadron priority mission",
+    "de": "Prioritätsmission des Trupps",
+    "ja": "分隊の優先任務"
+  },
+  "manuels d’escadron, sceaux de compagnie": {
+    "en": "squadron manuals, Grand Company seals",
+    "de": "Trupp-Handbücher, Gesellschaftssiegel",
+    "ja": "分隊の教本、グランドカンパニーシール"
+  },
+  "Bureau de l’escadron de ta Grande Compagnie. Une seule mission prioritaire par semaine ; une mission dure 18 h.": {
+    "en": "Squadron office of your Grand Company. Only one priority mission per week; a mission lasts 18 h.",
+    "de": "Trupp-Büro deiner Staatlichen Gesellschaft. Nur eine Prioritätsmission pro Woche; eine Mission dauert 18 Std.",
+    "ja": "所属グランドカンパニーの分隊担当。優先任務は週1回のみ。任務は18時間かかります。"
+  },
+  "non lisible en jeu : `activite escadron-prioritaire fait`": {
+    "en": "not readable in game: `activite escadron-prioritaire fait`",
+    "de": "im Spiel nicht lesbar: `activite escadron-prioritaire fait`",
+    "ja": "ゲーム内では読み取れません：`activite escadron-prioritaire fait`"
+  },
+  "1 mission prioritaire par semaine": {
+    "en": "1 priority mission per week",
+    "de": "1 Prioritätsmission pro Woche",
+    "ja": "週に優先任務1回"
+  },
+  "Carnaval masqué (mage bleu)": {
+    "en": "Masked Carnivale (Blue Mage)",
+    "de": "Maskenkarneval (Blaumagier)",
+    "ja": "マスクカーニバル（青魔道士）"
+  },
+  "marques d’Allagan, montures et équipement de mage bleu": {
+    "en": "Allagan tomestones, mounts and Blue Mage gear",
+    "de": "Allagische Münzen, Reittiere und Blaumagier-Ausrüstung",
+    "ja": "アラガンの紋章、マウント、青魔道士の装備"
+  },
+  "Trois défis ciblés par semaine au Carnaval masqué d’Ul’dah. Non lisibles : note-les avec `activite carnaval-masque +1`.": {
+    "en": "Three targeted challenges per week at the Masked Carnivale in Ul’dah. Not readable: note them with `activite carnaval-masque +1`.",
+    "de": "Drei gezielte Herausforderungen pro Woche beim Maskenkarneval in Ul’dah. Nicht lesbar: notiere sie mit `activite carnaval-masque +1`.",
+    "ja": "ウルダハのマスクカーニバルで、週3回の指定ターゲットの挑戦。読み取れないため`activite carnaval-masque +1`で記録してください。"
+  },
+  "défis hebdomadaires non lisibles : `activite carnaval-masque +1`": {
+    "en": "weekly challenges not readable: `activite carnaval-masque +1`",
+    "de": "Wochen-Herausforderungen nicht lesbar: `activite carnaval-masque +1`",
+    "ja": "ウィークリーの挑戦は読み取れません：`activite carnaval-masque +1`"
+  },
+  "3 défis ciblés par semaine": {
+    "en": "3 targeted challenges per week",
+    "de": "3 gezielte Herausforderungen pro Woche",
+    "ja": "週に3回の指定ターゲット挑戦"
+  },
+  "Défi irréel": {
+    "en": "Unreal Trial",
+    "de": "Trugbild-Prüfung",
+    "ja": "幻討滅戦"
+  },
+  "feuilles de faux-semblant (montures, mobilier)": {
+    "en": "Faux Leaves (mounts, furnishings)",
+    "de": "Trugbild-Blätter (Reittiere, Einrichtung)",
+    "ja": "幻影の葉（マウント、家具）"
+  },
+  "Défi irréel de la période, dans l’outil de mission.": {
+    "en": "The current Unreal Trial, in the Duty Finder.",
+    "de": "Die aktuelle Trugbild-Prüfung, in der Inhaltssuche.",
+    "ja": "期間中の幻討滅戦。コンテンツファインダーから挑戦できます。"
+  },
+  "victoires non lisibles : `activite defi-irreel +1`": {
+    "en": "victories not readable: `activite defi-irreel +1`",
+    "de": "Siege nicht lesbar: `activite defi-irreel +1`",
+    "ja": "勝利数は読み取れません：`activite defi-irreel +1`"
+  },
+  "récompense limitée à quelques victoires par semaine": {
+    "en": "reward limited to a few victories per week",
+    "de": "Belohnung auf wenige Siege pro Woche begrenzt",
+    "ja": "報酬は週に数回の勝利まで"
+  },
+  "Rôle recherché": {
+    "en": "Role in demand",
+    "de": "Gesuchte Rolle",
+    "ja": "不足ロール（ロールボーナス）"
+  },
+  "bonus de gils et d’expérience, parfois une monture ou un mini-familier": {
+    "en": "gil and experience bonus, sometimes a mount or a minion",
+    "de": "Gil- und Erfahrungsbonus, manchmal ein Reittier oder ein Begleiter",
+    "ja": "ギルと経験値のボーナス、まれにマウントやミニオン"
+  },
+  "Bonus à chaque mission aléatoire terminée dans le rôle en manque (icône dans l’outil de mission). Pas de limite quotidienne.": {
+    "en": "Bonus for each duty roulette completed in the role in demand (icon in the Duty Finder). No daily limit.",
+    "de": "Bonus für jeden abgeschlossenen Zufallsinhalt in der gesuchten Rolle (Symbol in der Inhaltssuche). Kein Tageslimit.",
+    "ja": "不足しているロール（コンテンツファインダーにアイコン表示）でルーレットを完了するたびにボーナス。1日の上限なし。"
+  },
+  "aucune limite": {
+    "en": "no limit",
+    "de": "keine Begrenzung",
+    "ja": "制限なし"
+  },
+  "Cartes au trésor en main": {
+    "en": "Treasure maps in hand",
+    "de": "Schatzkarten im Besitz",
+    "ja": "所持中の宝の地図"
+  },
+  "gils, matériaux, accès aux donjons de trésor": {
+    "en": "gil, materials, access to treasure dungeons",
+    "de": "Gil, Materialien, Zugang zu Schatz-Dungeons",
+    "ja": "ギル、素材、宝物庫への入場"
+  },
+  "Déchiffre une carte (une seule déchiffrée à la fois), puis cherche le trésor. Pas de délai pour ouvrir.": {
+    "en": "Decipher a map (only one deciphered at a time), then look for the treasure. No delay to open.",
+    "de": "Entschlüssle eine Karte (nur eine gleichzeitig), dann suche den Schatz. Keine Wartezeit zum Öffnen.",
+    "ja": "地図を解読して（同時に解読できるのは1枚のみ）宝を探す。開封に待機時間はありません。"
+  },
+  "une carte déchiffrée à la fois": {
+    "en": "one deciphered map at a time",
+    "de": "eine entschlüsselte Karte gleichzeitig",
+    "ja": "解読できる地図は同時に1枚"
+  },
+  "GATE du Gold Saucer": {
+    "en": "Gold Saucer GATEs",
+    "de": "GATEs im Gold Saucer",
+    "ja": "ゴールドソーサーのGATE"
+  },
+  "PGS": {
+    "en": "MGP",
+    "de": "MGP",
+    "ja": "MGP"
+  },
+  "Un GATE commence toutes les 20 minutes au Gold Saucer.": {
+    "en": "A GATE starts every 20 minutes at the Gold Saucer.",
+    "de": "Alle 20 Minuten beginnt im Gold Saucer ein GATE.",
+    "ja": "ゴールドソーサーでは20分ごとにGATEが始まります。"
+  },
+  "ALÉA et gemmes bicolores": {
+    "en": "FATEs and bicolor gemstones",
+    "de": "FATEs und Zweifarbige Edelsteine",
+    "ja": "FATEとバイカラージェム"
+  },
+  "gemmes bicolores (matériaux revendables), rang de zone, expérience": {
+    "en": "bicolor gemstones (resellable materials), zone rank, experience",
+    "de": "Zweifarbige Edelsteine (weiterverkaufbare Materialien), Gebietsrang, Erfahrung",
+    "ja": "バイカラージェム（転売できる素材）、エリアランク、経験値"
+  },
+  "ALÉA des zones de chaque extension ; les gemmes s’échangent auprès des marchands de gemmes.": {
+    "en": "FATEs in the zones of each expansion; gemstones are exchanged with gemstone vendors.",
+    "de": "FATEs in den Gebieten jeder Erweiterung; die Edelsteine tauscht du bei Edelstein-Händlern ein.",
+    "ja": "各拡張パッケージのエリアのFATE。ジェムはジェム交換商人で交換できます。"
+  },
+  "1 500 gemmes au maximum": {
+    "en": "1,500 gemstones at most",
+    "de": "höchstens 1.500 Edelsteine",
+    "ja": "ジェムは最大1,500個"
+  },
+  "Triple Triade": {
+    "en": "Triple Triad",
+    "de": "Triple Triad",
+    "ja": "トリプルトライアド"
+  },
+  "cartes, PGS, montures et mini-familiers": {
+    "en": "cards, MGP, mounts and minions",
+    "de": "Karten, MGP, Reittiere und Begleiter",
+    "ja": "カード、MGP、マウント、ミニオン"
+  },
+  "Parties contre les PNJ et tournois au Gold Saucer.": {
+    "en": "Matches against NPCs and tournaments at the Gold Saucer.",
+    "de": "Partien gegen NPCs und Turniere im Gold Saucer.",
+    "ja": "NPCとの対戦や、ゴールドソーサーでの大会。"
+  },
+  "expérience, gils et mémoquartz du bonus quotidien": {
+    "en": "experience, gil and tomestones from the daily bonus",
+    "de": "Erfahrung, Gil und Steine aus dem Tagesbonus",
+    "ja": "デイリーボーナスの経験値、ギル、トームストーン"
+  },
+  "expérience et gils du bonus quotidien": {
+    "en": "experience and gil from the daily bonus",
+    "de": "Erfahrung und Gil aus dem Tagesbonus",
+    "ja": "デイリーボーナスの経験値とギル"
+  },
+  "Outil de mission (Ctrl+U, onglet missions aléatoires).": {
+    "en": "Duty Finder (Ctrl+U, Duty Roulette tab).",
+    "de": "Inhaltssuche (Strg+U, Reiter Zufallsinhalte).",
+    "ja": "コンテンツファインダー（Ctrl+U、ルーレットのタブ）。"
+  },
+  "1 bonus par jour": {
+    "en": "1 bonus per day",
+    "de": "1 Bonus pro Tag",
+    "ja": "1日1回のボーナス"
+  },
+  "carnet de Khloé": {
+    "en": "Khloé’s journal",
+    "de": "Khloés Journal",
+    "ja": "クロエのジャーナル"
+  },
+  "fait": {
+    "en": "done",
+    "de": "erledigt",
+    "ja": "完了"
+  },
+  "à faire": {
+    "en": "to do",
+    "de": "zu erledigen",
+    "ja": "未完了"
+  },
+  "en cours": {
+    "en": "in progress",
+    "de": "in Arbeit",
+    "ja": "進行中"
+  },
+  "en attente": {
+    "en": "waiting",
+    "de": "wartend",
+    "ja": "待機中"
+  },
+  "pas encore disponible": {
+    "en": "not available yet",
+    "de": "noch nicht verfügbar",
+    "ja": "未解放"
+  },
+  "répétable": {
+    "en": "repeatable",
+    "de": "wiederholbar",
+    "ja": "繰り返し可能"
+  },
+  "détecté": {
+    "en": "detected",
+    "de": "erkannt",
+    "ja": "検出済み"
+  },
+  "calculé": {
+    "en": "computed",
+    "de": "berechnet",
+    "ja": "計算値"
+  },
+  "confirmé à la main": {
+    "en": "confirmed by hand",
+    "de": "von Hand bestätigt",
+    "ja": "手動で確認済み"
+  },
+  "non lisible": {
+    "en": "not readable",
+    "de": "nicht lesbar",
+    "ja": "読み取り不可"
+  },
+  "À faire": {
+    "en": "To do",
+    "de": "Zu erledigen",
+    "ja": "未完了"
+  },
+  "En cours": {
+    "en": "In progress",
+    "de": "In Arbeit",
+    "ja": "進行中"
+  },
+  "À vérifier (non lisible en jeu)": {
+    "en": "To check (not readable in game)",
+    "de": "Zu prüfen (im Spiel nicht lesbar)",
+    "ja": "要確認（ゲーム内で読み取り不可）"
+  },
+  "En attente d’un minuteur ou d’une ouverture": {
+    "en": "Waiting for a timer or an opening",
+    "de": "Warten auf einen Timer oder eine Öffnung",
+    "ja": "タイマーや開始待ち"
+  },
+  "Répétables, sans limite": {
+    "en": "Repeatable, no limit",
+    "de": "Wiederholbar, unbegrenzt",
+    "ja": "繰り返し可能（制限なし）"
+  },
+  "Faits": {
+    "en": "Done",
+    "de": "Erledigt",
+    "ja": "完了"
+  },
+  "Pas encore disponibles (déblocage requis)": {
+    "en": "Not available yet (unlock required)",
+    "de": "Noch nicht verfügbar (Freischaltung erforderlich)",
+    "ja": "未解放（解放が必要）"
+  },
+  "à lancer": {
+    "en": "to launch",
+    "de": "zu starten",
+    "ja": "実行する"
+  },
+  "marché": {
+    "en": "market",
+    "de": "Markt",
+    "ja": "マーケット"
+  },
+  "garanti": {
+    "en": "guaranteed",
+    "de": "garantiert",
+    "ja": "確実"
+  },
+  "hasard": {
+    "en": "chance",
+    "de": "Zufall",
+    "ja": "運"
+  },
+  "servant": {
+    "en": "retainer",
+    "de": "Gehilfe",
+    "ja": "リテイナー"
+  },
+  "plafond": {
+    "en": "cap",
+    "de": "Limit",
+    "ja": "上限"
+  },
+  "reset": {
+    "en": "reset",
+    "de": "Reset",
+    "ja": "リセット"
+  },
+  "objectif": {
+    "en": "goal",
+    "de": "Ziel",
+    "ja": "目標"
+  },
+  "carte": {
+    "en": "map",
+    "de": "Karte",
+    "ja": "地図"
+  },
+  "note": {
+    "en": "note",
+    "de": "Notiz",
+    "ja": "メモ"
+  },
+  "terminée": {
+    "en": "completed",
+    "de": "abgeschlossen",
+    "ja": "クリア済み"
+  },
+  "pas encore terminée": {
+    "en": "not completed yet",
+    "de": "noch nicht abgeschlossen",
+    "ja": "未クリア"
+  },
+  "collections, monnaies et contenus": {
+    "en": "collections, currencies and content",
+    "de": "Sammlungen, Währungen und Inhalte",
+    "ja": "コレクション、通貨、コンテンツ"
+  },
+  "jobs": {
+    "en": "jobs",
+    "de": "Jobs",
+    "ja": "ジョブ"
+  }
+}

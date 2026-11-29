@@ -21,6 +21,7 @@ internal sealed class HuntRewards
     private static readonly ConditionalWeakTable<GameCatalog, HuntRewards> Cache = [];
 
     private readonly GameCatalog data;
+    private readonly Lumina.Data.Language language = Loc.GameLanguage;
     private readonly Lazy<ILookup<uint, uint>> shopNpcs;
     private readonly Lazy<ILookup<uint, uint>> shopsByCurrency;
     private readonly Dictionary<uint, HuntMerchantData[]> merchants = [];
@@ -43,7 +44,15 @@ internal sealed class HuntRewards
         });
     }
 
-    internal static HuntRewards For(GameCatalog data) => Cache.GetValue(data, key => new HuntRewards(key));
+    /// <summary>The rewards index of the catalog, rebuilt when the answer language changes (names come from the sheets).</summary>
+    internal static HuntRewards For(GameCatalog data)
+    {
+        var rewards = Cache.GetValue(data, key => new HuntRewards(key));
+        if (rewards.language == Loc.GameLanguage)
+            return rewards;
+        Cache.Remove(data);
+        return Cache.GetValue(data, key => new HuntRewards(key));
+    }
 
     /// <summary>Reward row of a bill target; null when the sheet has no reward (row 0).</summary>
     internal (HuntRewardData Reward, HuntCurrencyData? Currency)? Of(uint rewardId)
