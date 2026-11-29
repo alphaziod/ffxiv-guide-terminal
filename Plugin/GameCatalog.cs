@@ -234,9 +234,11 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
         if (!game.Excel.SheetNames.Contains(name, StringComparer.OrdinalIgnoreCase))
             yield break;
 
+        // The journal objective shown at sequence N is the one that completes at N (seen in game: at sequence 3
+        // of "Le mal rongeur d'âme", Yaana waits in Solution Neuf, the step completing at 3, not the next one).
         var steps = quest.TodoParams
             .Select((step, slot) => (Step: step, Slot: slot))
-            .Where(entry => entry.Step.ToDoCompleteSeq > sequence)
+            .Where(entry => entry.Step.ToDoCompleteSeq >= sequence)
             .ToArray();
         if (sequence == byte.MaxValue)
         {

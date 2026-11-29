@@ -110,7 +110,9 @@ Check(chain.Length > 0, "les séries Hildibrand sont disponibles dans les donné
 var treasure = guide.Run(new(1, "objectif", "cartes au trésor 70"));
 Check(treasure.Ok && treasure.Lines.Any(x => x.Contains("gagana", StringComparison.OrdinalIgnoreCase))
     && treasure.Lines.Any(x => x.Contains("gazelle", StringComparison.OrdinalIgnoreCase) && x.Contains("inventaire 1")), "les deux cartes niveau 70 et l’inventaire");
-Check(treasure.Lines.Any(x => x.Contains("Parler à Ealdwine", StringComparison.Ordinal) && x.Contains("Haute-Noscea", StringComparison.Ordinal)), "objectif actif en français");
+// 66747 is at sequence 1: its current objective is the step completing at 1 (the miner in Eastern La Noscea);
+// Ealdwine is the sequence 2 step (the old expectation was written on the off-by-one objective).
+Check(treasure.Lines.Any(x => x.Contains("Parler au mineur acharné", StringComparison.Ordinal) && x.Contains("Noscea orientale", StringComparison.Ordinal)), "objectif actif en français");
 var quest = catalog.Sheet<Quest>().GetRow(66747);
 Check(catalog.StartingPoint(quest) is {} location && location.Contains("21.1") && location.Contains("H'loonh"), "PNJ et coordonnées à Port-aux-Vins");
 var series = guide.Run(new(1, "suite", "Hildibrand"));
@@ -548,6 +550,14 @@ Check(identityFields.SequenceEqual(new[] { "job", "niveau", "personnage", "quete
 // Module tests: every static class named *ModuleTests with a Run(GameCatalog) method (tests/offline/Modules/).
 foreach (var tests in typeof(TestCharacter).Assembly.GetTypes().Where(type => type.Name.EndsWith("ModuleTests", StringComparison.Ordinal)).OrderBy(type => type.Name))
     tests.GetMethod("Run", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!.Invoke(null, [catalog]);
+// Journal objective of the CURRENT sequence (it once showed the next one): "Le mal rongeur d'âme" (70825),
+// sequence 3 = talk to Yaana in Solution Neuf (X 7.8 Y 20.2), not back at the Trois Queues.
+var arcadion = catalog.Sheet<Quest>().GetRow(70825);
+var atThree = catalog.ActiveObjectives(arcadion, 3).ToArray();
+Check(atThree.Length == 1 && atThree[0].Contains("Solution Neuf") && atThree[0].Contains("Y 20.2"),
+    "objectif du journal de la séquence en cours : " + string.Join(" | ", atThree));
+var atOne = catalog.ActiveObjectives(arcadion, 1).ToArray();
+Check(atOne.Length == 1 && atOne[0].Contains("Trois Queues"), "objectif de la séquence 1 : " + string.Join(" | ", atOne));
 Console.WriteLine("Données FFXIV FR : vérifications réussies.");
 
 static void Check(bool passed, string name)
