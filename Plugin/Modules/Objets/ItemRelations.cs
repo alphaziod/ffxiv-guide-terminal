@@ -53,7 +53,7 @@ internal sealed class ItemRelations(GameCatalog data, ICharacter character, IRea
 
     internal static string? RarityLabel(int rarity) => rarity switch
     {
-        1 => "blanc", 2 => "vert", 3 => "bleu", 4 => "violet", 7 => "rose", _ => null,
+        1 => Loc.T("blanc"), 2 => Loc.T("vert"), 3 => Loc.T("bleu"), 4 => Loc.T("violet"), 7 => Loc.T("rose"), _ => null,
     };
 
     internal bool IsEquipment(Item item) => item.EquipSlotCategory.RowId > 0;

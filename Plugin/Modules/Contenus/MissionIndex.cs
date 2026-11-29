@@ -16,8 +16,19 @@ internal enum NpcSupport { None, Companions, DutySupport }
 
 internal sealed class MissionIndex
 {
-    private static readonly ConditionalWeakTable<GameCatalog, MissionIndex> Cache = new();
-    internal static MissionIndex For(GameCatalog data) => Cache.GetValue(data, static key => new MissionIndex(key));
+    /// <summary>One index per answer language: duty and roulette names follow the language of the sheets.</summary>
+    private static readonly ConditionalWeakTable<GameCatalog, Dictionary<string, MissionIndex>> Cache = new();
+
+    internal static MissionIndex For(GameCatalog data)
+    {
+        var perLanguage = Cache.GetValue(data, _ => []);
+        lock (perLanguage)
+        {
+            if (!perLanguage.TryGetValue(Loc.Lang, out var index))
+                perLanguage[Loc.Lang] = index = new MissionIndex(data);
+            return index;
+        }
+    }
 
     private const byte QuestUnlock = 1;
     private const byte InstanceLink = 1;

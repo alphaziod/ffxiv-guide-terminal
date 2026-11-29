@@ -12,18 +12,43 @@ internal sealed record ShopPlace(string? Pnj, string? Zone, double? X, double? Y
 
 internal sealed class ShopPlaces
 {
-    private static readonly ConditionalWeakTable<GameCatalog, ShopPlaces> Cache = [];
+    /// <summary>NPCs of each shop (names-free, shared) and the places in the names of each answer language.</summary>
+    private sealed class Holder
+    {
+        public Dictionary<uint, List<uint>>? Npcs;
+        public readonly Dictionary<string, ShopPlaces> ByLanguage = [];
+    }
+
+    private static readonly ConditionalWeakTable<GameCatalog, Holder> Cache = [];
     private const int MaxPerShop = 3;
 
     private readonly GameCatalog data;
-    private readonly Dictionary<uint, List<uint>> npcsByShop = [];
+    private readonly Dictionary<uint, List<uint>> npcsByShop;
     private readonly Dictionary<uint, ShopPlace[]> places = [];
 
-    internal static ShopPlaces For(GameCatalog data) => Cache.GetValue(data, key => new ShopPlaces(key));
+    internal static ShopPlaces For(GameCatalog data)
+    {
+        var holder = Cache.GetValue(data, _ => new Holder());
+        lock (holder)
+        {
+            if (!holder.ByLanguage.TryGetValue(Loc.Lang, out var found))
+            {
+                holder.Npcs ??= BuildNpcs(data);
+                holder.ByLanguage[Loc.Lang] = found = new ShopPlaces(data, holder.Npcs);
+            }
+            return found;
+        }
+    }
 
-    private ShopPlaces(GameCatalog data)
+    private ShopPlaces(GameCatalog data, Dictionary<uint, List<uint>> npcsByShop)
     {
         this.data = data;
+        this.npcsByShop = npcsByShop;
+    }
+
+    private static Dictionary<uint, List<uint>> BuildNpcs(GameCatalog data)
+    {
+        var npcsByShop = new Dictionary<uint, List<uint>>();
         var shops = data.Sheet<SpecialShop>().Select(row => row.RowId).ToHashSet();
         var topics = data.Sheet<TopicSelect>().ToDictionary(row => row.RowId);
         var handlers = data.Sheet<PreHandler>().ToDictionary(row => row.RowId);
@@ -77,6 +102,7 @@ internal sealed class ShopPlaces
         foreach (var npc in data.Sheet<ENpcBase>())
             foreach (var entry in npc.ENpcData)
                 Follow(npc.RowId, entry, 0);
+        return npcsByShop;
     }
 
     /// <summary>Up to three NPCs holding the shop, in sheet order. Empty when the sheets do not link the shop to an NPC.</summary>

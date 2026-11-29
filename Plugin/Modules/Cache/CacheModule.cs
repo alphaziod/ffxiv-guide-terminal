@@ -9,33 +9,43 @@ namespace GuideFFXIVTerminal;
 
 internal sealed class CacheModule : IGuideModule
 {
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+    /// <summary>Number format of the answer language (fr, en, de, ja are all valid culture names).</summary>
+    private static CultureInfo Culture => CultureInfo.GetCultureInfo(Loc.Lang);
 
     public IReadOnlyCollection<string> Modes => ["cache"];
 
     public GuideReply Run(ModuleContext context, GuideRequest request)
     {
         if (context.StorageDirectory is not { } storage)
-            return GuideReply.Error("Cache : dossier du plugin inconnu.");
+            return GuideReply.Error(Loc.T("Cache : dossier du plugin inconnu."));
         var action = QuestGraph.Normalize(request.Query.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "statut");
         switch (action)
         {
             case "construire" or "actualiser" or "reconstruire":
                 if (StaticCache.Start(action, context.Data, storage, []) is { } busy)
                     return GuideReply.Error(busy);
-                return Status(context, storage, $"Cache : « {action} » lancé en arrière-plan (priorité basse). `cache statut` pour suivre, `cache annuler` pour arrêter.");
+                return Status(context, storage, Loc.F("Cache : « {0} » lancé en arrière-plan (priorité basse). `cache statut` pour suivre, `cache annuler` pour arrêter.", action));
             case "annuler" or "stop" or "arreter":
                 return StaticCache.CancelRunning()
-                    ? GuideReply.Output("Cache : arrêt demandé ; l’étape en cours se termine puis le traitement s’arrête. Ce qui est déjà écrit reste valable.")
-                    : GuideReply.Output("Cache : aucun traitement en cours.");
+                    ? GuideReply.Output(Loc.T("Cache : arrêt demandé ; l’étape en cours se termine puis le traitement s’arrête. Ce qui est déjà écrit reste valable."))
+                    : GuideReply.Output(Loc.T("Cache : aucun traitement en cours."));
             case "statut" or "etat" or "":
                 return Status(context, storage, null);
             default:
-                return GuideReply.Error($"Action inconnue « {action} » : construire, statut, actualiser, reconstruire ou annuler.");
+                return GuideReply.Error(Loc.F("Action inconnue « {0} » : construire, statut, actualiser, reconstruire ou annuler.", action));
         }
     }
 
-    private static string Size(long bytes) => bytes >= 1 << 20 ? $"{(bytes / (double)(1 << 20)).ToString("0.0", French)} Mio" : $"{Math.Max(1, bytes / 1024)} Kio";
+    private static string Size(long bytes) => bytes >= 1 << 20
+        ? Loc.F("{0} Mio", (bytes / (double)(1 << 20)).ToString("0.0", Culture))
+        : Loc.F("{0} Kio", Math.Max(1, bytes / 1024));
+
+    /// <summary>Result of a step as stored (French data), shown in the answer language.</summary>
+    private static string StepResult(string result)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(result, @"^(\d+) entrées, (\d+) Kio$");
+        return match.Success ? Loc.F("{0} entrées, {1} Kio", match.Groups[1].Value, match.Groups[2].Value) : Loc.T(result);
+    }
 
     private static GuideReply Status(ModuleContext context, string storage, string? headline)
     {
@@ -48,16 +58,17 @@ internal sealed class CacheModule : IGuideModule
         {
             var elapsed = state.Started is { } start ? ((state.Finished ?? DateTimeOffset.UtcNow) - start).TotalSeconds : 0;
             if (state.Running)
-                lines.Add($"En cours : {state.Mode} — {state.Done}/{state.Total} étape(s) · {state.Current} · depuis {elapsed:0} s");
+                lines.Add(Loc.F("En cours : {0} — {1}/{2} étape(s) · {3} · depuis {4:0} s", state.Mode, state.Done, state.Total, Loc.T(state.Current), elapsed));
             else if (state.Finished is { } end)
             {
-                var outcome = state.Error is { } error ? $"échec : {error}" : state.Cancelled ? "annulé" : "terminé";
+                var outcome = state.Error is { } error ? Loc.F("échec : {0}", error) : state.Cancelled ? Loc.T("annulé") : Loc.T("terminé");
                 var cpu = state.Steps.Where(step => step.CpuMilliseconds >= 0).Sum(step => step.CpuMilliseconds);
-                lines.Add($"Dernier traitement : {state.Mode} {outcome} le {context.Local(end)} — {state.Done} étape(s) en {elapsed:0.0} s"
-                    + (cpu > 0 ? $", {cpu / 1000.0:0.0} s de CPU (un seul cœur, priorité basse)" : "")
-                    + $", {Size(state.BytesWritten)} écrits, mémoire du jeu {Size(state.MemoryBefore)} → {Size(state.MemoryAfter)}.");
+                lines.Add(Loc.F("Dernier traitement : {0} {1} le {2} — {3} étape(s) en {4:0.0} s{5}, {6} écrits, mémoire du jeu {7} → {8}.",
+                    state.Mode, outcome, context.Local(end), state.Done, elapsed,
+                    cpu > 0 ? Loc.F(", {0:0.0} s de CPU (un seul cœur, priorité basse)", cpu / 1000.0) : "",
+                    Size(state.BytesWritten), Size(state.MemoryBefore), Size(state.MemoryAfter)));
                 foreach (var step in state.Steps.OrderByDescending(step => step.Milliseconds).Take(6))
-                    lines.Add($"  {step.Step} : {step.Milliseconds} ms · {step.Result}");
+                    lines.Add(Loc.F("  {0} : {1} ms · {2}", Loc.T(step.Step), step.Milliseconds, StepResult(step.Result)));
             }
             job = new
             {
@@ -74,29 +85,30 @@ internal sealed class CacheModule : IGuideModule
         var version = StaticCache.GameVersion(context.Data);
         var parts = new List<object>();
         if (manifest is null)
-            lines.Add("Cache sur disque : absent. `cache construire` crée l’atlas des zones et l’index des noms (quelques Mio).");
+            lines.Add(Loc.T("Cache sur disque : absent. `cache construire` crée l’atlas des zones et l’index des noms (quelques Mio)."));
         else
         {
-            lines.Add($"Cache sur disque : construit le {context.Local(manifest.Built)} pour la version du jeu {manifest.GameVersion}"
-                + (manifest.GameVersion == version ? " (version actuelle)." : $" — le jeu est maintenant en {version} : `cache actualiser`."));
+            lines.Add(Loc.F("Cache sur disque : construit le {0} pour la version du jeu {1}{2}", context.Local(manifest.Built), manifest.GameVersion,
+                manifest.GameVersion == version ? Loc.T(" (version actuelle).") : Loc.F(" — le jeu est maintenant en {0} : `cache actualiser`.", version)));
             foreach (var part in StaticCache.Parts)
             {
                 var stale = StaticCache.Stale(manifest, part, current, folder);
                 var changed = manifest.Fingerprints.TryGetValue(part.Name, out var saved)
                     ? part.Sheets.Where(sheet => saved.GetValueOrDefault(sheet) != current.GetValueOrDefault(sheet)).ToArray() : part.Sheets;
                 var exists = File.Exists(Path.Combine(folder, part.File));
-                lines.Add($"  {(stale ? "[à actualiser]" : "[à jour]")} {part.Name} — "
-                    + (exists ? $"{manifest.PartEntries.GetValueOrDefault(part.Name):N0} entrées, {Size(manifest.PartBytes.GetValueOrDefault(part.Name))}".Replace(' ', ' ') : "fichier absent")
-                    + (manifest.PartBuilt.TryGetValue(part.Name, out var built) ? $", relevé le {context.Local(built)}" : "")
-                    + (stale && exists && changed.Length > 0 ? $" · feuilles modifiées : {string.Join(", ", changed)}" : ""));
+                lines.Add(Loc.F("  [{0}] {1} — {2}{3}{4}", stale ? Loc.T("à actualiser") : Loc.T("à jour"), Loc.T(part.Name),
+                    exists ? Loc.F("{0} entrées, {1}", manifest.PartEntries.GetValueOrDefault(part.Name).ToString("N0").Replace(' ', ' '), Size(manifest.PartBytes.GetValueOrDefault(part.Name))) : Loc.T("fichier absent"),
+                    manifest.PartBuilt.TryGetValue(part.Name, out var built) ? Loc.F(", relevé le {0}", context.Local(built)) : "",
+                    stale && exists && changed.Length > 0 ? Loc.F(" · feuilles modifiées : {0}", string.Join(", ", changed)) : ""));
                 parts.Add(new { nom = part.Name, aJour = !stale, entrees = manifest.PartEntries.GetValueOrDefault(part.Name), octets = manifest.PartBytes.GetValueOrDefault(part.Name), feuillesModifiees = stale ? changed : [] });
             }
             if (manifest.WarmMilliseconds.Count > 0)
-                lines.Add($"Index en mémoire : {manifest.WarmMilliseconds.Count} étapes, {(manifest.WarmMilliseconds.Values.Sum() / 1000.0).ToString("0.0", French)} s au total la dernière fois (reconstruits à chaque lancement du jeu, en arrière-plan avec `cache construire`).");
+                lines.Add(Loc.F("Index en mémoire : {0} étapes, {1} s au total la dernière fois (reconstruits à chaque lancement du jeu, en arrière-plan avec `cache construire`).",
+                    manifest.WarmMilliseconds.Count, (manifest.WarmMilliseconds.Values.Sum() / 1000.0).ToString("0.0", Culture)));
         }
         var mapped = context.Data.Sheet<Lumina.Excel.Sheets.TerritoryType>().Count(row => context.Data.IsMappedZone(row.RowId));
-        lines.Add($"Couverture : {mapped} zones avec carte dans les données du jeu ; données des personnages séparées (dossiers par personnage, jamais effacées par le cache).");
-        lines.Add($"Mémoire actuelle du jeu : {Size(Process.GetCurrentProcess().WorkingSet64)}.");
+        lines.Add(Loc.F("Couverture : {0} zones avec carte dans les données du jeu ; données des personnages séparées (dossiers par personnage, jamais effacées par le cache).", mapped));
+        lines.Add(Loc.F("Mémoire actuelle du jeu : {0}.", Size(Process.GetCurrentProcess().WorkingSet64)));
         return new GuideReply(true, lines) { Data = new { job, disque = new { version, construit = manifest?.Built, versionCache = manifest?.GameVersion, parties = parts } } };
     }
 }

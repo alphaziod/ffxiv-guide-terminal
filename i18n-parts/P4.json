@@ -1,0 +1,1977 @@
+{
+ "Logement : monde actuel non lu. Connecte ton personnage puis réessaie.": {
+  "en": "Housing: current world not read. Log in with your character, then try again.",
+  "de": "Unterkunft: Aktuelle Welt nicht gelesen. Verbinde deinen Charakter und versuche es dann erneut.",
+  "ja": "ハウジング: 現在のワールドを読み取れていません。キャラクターでログインしてからもう一度試してください。"
+ },
+ "Logement sur {0} : PaissaDB ne répond pas pour l’instant. Réessaie dans quelques minutes.": {
+  "en": "Housing on {0}: PaissaDB is not responding right now. Try again in a few minutes.",
+  "de": "Unterkunft auf {0}: PaissaDB antwortet im Moment nicht. Versuche es in ein paar Minuten erneut.",
+  "ja": "{0}のハウジング: 現在PaissaDBが応答していません。数分後にもう一度試してください。"
+ },
+ "Logement : la réponse de PaissaDB a un format inattendu.": {
+  "en": "Housing: PaissaDB's answer has an unexpected format.",
+  "de": "Unterkunft: Die Antwort von PaissaDB hat ein unerwartetes Format.",
+  "ja": "ハウジング: PaissaDBの応答の形式が想定外です。"
+ },
+ "petite": {
+  "en": "small",
+  "de": "klein",
+  "ja": "S"
+ },
+ "moyenne": {
+  "en": "medium",
+  "de": "mittel",
+  "ja": "M"
+ },
+ "grande": {
+  "en": "large",
+  "de": "groß",
+  "ja": "L"
+ },
+ "inscriptions ouvertes": {
+  "en": "entries open",
+  "de": "Anmeldung offen",
+  "ja": "受付中"
+ },
+ "résultats": {
+  "en": "results",
+  "de": "Ergebnisse",
+  "ja": "結果発表"
+ },
+ "indisponible": {
+  "en": "unavailable",
+  "de": "nicht verfügbar",
+  "ja": "利用不可"
+ },
+ "phase inconnue": {
+  "en": "unknown phase",
+  "de": "unbekannte Phase",
+  "ja": "不明なフェーズ"
+ },
+ "loterie": {
+  "en": "lottery",
+  "de": "Lotterie",
+  "ja": "抽選"
+ },
+ "premier arrivé": {
+  "en": "first come, first served",
+  "de": "wer zuerst kommt",
+  "ja": "先着"
+ },
+ "compagnies libres": {
+  "en": "free companies",
+  "de": "Freie Gesellschaften",
+  "ja": "フリーカンパニー"
+ },
+ "particuliers": {
+  "en": "individuals",
+  "de": "Einzelpersonen",
+  "ja": "個人"
+ },
+ "quartier n° {0}": {
+  "en": "district #{0}",
+  "de": "Bezirk Nr. {0}",
+  "ja": "エリア{0}"
+ },
+ "Logement sur {0} — {1} parcelle(s) libre(s) connue(s) · source PaissaDB (relevés de joueurs), téléchargé {2:0} min plus tôt.": {
+  "en": "Housing on {0} — {1} known free plot(s) · source PaissaDB (player readings), downloaded {2:0} min ago.",
+  "de": "Unterkunft auf {0} — {1} bekannte freie Grundstück(e) · Quelle PaissaDB (Spielermeldungen), vor {2:0} Min. heruntergeladen.",
+  "ja": "{0}のハウジング — 空き地{1}件(判明分) · 情報源PaissaDB(プレイヤーの報告)、{2:0}分前に取得。"
+ },
+ "Loterie : {0} jusqu’au {1} · source PaissaDB": {
+  "en": "Lottery: {0} until {1} · source PaissaDB",
+  "de": "Lotterie: {0} bis {1} · Quelle PaissaDB",
+  "ja": "抽選: {0}、{1}まで · 情報源PaissaDB"
+ },
+ "{0} : {1} libre(s)": {
+  "en": "{0}: {1} free",
+  "de": "{0}: {1} frei",
+  "ja": "{0}: 空き{1}件"
+ },
+ "  - secteur {0}, parcelle {1} · {2} · {3} · {4}{5} · vu il y a {6}": {
+  "en": "  - ward {0}, plot {1} · {2} · {3} · {4}{5} · seen {6} ago",
+  "de": "  - Gebiet {0}, Grundstück {1} · {2} · {3} · {4}{5} · vor {6} gesehen",
+  "ja": "  - {0}区 {1}番地 · {2} · {3} · {4}{5} · {6}前に確認"
+ },
+ " · {0} inscription(s)": {
+  "en": " · {0} entrie(s)",
+  "de": " · {0} Anmeldung(en)",
+  "ja": " · 応募{0}件"
+ },
+ "  … et {0} autre(s) : `logement {1}`.": {
+  "en": "  … and {0} more: `logement {1}`.",
+  "de": "  … und {0} weitere: `logement {1}`.",
+  "ja": "  … 他{0}件: `logement {1}`。"
+ },
+ "Conditions d’achat (règles du jeu, non lues sur ton personnage) : maison individuelle → niveau 50 et grade de sous-lieutenant dans une Grande Compagnie ; maison de compagnie libre → droits d’achat dans la compagnie.": {
+  "en": "Purchase requirements (game rules, not read from your character): private house → level 50 and the rank of Second Lieutenant in a Grand Company; free company house → purchase rights in the company.",
+  "de": "Kaufbedingungen (Spielregeln, nicht von deinem Charakter gelesen): Privathaus → Stufe 50 und Rang Zweiter Leutnant in einer Staatlichen Gesellschaft; Haus einer Freien Gesellschaft → Kaufrechte in der Gesellschaft.",
+  "ja": "購入条件(ゲームのルール、キャラクターからは読み取っていません): 個人ハウス → レベル50かつグランドカンパニーの少尉以上の階級。フリーカンパニーハウス → カンパニー内の購入権限。"
+ },
+ "Événements en cours : non lu (le jeu n’a pas répondu). Réessaie une fois connecté.": {
+  "en": "Current events: not read (the game did not answer). Try again once logged in.",
+  "de": "Laufende Events: nicht gelesen (das Spiel hat nicht geantwortet). Versuche es erneut, sobald du eingeloggt bist.",
+  "ja": "開催中のイベント: 読み取れませんでした(ゲームから応答がありません)。ログイン後にもう一度試してください。"
+ },
+ "Le jeu n’expose pas ses fêtes ici ; dernière lecture {0} à {1} (en cache, 48 h au plus).": {
+  "en": "The game does not expose its festivals here; last reading {0} at {1} (cached, 48 h at most).",
+  "de": "Das Spiel stellt seine Feste hier nicht bereit; letzte Messung {0} in {1} (im Cache, höchstens 48 Std.).",
+  "ja": "ここではゲームがイベント情報を公開していません。最後の読み取りは{0}、場所は{1}です(キャッシュ、最大48時間)。"
+ },
+ "une autre zone": {
+  "en": "another zone",
+  "de": "einem anderen Gebiet",
+  "ja": "別のエリア"
+ },
+ "{0} fête(s) active(s) lue(s) dans le jeu (n° {1}), mais aucune quête de la feuille Quest n’y est rattachée · détecté. Voir `actualites` pour l’annonce officielle.": {
+  "en": "{0} active festival(s) read from the game (no. {1}), but no quest from the Quest sheet is attached to them · detected. See `actualites` for the official announcement.",
+  "de": "{0} aktive(s) Fest(e) im Spiel gelesen (Nr. {1}), aber keine Quest der Tabelle Quest ist damit verknüpft · erkannt. Siehe `actualites` für die offizielle Ankündigung.",
+  "ja": "ゲーム内でイベントを{0}件読み取りました(番号 {1})が、Questシートのクエストは紐付いていません · 検出済み。公式のお知らせは`actualites`を参照してください。"
+ },
+ "Aucune fête saisonnière active lue dans le jeu · détecté. Les collaborations sans fête du client n’apparaissent pas ici : voir `actualites`.": {
+  "en": "No active seasonal event read from the game · detected. Collaborations without a client festival do not appear here: see `actualites`.",
+  "de": "Kein aktives saisonales Event im Spiel gelesen · erkannt. Kooperationen ohne Fest im Client erscheinen hier nicht: siehe `actualites`.",
+  "ja": "ゲーム内で開催中の季節イベントは読み取れませんでした · 検出済み。クライアント側にイベントがないコラボはここには表示されません。`actualites`を参照してください。"
+ },
+ "Événements saisonniers actifs : {0} · détecté (dates de fin : non fournies par le jeu, voir le Lodestone).": {
+  "en": "Active seasonal events: {0} · detected (end dates: not provided by the game, see the Lodestone).",
+  "de": "Aktive saisonale Events: {0} · erkannt (Enddaten: vom Spiel nicht angegeben, siehe Lodestone).",
+  "ja": "開催中の季節イベント: {0}件 · 検出済み(終了日: ゲームからは取得できません。ロードストーンを参照してください)。"
+ },
+ "{0} et quêtes liées — {1}/{2} terminée(s)": {
+  "en": "{0} and related quests — {1}/{2} completed",
+  "de": "{0} und zugehörige Quests — {1}/{2} abgeschlossen",
+  "ja": "{0}と関連クエスト — {1}/{2}完了"
+ },
+ "fait": {
+  "en": "done",
+  "de": "erledigt",
+  "ja": "完了"
+ },
+ "à faire": {
+  "en": "to do",
+  "de": "offen",
+  "ja": "未完了"
+ },
+ "  [{0}] {1}": {
+  "en": "  [{0}] {1}",
+  "de": "  [{0}] {1}",
+  "ja": "  [{0}] {1}"
+ },
+ "  [{0}] {1} — {2}": {
+  "en": "  [{0}] {1} — {2}",
+  "de": "  [{0}] {1} — {2}",
+  "ja": "  [{0}] {1} — {2}"
+ },
+ "  … et {0} autre(s).": {
+  "en": "  … and {0} more.",
+  "de": "  … und {0} weitere.",
+  "ja": "  … 他{0}件。"
+ },
+ "Détail d’une quête (récompenses, prérequis) : `quete NOM`. Les conditions de participation sont celles de la première quête.": {
+  "en": "Details of a quest (rewards, prerequisites): `quete NAME`. The participation conditions are those of the first quest.",
+  "de": "Details zu einer Quest (Belohnungen, Voraussetzungen): `quete NAME`. Die Teilnahmebedingungen sind die der ersten Quest.",
+  "ja": "クエストの詳細(報酬・前提条件): `quete 名前`。参加条件は最初のクエストのものです。"
+ },
+ "{0} :": {
+  "en": "{0}:",
+  "de": "{0}:",
+  "ja": "{0}:"
+ },
+ "Zones et missions : {0}/{1} débloquées · détecté": {
+  "en": "Zones and duties: {0}/{1} unlocked · detected",
+  "de": "Gebiete und Inhalte: {0}/{1} freigeschaltet · erkannt",
+  "ja": "エリアとコンテンツ: {0}/{1}解放済み · 検出済み"
+ },
+ "débloqué": {
+  "en": "unlocked",
+  "de": "freigeschaltet",
+  "ja": "解放済み"
+ },
+ "pas encore disponible": {
+  "en": "not available yet",
+  "de": "noch nicht verfügbar",
+  "ja": "未解放"
+ },
+ "non lu": {
+  "en": "not read",
+  "de": "nicht gelesen",
+  "ja": "未取得"
+ },
+ "Progression (lue maintenant, tu es dans la zone) · détecté": {
+  "en": "Progress (read now, you are in the zone) · detected",
+  "de": "Fortschritt (jetzt gelesen, du bist im Gebiet) · erkannt",
+  "ja": "進行状況(現在読み取り済み、エリア内にいます) · 検出済み"
+ },
+ "  {0} : {1}": {
+  "en": "  {0}: {1}",
+  "de": "  {0}: {1}",
+  "ja": "  {0}: {1}"
+ },
+ "Progression en cache (relevé le {0}, il y a {1}) :": {
+  "en": "Cached progress (read on {0}, {1} ago):",
+  "de": "Fortschritt im Cache (gelesen am {0}, vor {1}):",
+  "ja": "キャッシュ済みの進行状況({0}に取得、{1}前):"
+ },
+ "Progression : non lu. Le jeu ne la donne que dans la zone : {0}, puis relance `{1}`.": {
+  "en": "Progress: not read. The game only provides it inside the zone: {0}, then run `{1}` again.",
+  "de": "Fortschritt: nicht gelesen. Das Spiel liefert ihn nur im Gebiet: {0}, dann `{1}` erneut ausführen.",
+  "ja": "進行状況: 未取得です。ゲームはエリア内でしか値を提供しません。{0}、その後もう一度`{1}`を実行してください。"
+ },
+ "Voir aussi : {0}.": {
+  "en": "See also: {0}.",
+  "de": "Siehe auch: {0}.",
+  "ja": "関連: {0}。"
+ },
+ "Eurêka": {
+  "en": "Eureka",
+  "de": "Eureka",
+  "ja": "エウレカ"
+ },
+ "Bozja et Zadnor": {
+  "en": "Bozja and Zadnor",
+  "de": "Bozja und Zadnor",
+  "ja": "ボズヤとザドノル"
+ },
+ "Croissant occulté (Île de Lunule)": {
+  "en": "Occult Crescent (Crescent Isle)",
+  "de": "Okkulter Halbmond (Halbmondinsel)",
+  "ja": "オカルト・クレセント(クレセント島)"
+ },
+ "Île de félicité": {
+  "en": "Island Sanctuary",
+  "de": "Insel-Refugium",
+  "ja": "無人島開拓"
+ },
+ "Exploration cosmique": {
+  "en": "Cosmic Exploration",
+  "de": "Kosmische Erkundung",
+  "ja": "コスモエクスプローラー"
+ },
+ "entre dans une zone d’Eurêka une fois": {
+  "en": "enter an Eureka zone once",
+  "de": "betritt einmal ein Eureka-Gebiet",
+  "ja": "エウレカのエリアに一度入る"
+ },
+ "entre au Front sud de Bozja ou à Zadnor une fois": {
+  "en": "enter the Bozjan Southern Front or Zadnor once",
+  "de": "betritt einmal die Südfront von Bozja oder Zadnor",
+  "ja": "ボズヤ南方戦線またはザドノル高原に一度入る"
+ },
+ "entre sur l’Île de Lunule une fois": {
+  "en": "enter the Crescent Isle once",
+  "de": "betritt einmal die Halbmondinsel",
+  "ja": "クレセント島に一度入る"
+ },
+ "va sur ton île une fois": {
+  "en": "go to your island once",
+  "de": "besuche einmal deine Insel",
+  "ja": "自分の島に一度行く"
+ },
+ "va sur un chantier d’exploration cosmique une fois": {
+  "en": "go to a Cosmic Exploration worksite once",
+  "de": "besuche einmal eine Baustelle der Kosmischen Erkundung",
+  "ja": "コスモエクスプローラーの現場に一度行く"
+ },
+ "`reliques` (armes d’Eurêka)": {
+  "en": "`reliques` (Eureka weapons)",
+  "de": "`reliques` (Eureka-Waffen)",
+  "ja": "`reliques`(エウレカ武器)"
+ },
+ "`reliques` (armes de la Résistance)": {
+  "en": "`reliques` (Resistance weapons)",
+  "de": "`reliques` (Waffen des Widerstands)",
+  "ja": "`reliques`(リジスタンス武器)"
+ },
+ "`monnaies`": {
+  "en": "`monnaies`",
+  "de": "`monnaies`",
+  "ja": "`monnaies`"
+ },
+ "Niveau élémentaire": {
+  "en": "Elemental level",
+  "de": "Elementarstufe",
+  "ja": "エレメンタルレベル"
+ },
+ "Expérience élémentaire": {
+  "en": "Elemental experience",
+  "de": "Elementar-Erfahrung",
+  "ja": "エレメンタル経験値"
+ },
+ "Magicite chargée": {
+  "en": "Magicite charged",
+  "de": "Geladener Magicit",
+  "ja": "チャージ済みマギサイト"
+ },
+ "Affinités (feu, glace, vent, terre, foudre, eau)": {
+  "en": "Affinities (fire, ice, wind, earth, lightning, water)",
+  "de": "Affinitäten (Feuer, Eis, Wind, Erde, Blitz, Wasser)",
+  "ja": "親和(火、氷、風、土、雷、水)"
+ },
+ "Expérience de la Résistance (mémoires)": {
+  "en": "Resistance experience (memories)",
+  "de": "Erfahrung des Widerstands (Erinnerungen)",
+  "ja": "リジスタンス経験値(メモリー)"
+ },
+ "Niveau de savoir": {
+  "en": "Knowledge level",
+  "de": "Wissensstufe",
+  "ja": "知識レベル"
+ },
+ "Savoir": {
+  "en": "Knowledge",
+  "de": "Wissen",
+  "ja": "知識"
+ },
+ "Job de soutien actuel": {
+  "en": "Current support job",
+  "de": "Aktueller Unterstützungsjob",
+  "ja": "現在のサポートジョブ"
+ },
+ "Pièces d’argent": {
+  "en": "Silver coins",
+  "de": "Silbermünzen",
+  "ja": "銀貨"
+ },
+ "Pièces d’or": {
+  "en": "Gold coins",
+  "de": "Goldmünzen",
+  "ja": "金貨"
+ },
+ "Rang de l’île": {
+  "en": "Sanctuary rank",
+  "de": "Rang des Refugiums",
+  "ja": "島の開拓ランク"
+ },
+ "Expérience de l’île": {
+  "en": "Sanctuary experience",
+  "de": "Erfahrung des Refugiums",
+  "ja": "島の経験値"
+ },
+ "Développement du village": {
+  "en": "Village development",
+  "de": "Dorfentwicklung",
+  "ja": "集落の発展度"
+ },
+ "Rang de mission en cours": {
+  "en": "Current mission rank",
+  "de": "Rang der aktuellen Mission",
+  "ja": "現在のミッションランク"
+ },
+ "Score de la mission en cours": {
+  "en": "Current mission score",
+  "de": "Punktzahl der aktuellen Mission",
+  "ja": "現在のミッションスコア"
+ },
+ "Niveau de développement du chantier": {
+  "en": "Worksite development level",
+  "de": "Entwicklungsstufe der Baustelle",
+  "ja": "現場の発展レベル"
+ },
+ "Objets collectés (total)": {
+  "en": "Items collected (total)",
+  "de": "Gesammelte Gegenstände (gesamt)",
+  "ja": "収集したアイテム(合計)"
+ },
+ "Un traitement du cache est déjà en cours ({0}, {1}/{2}). `cache annuler` pour l’arrêter.": {
+  "en": "A cache job is already running ({0}, {1}/{2}). `cache annuler` to stop it.",
+  "de": "Ein Cache-Vorgang läuft bereits ({0}, {1}/{2}). `cache annuler`, um ihn zu stoppen.",
+  "ja": "キャッシュ処理がすでに実行中です({0}、{1}/{2})。停止するには`cache annuler`を使ってください。"
+ },
+ "Cache : dossier du plugin inconnu.": {
+  "en": "Cache: plugin folder unknown.",
+  "de": "Cache: Plugin-Ordner unbekannt.",
+  "ja": "キャッシュ: プラグインのフォルダが不明です。"
+ },
+ "Cache : « {0} » lancé en arrière-plan (priorité basse). `cache statut` pour suivre, `cache annuler` pour arrêter.": {
+  "en": "Cache: \"{0}\" started in the background (low priority). `cache statut` to follow it, `cache annuler` to stop it.",
+  "de": "Cache: „{0}“ im Hintergrund gestartet (niedrige Priorität). `cache statut` zum Verfolgen, `cache annuler` zum Stoppen.",
+  "ja": "キャッシュ: 「{0}」をバックグラウンドで開始しました(低優先度)。進行状況は`cache statut`、停止は`cache annuler`で確認できます。"
+ },
+ "Cache : arrêt demandé ; l’étape en cours se termine puis le traitement s’arrête. Ce qui est déjà écrit reste valable.": {
+  "en": "Cache: stop requested; the current step finishes, then the job stops. What is already written stays valid.",
+  "de": "Cache: Stopp angefordert; der aktuelle Schritt wird beendet, dann hält der Vorgang an. Bereits Geschriebenes bleibt gültig.",
+  "ja": "キャッシュ: 停止を要求しました。実行中のステップが終わった後に処理が止まります。すでに書き込まれた分は有効です。"
+ },
+ "Cache : aucun traitement en cours.": {
+  "en": "Cache: no job running.",
+  "de": "Cache: kein Vorgang aktiv.",
+  "ja": "キャッシュ: 実行中の処理はありません。"
+ },
+ "Action inconnue « {0} » : construire, statut, actualiser, reconstruire ou annuler.": {
+  "en": "Unknown action \"{0}\": construire, statut, actualiser, reconstruire or annuler.",
+  "de": "Unbekannte Aktion „{0}“: construire, statut, actualiser, reconstruire oder annuler.",
+  "ja": "不明な操作「{0}」です。construire、statut、actualiser、reconstruire、annulerのいずれかを指定してください。"
+ },
+ "{0} Mio": {
+  "en": "{0} MiB",
+  "de": "{0} MiB",
+  "ja": "{0} MiB"
+ },
+ "{0} Kio": {
+  "en": "{0} KiB",
+  "de": "{0} KiB",
+  "ja": "{0} KiB"
+ },
+ "{0} entrées, {1} Kio": {
+  "en": "{0} entries, {1} KiB",
+  "de": "{0} Einträge, {1} KiB",
+  "ja": "{0}件、{1} KiB"
+ },
+ "En cours : {0} — {1}/{2} étape(s) · {3} · depuis {4:0} s": {
+  "en": "Running: {0} — {1}/{2} step(s) · {3} · for {4:0} s",
+  "de": "Läuft: {0} — {1}/{2} Schritt(e) · {3} · seit {4:0} s",
+  "ja": "実行中: {0} — {1}/{2}ステップ · {3} · {4:0}秒経過"
+ },
+ "échec : {0}": {
+  "en": "failed: {0}",
+  "de": "fehlgeschlagen: {0}",
+  "ja": "失敗: {0}"
+ },
+ "annulé": {
+  "en": "cancelled",
+  "de": "abgebrochen",
+  "ja": "キャンセル"
+ },
+ "terminé": {
+  "en": "finished",
+  "de": "abgeschlossen",
+  "ja": "完了"
+ },
+ "Dernier traitement : {0} {1} le {2} — {3} étape(s) en {4:0.0} s{5}, {6} écrits, mémoire du jeu {7} → {8}.": {
+  "en": "Last job: {0} {1} on {2} — {3} step(s) in {4:0.0} s{5}, {6} written, game memory {7} → {8}.",
+  "de": "Letzter Vorgang: {0} {1} am {2} — {3} Schritt(e) in {4:0.0} s{5}, {6} geschrieben, Spielspeicher {7} → {8}.",
+  "ja": "前回の処理: {0} {1}({2}) — {3}ステップ、{4:0.0}秒{5}、{6}書き込み、ゲームのメモリ {7} → {8}。"
+ },
+ ", {0:0.0} s de CPU (un seul cœur, priorité basse)": {
+  "en": ", {0:0.0} s of CPU (single core, low priority)",
+  "de": ", {0:0.0} s CPU-Zeit (ein einziger Kern, niedrige Priorität)",
+  "ja": "、CPU時間{0:0.0}秒(シングルコア、低優先度)"
+ },
+ "  {0} : {1} ms · {2}": {
+  "en": "  {0}: {1} ms · {2}",
+  "de": "  {0}: {1} ms · {2}",
+  "ja": "  {0}: {1} ms · {2}"
+ },
+ "Cache sur disque : absent. `cache construire` crée l’atlas des zones et l’index des noms (quelques Mio).": {
+  "en": "Disk cache: missing. `cache construire` creates the zone atlas and the name index (a few MiB).",
+  "de": "Festplatten-Cache: nicht vorhanden. `cache construire` erstellt den Gebietsatlas und den Namensindex (einige MiB).",
+  "ja": "ディスクキャッシュ: ありません。`cache construire`でエリアのアトラスと名前の索引を作成します(数MiB)。"
+ },
+ "Cache sur disque : construit le {0} pour la version du jeu {1}{2}": {
+  "en": "Disk cache: built on {0} for game version {1}{2}",
+  "de": "Festplatten-Cache: erstellt am {0} für Spielversion {1}{2}",
+  "ja": "ディスクキャッシュ: {0}にゲームバージョン{1}用に作成{2}"
+ },
+ " (version actuelle).": {
+  "en": " (current version).",
+  "de": " (aktuelle Version).",
+  "ja": "(現在のバージョン)。"
+ },
+ " — le jeu est maintenant en {0} : `cache actualiser`.": {
+  "en": " — the game is now on {0}: `cache actualiser`.",
+  "de": " — das Spiel hat jetzt Version {0}: `cache actualiser`.",
+  "ja": " — ゲームは現在{0}です。`cache actualiser`を実行してください。"
+ },
+ "  [{0}] {1} — {2}{3}{4}": {
+  "en": "  [{0}] {1} — {2}{3}{4}",
+  "de": "  [{0}] {1} — {2}{3}{4}",
+  "ja": "  [{0}] {1} — {2}{3}{4}"
+ },
+ "à actualiser": {
+  "en": "to refresh",
+  "de": "zu aktualisieren",
+  "ja": "要更新"
+ },
+ "à jour": {
+  "en": "up to date",
+  "de": "aktuell",
+  "ja": "最新"
+ },
+ "{0} entrées, {1}": {
+  "en": "{0} entries, {1}",
+  "de": "{0} Einträge, {1}",
+  "ja": "{0}件、{1}"
+ },
+ "fichier absent": {
+  "en": "file missing",
+  "de": "Datei fehlt",
+  "ja": "ファイルなし"
+ },
+ ", relevé le {0}": {
+  "en": ", read on {0}",
+  "de": ", gelesen am {0}",
+  "ja": "、{0}に取得"
+ },
+ " · feuilles modifiées : {0}": {
+  "en": " · changed sheets: {0}",
+  "de": " · geänderte Tabellen: {0}",
+  "ja": " · 変更されたシート: {0}"
+ },
+ "Index en mémoire : {0} étapes, {1} s au total la dernière fois (reconstruits à chaque lancement du jeu, en arrière-plan avec `cache construire`).": {
+  "en": "In-memory index: {0} steps, {1} s in total last time (rebuilt at every game launch, in the background with `cache construire`).",
+  "de": "Index im Speicher: {0} Schritte, beim letzten Mal insgesamt {1} s (bei jedem Spielstart neu aufgebaut, im Hintergrund mit `cache construire`).",
+  "ja": "メモリ上の索引: {0}ステップ、前回は合計{1}秒(ゲーム起動のたびに再構築。`cache construire`ならバックグラウンドで実行)。"
+ },
+ "Couverture : {0} zones avec carte dans les données du jeu ; données des personnages séparées (dossiers par personnage, jamais effacées par le cache).": {
+  "en": "Coverage: {0} zones with a map in the game data; character data kept separate (one folder per character, never erased by the cache).",
+  "de": "Abdeckung: {0} Gebiete mit Karte in den Spieldaten; Charakterdaten getrennt (ein Ordner pro Charakter, werden nie vom Cache gelöscht).",
+  "ja": "対象範囲: ゲームデータ内の地図付きエリア{0}件。キャラクターのデータは別管理(キャラクターごとのフォルダ、キャッシュでは削除されません)。"
+ },
+ "Mémoire actuelle du jeu : {0}.": {
+  "en": "Current game memory: {0}.",
+  "de": "Aktueller Speicher des Spiels: {0}.",
+  "ja": "ゲームの現在のメモリ: {0}。"
+ },
+ "préparation": {
+  "en": "preparing",
+  "de": "Vorbereitung",
+  "ja": "準備中"
+ },
+ "ok": {
+  "en": "ok",
+  "de": "ok",
+  "ja": "OK"
+ },
+ "index construit (réponse vide sur un personnage neutre)": {
+  "en": "index built (empty answer on a neutral character)",
+  "de": "Index erstellt (leere Antwort bei neutralem Charakter)",
+  "ja": "索引を作成しました(ニュートラルなキャラクターでは応答が空)"
+ },
+ "Graphe des quêtes": {
+  "en": "Quest graph",
+  "de": "Questgraph",
+  "ja": "クエストの関係図"
+ },
+ "Zones et éthérites": {
+  "en": "Zones and aetherytes",
+  "de": "Gebiete und Aetheryten",
+  "ja": "エリアとエーテライト"
+ },
+ "Vents éthérés": {
+  "en": "Aether currents",
+  "de": "Ätherströme",
+  "ja": "風脈"
+ },
+ "Quêtes et prérequis": {
+  "en": "Quests and prerequisites",
+  "de": "Quests und Voraussetzungen",
+  "ja": "クエストと前提条件"
+ },
+ "Séries de quêtes": {
+  "en": "Quest series",
+  "de": "Quest-Serien",
+  "ja": "クエストシリーズ"
+ },
+ "Sources des objets": {
+  "en": "Item sources",
+  "de": "Gegenstandsquellen",
+  "ja": "アイテムの入手元"
+ },
+ "Butin des missions": {
+  "en": "Duty loot",
+  "de": "Beute der Inhalte",
+  "ja": "コンテンツの戦利品"
+ },
+ "Origines des collections": {
+  "en": "Collection origins",
+  "de": "Herkunft der Sammlungen",
+  "ja": "コレクションの入手元"
+ },
+ "Hauts faits": {
+  "en": "Achievements",
+  "de": "Errungenschaften",
+  "ja": "アチーブメント"
+ },
+ "Carnet d’exploration": {
+  "en": "Exploration log",
+  "de": "Erkundungslogbuch",
+  "ja": "探索ノート"
+ },
+ "Mage bleu": {
+  "en": "Blue Mage",
+  "de": "Blaumagier",
+  "ja": "青魔道士"
+ },
+ "Triple Triade": {
+  "en": "Triple Triad",
+  "de": "Triple Triad",
+  "ja": "トリプルトライアド"
+ },
+ "Peuples alliés": {
+  "en": "Allied societies",
+  "de": "Vertraute Völker",
+  "ja": "友好部族"
+ },
+ "Contenus spéciaux": {
+  "en": "Special content",
+  "de": "Spezielle Inhalte",
+  "ja": "特殊コンテンツ"
+ },
+ "Atlas des zones": {
+  "en": "Zone atlas",
+  "de": "Gebietsatlas",
+  "ja": "エリアのアトラス"
+ },
+ "Index des noms (fr, en, de, ja)": {
+  "en": "Name index (fr, en, de, ja)",
+  "de": "Namensindex (fr, en, de, ja)",
+  "ja": "名前の索引(fr, en, de, ja)"
+ },
+ "Inventaire non lu : attends que le personnage soit chargé.": {
+  "en": "Inventory not read: wait until the character is loaded.",
+  "de": "Inventar nicht gelesen: Warte, bis der Charakter geladen ist.",
+  "ja": "所持品を読み取れていません。キャラクターの読み込みが終わるまで待ってください。"
+ },
+ "prix du marché non lus": {
+  "en": "market prices not read",
+  "de": "Marktpreise nicht gelesen",
+  "ja": "マーケット価格は未取得"
+ },
+ "prix Universalis du monde d’origine, taxe {0} % déduite": {
+  "en": "Universalis prices of your home world, {0} % tax deducted",
+  "de": "Universalis-Preise deiner Heimatwelt, {0} % Steuer abgezogen",
+  "ja": "ホームワールドのUniversalis価格、税{0}%控除済み"
+ },
+ "Universalis injoignable : aucun prix du marché, donc rien n’est proposé à la vente pour les objets échangeables": {
+  "en": "Universalis unreachable: no market price, so nothing tradable is suggested for sale",
+  "de": "Universalis nicht erreichbar: keine Marktpreise, daher wird kein handelbarer Gegenstand zum Verkauf vorgeschlagen",
+  "ja": "Universalisに接続できません。マーケット価格がないため、取引可能なアイテムは売却候補に挙がりません"
+ },
+ "désynthèse ({0})": {
+  "en": "desynthesis ({0})",
+  "de": "Extraktion ({0})",
+  "ja": "分解({0})"
+ },
+ "réduction éthérée": {
+  "en": "aetherial reduction",
+  "de": "Ätherische Reduktion",
+  "ja": "アストラル精製"
+ },
+ "livraison experte ≈ {0} sceaux par pièce (PNJ : {1}) — {2}": {
+  "en": "expert delivery ≈ {0} seals per piece (NPC: {1}) — {2}",
+  "de": "Expertenlieferung ≈ {0} Siegel pro Stück (NPC: {1}) — {2}",
+  "ja": "特別調達 ≈ {0}シール/個(NPC: {1}) — {2}"
+ },
+ "déjà dans la coiffeuse mirage : cette copie peut partir (le glamour est gardé)": {
+  "en": "already in the glamour dresser: this copy can go (the glamour is kept)",
+  "de": "bereits in der Glamour-Kommode: Diese Kopie kann weg (das Glamour bleibt erhalten)",
+  "ja": "すでにミラージュドレッサーにあります。このコピーは手放せます(ミラージュは残ります)"
+ },
+ "déjà rangé dans l’armoire : cette copie peut partir": {
+  "en": "already stored in the armoire: this copy can go",
+  "de": "bereits im Kleiderschrank verstaut: Diese Kopie kann weg",
+  "ja": "すでに衣装ケースにあります。このコピーは手放せます"
+ },
+ "dans ta liste « vendre » · PNJ {0}": {
+  "en": "on your \"sell\" list · NPC {0}",
+  "de": "auf deiner „Verkaufen“-Liste · NPC {0}",
+  "ja": "「売却」リストにあります · NPC {0}"
+ },
+ "butin d’ancien contenu (profil farm de montures), iLvl {0}": {
+  "en": "old duty loot (mount farming profile), iLvl {0}",
+  "de": "Beute aus altem Inhalt (Reittier-Farm-Profil), iLvl {0}",
+  "ja": "過去コンテンツの戦利品(マウント周回プロファイル)、IL{0}"
+ },
+ "doublon de ta meilleure pièce ({0}) : un exemplaire gardé": {
+  "en": "duplicate of your best piece ({0}): one copy kept",
+  "de": "Duplikat deines besten Stücks ({0}): Ein Exemplar bleibt erhalten",
+  "ja": "最良の装備({0})の重複: 1個は残します"
+ },
+ "gardée pour {0} (iLvl {1}, niv. {2} requis)": {
+  "en": "kept for {0} (iLvl {1}, level {2} required)",
+  "de": "behalten für {0} (iLvl {1}, Stufe {2} erforderlich)",
+  "ja": "{0}用に保管(IL{1}、Lv{2}以上が必要)"
+ },
+ " · déjà dans la coiffeuse mirage": {
+  "en": " · already in the glamour dresser",
+  "de": " · bereits in der Glamour-Kommode",
+  "ja": " · すでにミラージュドレッサーにあります"
+ },
+ " · déjà dans l’armoire": {
+  "en": " · already in the armoire",
+  "de": " · bereits im Kleiderschrank",
+  "ja": " · すでに衣装ケースにあります"
+ },
+ "pas ta meilleure pièce, mais vaut ≈ {0} au tableau des ventes contre {1} au PNJ{2}": {
+  "en": "not your best piece, but worth ≈ {0} on the market board against {1} from an NPC{2}",
+  "de": "nicht dein bestes Stück, aber ≈ {0} auf dem Marktbrett wert, gegenüber {1} beim NPC{2}",
+  "ja": "最良の装備ではありませんが、マーケットボードで≈{0}、NPCなら{1}の価値があります{2}"
+ },
+ " · annoncé ≈ {0} sans vente récente": {
+  "en": " · listed at ≈ {0} with no recent sale",
+  "de": " · angeboten für ≈ {0} ohne aktuellen Verkauf",
+  "ja": " · ≈{0}で出品中、最近の売れ行きなし"
+ },
+ "pas ta meilleure pièce : {0} (iLvl {1}){2}{3}": {
+  "en": "not your best piece: {0} (iLvl {1}){2}{3}",
+  "de": "nicht dein bestes Stück: {0} (iLvl {1}){2}{3}",
+  "ja": "最良の装備ではありません: {0}(IL{1}){2}{3}"
+ },
+ "prix douteux : ≈ {0} annoncé, presque aucune vente récente — vérifie avant de garder ou vendre": {
+  "en": "doubtful price: ≈ {0} listed, almost no recent sales — check before keeping or selling",
+  "de": "zweifelhafter Preis: ≈ {0} angeboten, fast keine aktuellen Verkäufe — prüfe, bevor du behältst oder verkaufst",
+  "ja": "価格に疑問あり: ≈{0}で出品されていますが、最近の売れ行きはほぼありません。保管か売却かは確認してから決めてください"
+ },
+ "vaut ≈ {0} au tableau des ventes contre {1} au PNJ": {
+  "en": "worth ≈ {0} on the market board against {1} from an NPC",
+  "de": "≈ {0} auf dem Marktbrett wert, gegenüber {1} beim NPC",
+  "ja": "マーケットボードで≈{0}、NPCなら{1}の価値があります"
+ },
+ "doublon : {0} exemplaires dans {1}": {
+  "en": "duplicate: {0} copies in {1}",
+  "de": "Duplikat: {0} Exemplare in {1}",
+  "ja": "重複: {1}に{0}個"
+ },
+ " (un exemplaire gardé)": {
+  "en": " (one copy kept)",
+  "de": " (ein Exemplar bleibt erhalten)",
+  "ja": "(1個は残します)"
+ },
+ "butin d’ancien contenu (profil farm de montures), niveau {0}": {
+  "en": "old duty loot (mount farming profile), level {0}",
+  "de": "Beute aus altem Inhalt (Reittier-Farm-Profil), Stufe {0}",
+  "ja": "過去コンテンツの戦利品(マウント周回プロファイル)、Lv{0}"
+ },
+ "équipement niveau {0} (ton plus haut job : {1}) — possible glamour, à vérifier": {
+  "en": "level {0} gear (your highest job: {1}) — possible glamour, check it",
+  "de": "Ausrüstung der Stufe {0} (dein höchster Job: {1}) — möglicherweise Glamour, prüfe es",
+  "ja": "Lv{0}の装備(最も高いジョブ: {1}) — ミラージュ用の可能性あり、要確認"
+ },
+ "faible valeur : PNJ {0}, marché ≈ {1}": {
+  "en": "low value: NPC {0}, market ≈ {1}",
+  "de": "geringer Wert: NPC {0}, Markt ≈ {1}",
+  "ja": "低価値: NPC {0}、マーケット≈{1}"
+ },
+ "pas vendable au tableau des ventes (peut être utile : billet, consommable, objet d’événement) · PNJ {0}": {
+  "en": "cannot be sold on the market board (may be useful: ticket, consumable, event item) · NPC {0}",
+  "de": "nicht auf dem Marktbrett verkäuflich (kann nützlich sein: Ticket, Verbrauchsgut, Event-Gegenstand) · NPC {0}",
+  "ja": "マーケットボードでは売れません(チケット・消耗品・イベントアイテムなど役立つ場合あり) · NPC {0}"
+ },
+ "Nettoyage d’inventaire — SIMULATION : rien n’est vendu, déplacé ni jeté (calculé).": {
+  "en": "Inventory clean-up — SIMULATION: nothing is sold, moved or discarded (calculated).",
+  "de": "Inventarbereinigung — SIMULATION: Nichts wird verkauft, verschoben oder weggeworfen (berechnet).",
+  "ja": "所持品の整理 — シミュレーション: 売却・移動・破棄は一切行いません(計算済み)。"
+ },
+ "Proposé à la vente au PNJ : {0} objet(s) · {1} place(s) libérée(s) · ≈ {2} ({3}).": {
+  "en": "Suggested for NPC sale: {0} item(s) · {1} slot(s) freed · ≈ {2} ({3}).",
+  "de": "Zum Verkauf beim NPC vorgeschlagen: {0} Gegenstand/Gegenstände · {1} Platz/Plätze frei · ≈ {2} ({3}).",
+  "ja": "NPCへの売却候補: {0}個 · {1}マス空き · ≈{2}({3})。"
+ },
+ "À vérifier toi-même ({0}) · {1} place(s) possibles · ≈ {2} :": {
+  "en": "To check yourself ({0}) · {1} slot(s) possible · ≈ {2}:",
+  "de": "Selbst zu prüfen ({0}) · {1} Platz/Plätze möglich · ≈ {2}:",
+  "ja": "自分で確認({0}) · {1}マス空く可能性 · ≈{2}:"
+ },
+ "Livraison experte aux grandes compagnies ({0}) · ≈ {1} sceaux (au lieu de ≈ {2} au PNJ) :": {
+  "en": "Expert delivery to the Grand Companies ({0}) · ≈ {1} seals (instead of ≈ {2} from an NPC):",
+  "de": "Expertenlieferung an die Staatlichen Gesellschaften ({0}) · ≈ {1} Siegel (statt ≈ {2} beim NPC):",
+  "ja": "グランドカンパニーへの特別調達({0}) · ≈{1}シール(NPC売却なら≈{2}):"
+ },
+ "Recyclables avant la vente ({0}) : {1}.": {
+  "en": "Recyclable before selling ({0}): {1}.",
+  "de": "Vor dem Verkauf recycelbar ({0}): {1}.",
+  "ja": "売却前にリサイクル可能({0}): {1}。"
+ },
+ "{0} ({1})": {
+  "en": "{0} ({1})",
+  "de": "{0} ({1})",
+  "ja": "{0}({1})"
+ },
+ "À garder pour le tableau des ventes ({0}) · ≈ {1} :": {
+  "en": "To keep for the market board ({0}) · ≈ {1}:",
+  "de": "Für das Marktbrett behalten ({0}) · ≈ {1}:",
+  "ja": "マーケットボード用に保管({0}) · ≈{1}:"
+ },
+ "Protégés ({0}) : {1}.": {
+  "en": "Protected ({0}): {1}.",
+  "de": "Geschützt ({0}): {1}.",
+  "ja": "保護対象({0}): {1}。"
+ },
+ "Règles : {0} · garder si le marché rapporte {1} de plus · `nettoyage regle NOM oui|non`, `nettoyage garder ID`, `nettoyage vendre ID`, `nettoyage retirer ID`.": {
+  "en": "Rules: {0} · keep if the market pays {1} more · `nettoyage regle NAME oui|non`, `nettoyage garder ID`, `nettoyage vendre ID`, `nettoyage retirer ID`.",
+  "de": "Regeln: {0} · behalten, wenn der Markt {1} mehr bringt · `nettoyage regle NAME oui|non`, `nettoyage garder ID`, `nettoyage vendre ID`, `nettoyage retirer ID`.",
+  "ja": "ルール: {0} · マーケットのほうが{1}以上高ければ保管 · `nettoyage regle 名前 oui|non`、`nettoyage garder ID`、`nettoyage vendre ID`、`nettoyage retirer ID`。"
+ },
+ "{0} {1}": {
+  "en": "{0} {1}",
+  "de": "{0} {1}",
+  "ja": "{0} {1}"
+ },
+ "oui": {
+  "en": "yes",
+  "de": "ja",
+  "ja": "はい"
+ },
+ "non": {
+  "en": "no",
+  "de": "nein",
+  "ja": "いいえ"
+ },
+ "Vente : à faire toi-même chez un PNJ. Le plugin ne vend jamais (règles Dalamud : aucune action automatique envoyée aux serveurs du jeu).": {
+  "en": "Selling: do it yourself at an NPC. The plugin never sells (Dalamud rules: no automatic action is sent to the game servers).",
+  "de": "Verkauf: Mach es selbst bei einem NPC. Das Plugin verkauft nie (Dalamud-Regeln: keine automatische Aktion wird an die Spielserver gesendet).",
+  "ja": "売却: NPCのところで自分で行ってください。プラグインは売却を行いません(Dalamudのルール: ゲームサーバーへ自動操作を送信しません)。"
+ },
+ "Sets d’équipement non lus : tout l’équipement reste protégé.": {
+  "en": "Gear sets not read: all equipment stays protected.",
+  "de": "Ausrüstungssets nicht gelesen: Die gesamte Ausrüstung bleibt geschützt.",
+  "ja": "ギアセットを読み取れていません。装備品はすべて保護されたままです。"
+ },
+ "Surbrillance en jeu : rouge = à virer (PNJ ou sceaux de grande compagnie, voir la liste), jaune = à vérifier (inventaire, arsenal, sacoche). `nettoyage surbrillance non` pour l’enlever.": {
+  "en": "In-game highlight: red = to get rid of (NPC or Grand Company seals, see the list), yellow = to check (inventory, armoury, saddlebag). `nettoyage surbrillance non` to remove it.",
+  "de": "Hervorhebung im Spiel: rot = loswerden (NPC oder Siegel der Staatlichen Gesellschaft, siehe Liste), gelb = prüfen (Inventar, Rüstkammer, Satteltasche). `nettoyage surbrillance non` zum Entfernen.",
+  "ja": "ゲーム内ハイライト: 赤 = 手放す対象(NPCまたはグランドカンパニーのシール、一覧参照)、黄 = 要確認(所持品、アーマリーチェスト、チョコボかばん)。解除するには`nettoyage surbrillance non`。"
+ },
+ "Surbrillance en jeu désactivée (`nettoyage surbrillance oui`).": {
+  "en": "In-game highlight turned off (`nettoyage surbrillance oui`).",
+  "de": "Hervorhebung im Spiel deaktiviert (`nettoyage surbrillance oui`).",
+  "ja": "ゲーム内ハイライトは無効です(`nettoyage surbrillance oui`)。"
+ },
+ "Profil « farm de montures » : le butin des anciens contenus va dans « à vendre » (`nettoyage profil normal` pour revenir).": {
+  "en": "\"Mount farming\" profile: old duty loot goes to \"to sell\" (`nettoyage profil normal` to go back).",
+  "de": "Profil „Reittier-Farm“: Die Beute aus alten Inhalten kommt in „Zu verkaufen“ (`nettoyage profil normal`, um zurückzukehren).",
+  "ja": "プロファイル「マウント周回」: 過去コンテンツの戦利品は「売却」に入ります(戻すには`nettoyage profil normal`)。"
+ },
+ "Servants : seuls ceux ouverts pendant la session sont lus ; les objets chez un servant doivent être récupérés avant la vente.": {
+  "en": "Retainers: only those opened during the session are read; items held by a retainer must be retrieved before selling.",
+  "de": "Gehilfen: Nur die in dieser Sitzung geöffneten werden gelesen; Gegenstände bei einem Gehilfen müssen vor dem Verkauf abgeholt werden.",
+  "ja": "リテイナー: このセッション中に開いたものだけ読み取ります。リテイナーが持っているアイテムは売却前に回収してください。"
+ },
+ "Coiffeuse mirage non lue : ouvre-la une fois en jeu pour que ses copies soient reconnues.": {
+  "en": "Glamour dresser not read: open it once in game so that its copies are recognised.",
+  "de": "Glamour-Kommode nicht gelesen: Öffne sie einmal im Spiel, damit ihre Kopien erkannt werden.",
+  "ja": "ミラージュドレッサーを読み取れていません。ゲーム内で一度開くと、そのコピーが認識されます。"
+ },
+ "Coiffeuse mirage : {0} objet(s) connus{1}": {
+  "en": "Glamour dresser: {0} known item(s){1}",
+  "de": "Glamour-Kommode: {0} bekannte(r) Gegenstand/Gegenstände{1}",
+  "ja": "ミラージュドレッサー: 判明分{0}個{1}"
+ },
+ " · armoire non lue (ouvre-la une fois).": {
+  "en": " · armoire not read (open it once).",
+  "de": " · Kleiderschrank nicht gelesen (öffne ihn einmal).",
+  "ja": " · 衣装ケースは未取得です(一度開いてください)。"
+ },
+ " · armoire : {0} objet(s).": {
+  "en": " · armoire: {0} item(s).",
+  "de": " · Kleiderschrank: {0} Gegenstand/Gegenstände.",
+  "ja": " · 衣装ケース: {0}個。"
+ },
+ "  - {0}{1} [#{2}] ×{3} ({4}) — {5}": {
+  "en": "  - {0}{1} [#{2}] ×{3} ({4}) — {5}",
+  "de": "  - {0}{1} [#{2}] ×{3} ({4}) — {5}",
+  "ja": "  - {0}{1} [#{2}] ×{3} ({4}) — {5}"
+ },
+ "Règle « {0} » : {1}.": {
+  "en": "Rule \"{0}\": {1}.",
+  "de": "Regel „{0}“: {1}.",
+  "ja": "ルール「{0}」: {1}。"
+ },
+ "activée": {
+  "en": "enabled",
+  "de": "aktiviert",
+  "ja": "有効"
+ },
+ "désactivée": {
+  "en": "disabled",
+  "de": "deaktiviert",
+  "ja": "無効"
+ },
+ "coupée": {
+  "en": "off",
+  "de": "aus",
+  "ja": "オフ"
+ },
+ "{0} : toujours gardé.": {
+  "en": "{0}: always kept.",
+  "de": "{0}: wird immer behalten.",
+  "ja": "{0}: 常に保管します。"
+ },
+ "{0} : proposé à la vente (les protections absolues restent prioritaires).": {
+  "en": "{0}: suggested for sale (absolute protections still take priority).",
+  "de": "{0}: zum Verkauf vorgeschlagen (absolute Schutzregeln haben weiterhin Vorrang).",
+  "ja": "{0}: 売却候補にします(絶対的な保護が優先されます)。"
+ },
+ "{0} : retiré des listes.": {
+  "en": "{0}: removed from the lists.",
+  "de": "{0}: aus den Listen entfernt.",
+  "ja": "{0}: リストから外しました。"
+ },
+ "Garder pour le marché au-delà de {0} de plus qu’au PNJ.": {
+  "en": "Keep for the market beyond {0} more than the NPC price.",
+  "de": "Für den Markt behalten, wenn er mehr als {0} über dem NPC-Preis liegt.",
+  "ja": "NPC価格より{0}以上高ければマーケット用に保管します。"
+ },
+ "Surbrillance en jeu activée (au prochain `nettoyage`).": {
+  "en": "In-game highlight enabled (at the next `nettoyage`).",
+  "de": "Hervorhebung im Spiel aktiviert (beim nächsten `nettoyage`).",
+  "ja": "ゲーム内ハイライトを有効にしました(次回の`nettoyage`から)。"
+ },
+ "Surbrillance en jeu retirée.": {
+  "en": "In-game highlight removed.",
+  "de": "Hervorhebung im Spiel entfernt.",
+  "ja": "ゲーム内ハイライトを解除しました。"
+ },
+ "Profil « farm de montures » : le butin des anciens contenus est proposé à la vente.": {
+  "en": "\"Mount farming\" profile: old duty loot is suggested for sale.",
+  "de": "Profil „Reittier-Farm“: Die Beute aus alten Inhalten wird zum Verkauf vorgeschlagen.",
+  "ja": "プロファイル「マウント周回」: 過去コンテンツの戦利品を売却候補にします。"
+ },
+ "Profil normal.": {
+  "en": "Normal profile.",
+  "de": "Normales Profil.",
+  "ja": "通常のプロファイルです。"
+ },
+ "Surbrillance : {0} · plan en mémoire : {1} objet(s).": {
+  "en": "Highlight: {0} · plan in memory: {1} item(s).",
+  "de": "Hervorhebung: {0} · Plan im Speicher: {1} Gegenstand/Gegenstände.",
+  "ja": "ハイライト: {0} · メモリ上のプラン: {1}個。"
+ },
+ "Aucune fenêtre d’inventaire dessinée depuis le chargement du plugin : ouvre l’inventaire ou l’arsenal, puis relance.": {
+  "en": "No inventory window drawn since the plugin loaded: open the inventory or the armoury, then run again.",
+  "de": "Seit dem Laden des Plugins wurde kein Inventarfenster gezeichnet: Öffne das Inventar oder die Rüstkammer und führe den Befehl erneut aus.",
+  "ja": "プラグインの読み込み後に所持品ウィンドウが描画されていません。所持品かアーマリーチェストを開いてから、もう一度実行してください。"
+ },
+ "Mode automatique indisponible : le plugin ne vend jamais à ta place (règles Dalamud). La simulation reste disponible.": {
+  "en": "Automatic mode unavailable: the plugin never sells for you (Dalamud rules). The simulation remains available.",
+  "de": "Automatikmodus nicht verfügbar: Das Plugin verkauft nie für dich (Dalamud-Regeln). Die Simulation bleibt verfügbar.",
+  "ja": "自動モードは利用できません。プラグインが代わりに売却することはありません(Dalamudのルール)。シミュレーションは引き続き利用できます。"
+ },
+ "Usage : nettoyage · nettoyage regle {0} oui|non · nettoyage garder|vendre|retirer ID · nettoyage seuil GILS · nettoyage surbrillance oui|non · nettoyage profil normal|montures": {
+  "en": "Usage: nettoyage · nettoyage regle {0} oui|non · nettoyage garder|vendre|retirer ID · nettoyage seuil GIL · nettoyage surbrillance oui|non · nettoyage profil normal|montures",
+  "de": "Verwendung: nettoyage · nettoyage regle {0} oui|non · nettoyage garder|vendre|retirer ID · nettoyage seuil GIL · nettoyage surbrillance oui|non · nettoyage profil normal|montures",
+  "ja": "使い方: nettoyage · nettoyage regle {0} oui|non · nettoyage garder|vendre|retirer ID · nettoyage seuil ギル額 · nettoyage surbrillance oui|non · nettoyage profil normal|montures"
+ },
+ "Relance `nettoyage` pour la simulation.": {
+  "en": "Run `nettoyage` again for the simulation.",
+  "de": "Führe `nettoyage` erneut für die Simulation aus.",
+  "ja": "シミュレーションをするには、もう一度`nettoyage`を実行してください。"
+ },
+ "une meilleure pièce existe pour chacune de ses classes": {
+  "en": "a better piece exists for each of its classes",
+  "de": "für jede seiner Klassen gibt es ein besseres Stück",
+  "ja": "対応するどのクラスにも、より良い装備があります"
+ },
+ "{0} (classe pas encore jouée)": {
+  "en": "{0} (class not played yet)",
+  "de": "{0} (Klasse noch nicht gespielt)",
+  "ja": "{0}(未プレイのクラス)"
+ },
+ "{0} plus tard (niv. {1} requis, tu es niv. {2})": {
+  "en": "{0} later (level {1} required, you are level {2})",
+  "de": "{0} später (Stufe {1} erforderlich, du bist Stufe {2})",
+  "ja": "{0}で後日使用(Lv{1}以上が必要、現在Lv{2})"
+ },
+ "{0} n’en a pas l’usage": {
+  "en": "{0} has no use for it",
+  "de": "{0} hat keine Verwendung dafür",
+  "ja": "{0}では使いません"
+ },
+ "{0} garde {1} (iLvl {2})": {
+  "en": "{0} keeps {1} (iLvl {2})",
+  "de": "{0} behält {1} (iLvl {2})",
+  "ja": "{0}は{1}(IL{2})を保管"
+ },
+ "porté en ce moment": {
+  "en": "currently worn",
+  "de": "wird gerade getragen",
+  "ja": "現在装備中"
+ },
+ "enregistré dans un set d’équipement": {
+  "en": "saved in a gear set",
+  "de": "in einem Ausrüstungsset gespeichert",
+  "ja": "ギアセットに登録済み"
+ },
+ "sets d’équipement non lus : protégé par prudence": {
+  "en": "gear sets not read: protected to be safe",
+  "de": "Ausrüstungssets nicht gelesen: vorsichtshalber geschützt",
+  "ja": "ギアセット未取得のため、念のため保護"
+ },
+ "dans ta liste « garder »": {
+  "en": "on your \"keep\" list",
+  "de": "auf deiner „Behalten“-Liste",
+  "ja": "「保管」リストにあります"
+ },
+ "teinture (jamais proposée)": {
+  "en": "dye (never suggested)",
+  "de": "Färbemittel (wird nie vorgeschlagen)",
+  "ja": "カララント(候補には挙がりません)"
+ },
+ "objet unique (à vérifier toi-même)": {
+  "en": "unique item (check it yourself)",
+  "de": "einzigartiger Gegenstand (prüfe ihn selbst)",
+  "ja": "ユニークアイテム(自分で確認してください)"
+ },
+ "rareté élevée (à vérifier toi-même)": {
+  "en": "high rarity (check it yourself)",
+  "de": "hohe Seltenheit (prüfe ihn selbst)",
+  "ja": "高レアリティ(自分で確認してください)"
+ },
+ "objet protégé par le jeu": {
+  "en": "item protected by the game",
+  "de": "vom Spiel geschützter Gegenstand",
+  "ja": "ゲームによって保護されているアイテム"
+ },
+ "aucun PNJ ne le rachète": {
+  "en": "no NPC buys it",
+  "de": "kein NPC kauft ihn an",
+  "ja": "NPCは買い取りません"
+ },
+ "valeur au marché inconnue": {
+  "en": "market value unknown",
+  "de": "Marktwert unbekannt",
+  "ja": "マーケット価格が不明"
+ },
+ "objet de collection appris (copie en trop, à vérifier toi-même)": {
+  "en": "collection item already learned (extra copy, check it yourself)",
+  "de": "Sammlungsgegenstand bereits gelernt (überzählige Kopie, prüfe sie selbst)",
+  "ja": "習得済みのコレクションアイテム(余分なコピー、自分で確認してください)"
+ },
+ "objet de collection pas encore appris": {
+  "en": "collection item not learned yet",
+  "de": "Sammlungsgegenstand noch nicht gelernt",
+  "ja": "未習得のコレクションアイテム"
+ },
+ "objet de collection : état d’apprentissage non lu": {
+  "en": "collection item: learning state not read",
+  "de": "Sammlungsgegenstand: Lernstatus nicht gelesen",
+  "ja": "コレクションアイテム: 習得状況を取得できていません"
+ },
+ "sacs": {
+  "en": "bags",
+  "de": "Taschen",
+  "ja": "所持品"
+ },
+ "cristaux": {
+  "en": "crystals",
+  "de": "Kristalle",
+  "ja": "クリスタル"
+ },
+ "arsenal": {
+  "en": "armoury chest",
+  "de": "Rüstkammer",
+  "ja": "アーマリーチェスト"
+ },
+ "sacoche": {
+  "en": "saddlebag",
+  "de": "Satteltasche",
+  "ja": "チョコボかばん"
+ },
+ "sacoche premium": {
+  "en": "premium saddlebag",
+  "de": "Premium-Satteltasche",
+  "ja": "プレミアムチョコボかばん"
+ },
+ "servant": {
+  "en": "retainer",
+  "de": "Gehilfe",
+  "ja": "リテイナー"
+ },
+ "blanc": {
+  "en": "white",
+  "de": "weiß",
+  "ja": "白"
+ },
+ "vert": {
+  "en": "green",
+  "de": "grün",
+  "ja": "緑"
+ },
+ "bleu": {
+  "en": "blue",
+  "de": "blau",
+  "ja": "青"
+ },
+ "violet": {
+  "en": "purple",
+  "de": "violett",
+  "ja": "紫"
+ },
+ "rose": {
+  "en": "pink",
+  "de": "rosa",
+  "ja": "ピンク"
+ },
+ "Précise une monnaie : `ffxiv-guide monnaie NOM|ID` (liste : `ffxiv-guide monnaies`).": {
+  "en": "Specify a currency: `ffxiv-guide monnaie NAME|ID` (list: `ffxiv-guide monnaies`).",
+  "de": "Gib eine Währung an: `ffxiv-guide monnaie NAME|ID` (Liste: `ffxiv-guide monnaies`).",
+  "ja": "通貨を指定してください: `ffxiv-guide monnaie 名前|ID`(一覧: `ffxiv-guide monnaies`)。"
+ },
+ "Aucune monnaie trouvée pour « {0} ». `ffxiv-guide monnaies toutes` liste toutes les monnaies.": {
+  "en": "No currency found for \"{0}\". `ffxiv-guide monnaies toutes` lists all currencies.",
+  "de": "Keine Währung für „{0}“ gefunden. `ffxiv-guide monnaies toutes` listet alle Währungen auf.",
+  "ja": "「{0}」に該当する通貨が見つかりません。`ffxiv-guide monnaies toutes`ですべての通貨を一覧できます。"
+ },
+ "Plusieurs monnaies correspondent. Choisis un ID :": {
+  "en": "Several currencies match. Pick an ID:",
+  "de": "Mehrere Währungen passen. Wähle eine ID:",
+  "ja": "複数の通貨が該当します。IDを選んでください:"
+ },
+ "  - {0} [#{1}]": {
+  "en": "  - {0} [#{1}]",
+  "de": "  - {0} [#{1}]",
+  "ja": "  - {0} [#{1}]"
+ },
+ "{0} [#{1}] — {2}{3}.": {
+  "en": "{0} [#{1}] — {2}{3}.",
+  "de": "{0} [#{1}] — {2}{3}.",
+  "ja": "{0} [#{1}] — {2}{3}。"
+ },
+ "{0} (détecté)": {
+  "en": "{0} (detected)",
+  "de": "{0} (erkannt)",
+  "ja": "{0}(検出済み)"
+ },
+ "solde non lu": {
+  "en": "balance not read",
+  "de": "Kontostand nicht gelesen",
+  "ja": "残高は未取得"
+ },
+ " / plafond {0}": {
+  "en": " / cap {0}",
+  "de": " / Obergrenze {0}",
+  "ja": " / 上限{0}"
+ },
+ "Plafond hebdomadaire : {0}/{1} (détecté).": {
+  "en": "Weekly cap: {0}/{1} (detected).",
+  "de": "Wochenlimit: {0}/{1} (erkannt).",
+  "ja": "週間上限: {0}/{1}(検出済み)。"
+ },
+ "Solde non lu : le portefeuille n’est lisible qu’une fois le personnage chargé.": {
+  "en": "Balance not read: the wallet can only be read once the character is loaded.",
+  "de": "Kontostand nicht gelesen: Die Geldbörse ist erst lesbar, wenn der Charakter geladen ist.",
+  "ja": "残高を読み取れていません。所持金はキャラクターの読み込み後にのみ取得できます。"
+ },
+ "Marchands qui l’acceptent ({0}) :": {
+  "en": "Merchants that accept it ({0}):",
+  "de": "Händler, die sie annehmen ({0}):",
+  "ja": "この通貨を受け付ける商人({0}):"
+ },
+ "  - {0}{1}{2}{3} · {4}{5}": {
+  "en": "  - {0}{1}{2}{3} · {4}{5}",
+  "de": "  - {0}{1}{2}{3} · {4}{5}",
+  "ja": "  - {0}{1}{2}{3} · {4}{5}"
+ },
+ "PNJ inconnu": {
+  "en": "unknown NPC",
+  "de": "unbekannter NPC",
+  "ja": "不明なNPC"
+ },
+ " — {0}": {
+  "en": " — {0}",
+  "de": " — {0}",
+  "ja": " — {0}"
+ },
+ " · éthérite {0}": {
+  "en": " · aetheryte {0}",
+  "de": " · Aetheryt {0}",
+  "ja": " · エーテライト{0}"
+ },
+ " · événement saisonnier": {
+  "en": " · seasonal event",
+  "de": " · saisonales Event",
+  "ja": " · 季節イベント"
+ },
+ "précise avec `ffxiv-guide objet NOM`": {
+  "en": "narrow it down with `ffxiv-guide objet NAME`",
+  "de": "grenze es mit `ffxiv-guide objet NAME` ein",
+  "ja": "`ffxiv-guide objet 名前`で絞り込めます"
+ },
+ "{0} boutique(s) acceptent cette monnaie sans PNJ localisable dans les données.": {
+  "en": "{0} shop(s) accept this currency with no NPC that can be located in the data.",
+  "de": "{0} Geschäft(e) akzeptieren diese Währung, ohne dass ein NPC in den Daten auffindbar ist.",
+  "ja": "{0}件の店がこの通貨を受け付けますが、データ上ではNPCの場所を特定できません。"
+ },
+ "Échanges contre cette monnaie ({0}, équipements du plus haut niveau d’objet au plus bas, puis du moins cher ; boutiques d’événement exclues) :": {
+  "en": "Exchanges for this currency ({0}, gear from highest to lowest item level, then cheapest first; event shops excluded):",
+  "de": "Tausch gegen diese Währung ({0}, Ausrüstung von der höchsten zur niedrigsten Gegenstandsstufe, dann nach Preis aufsteigend; Event-Geschäfte ausgenommen):",
+  "ja": "この通貨での交換({0}件、装備はアイテムレベルの高い順、次に安い順。イベント用の店は除く):"
+ },
+ "  - {0} [#{1}]{2}{3} : {4}{5}": {
+  "en": "  - {0} [#{1}]{2}{3}: {4}{5}",
+  "de": "  - {0} [#{1}]{2}{3}: {4}{5}",
+  "ja": "  - {0} [#{1}]{2}{3}: {4}{5}"
+ },
+ " niv. {0}": {
+  "en": " lvl {0}",
+  "de": " Stufe {0}",
+  "ja": " IL{0}"
+ },
+ " ×{0}": {
+  "en": " ×{0}",
+  "de": " ×{0}",
+  "ja": " ×{0}"
+ },
+ " — tu as assez": {
+  "en": " — you have enough",
+  "de": " — du hast genug",
+  "ja": " — 足ります"
+ },
+ " — manque {0}": {
+  "en": " — {0} short",
+  "de": " — es fehlen {0}",
+  "ja": " — あと{0}不足"
+ },
+ " — solde non lu": {
+  "en": " — balance not read",
+  "de": " — Kontostand nicht gelesen",
+  "ja": " — 残高は未取得"
+ },
+ "`ffxiv-guide economie` pour les conversions rentables": {
+  "en": "`ffxiv-guide economie` for profitable conversions",
+  "de": "`ffxiv-guide economie` für lohnende Umwandlungen",
+  "ja": "`ffxiv-guide economie`で利益の出る変換を確認できます"
+ },
+ "Aucun échange simple contre cette monnaie dans les données.": {
+  "en": "No simple exchange for this currency in the data.",
+  "de": "Kein einfacher Tausch gegen diese Währung in den Daten.",
+  "ja": "データ上、この通貨での単純な交換はありません。"
+ },
+ "Comment l’obtenir :": {
+  "en": "How to obtain it:",
+  "de": "So bekommst du sie:",
+  "ja": "入手方法:"
+ },
+ "Équipement non lu : attends que le personnage soit chargé.": {
+  "en": "Equipment not read: wait until the character is loaded.",
+  "de": "Ausrüstung nicht gelesen: Warte, bis der Charakter geladen ist.",
+  "ja": "装備を読み取れていません。キャラクターの読み込みが終わるまで待ってください。"
+ },
+ "Équipement porté — niveau d’objet moyen {0} (calculé) · jeu : {1}.": {
+  "en": "Worn equipment — average item level {0} (calculated) · game: {1}.",
+  "de": "Getragene Ausrüstung — durchschnittliche Gegenstandsstufe {0} (berechnet) · Spiel: {1}.",
+  "ja": "装備中 — 平均アイテムレベル{0}(計算値) · ゲーム表示: {1}。"
+ },
+ "  Règle : somme des 12 emplacements ÷ 12 (arrondi à l’inférieur), cristal d’âme exclu, emplacement vide = 0, arme à deux mains comptée pour les deux mains.": {
+  "en": "  Rule: sum of the 12 slots ÷ 12 (rounded down), soul crystal excluded, empty slot = 0, two-handed weapon counted for both hands.",
+  "de": "  Regel: Summe der 12 Plätze ÷ 12 (abgerundet), Seelenkristall ausgenommen, leerer Platz = 0, zweihändige Waffe zählt für beide Hände.",
+  "ja": "  ルール: 12部位の合計 ÷ 12(切り捨て)、ソウルクリスタルは除外、空き部位は0、両手武器は両手分として計算。"
+ },
+ "aucune": {
+  "en": "none",
+  "de": "keine",
+  "ja": "なし"
+ },
+ " · matérias : {0} · {1} emplacement(s) libre(s) sur {2}": {
+  "en": " · materia: {0} · {1} free slot(s) out of {2}",
+  "de": " · Materia: {0} · {1} freie(r) Platz/Plätze von {2}",
+  "ja": " · マテリア: {0} · 空きスロット{1}/{2}"
+ },
+ " (surcharge possible)": {
+  "en": " (overmelding possible)",
+  "de": " (Überschreitung möglich)",
+  "ja": "(禁断可能)"
+ },
+ "  {0} : {1} [#{2}]{3} · niv. {4}{5}{6}{7}": {
+  "en": "  {0}: {1} [#{2}]{3} · lvl {4}{5}{6}{7}",
+  "de": "  {0}: {1} [#{2}]{3} · Stufe {4}{5}{6}{7}",
+  "ja": "  {0}: {1} [#{2}]{3} · IL{4}{5}{6}{7}"
+ },
+ " · état {0} %": {
+  "en": " · condition {0} %",
+  "de": " · Zustand {0} %",
+  "ja": " · 耐久度{0}%"
+ },
+ " · lien spirituel {0} %": {
+  "en": " · spiritbond {0} %",
+  "de": " · Seelenbund {0} %",
+  "ja": " · 錬精度{0}%"
+ },
+ "      amélioration : {0}": {
+  "en": "      upgrade: {0}",
+  "de": "      Verbesserung: {0}",
+  "ja": "      アップグレード: {0}"
+ },
+ "      … et {0} autre(s) échange(s) possible(s) : `ffxiv-guide objet {1}`": {
+  "en": "      … and {0} more possible exchange(s): `ffxiv-guide objet {1}`",
+  "de": "      … und {0} weitere mögliche(r) Tausch/Tausche: `ffxiv-guide objet {1}`",
+  "ja": "      … 他に交換可能なものが{0}件: `ffxiv-guide objet {1}`"
+ },
+ "Emplacements vides (comptés 0) : {0}.": {
+  "en": "Empty slots (counted as 0): {0}.",
+  "de": "Leere Plätze (als 0 gezählt): {0}.",
+  "ja": "空き部位(0として計算): {0}。"
+ },
+ "Aucune pièce lue dans l’équipement porté.": {
+  "en": "No piece read from the worn equipment.",
+  "de": "Kein Teil aus der getragenen Ausrüstung gelesen.",
+  "ja": "装備中の部位から何も読み取れませんでした。"
+ },
+ "somme des 12 emplacements ÷ 12 arrondie à l’inférieur ; cristal d’âme exclu ; vide = 0 ; arme à deux mains comptée pour les deux mains": {
+  "en": "sum of the 12 slots ÷ 12 rounded down; soul crystal excluded; empty = 0; two-handed weapon counted for both hands",
+  "de": "Summe der 12 Plätze ÷ 12, abgerundet; Seelenkristall ausgenommen; leer = 0; zweihändige Waffe zählt für beide Hände",
+  "ja": "12部位の合計 ÷ 12(切り捨て)、ソウルクリスタルは除外、空きは0、両手武器は両手分として計算"
+ },
+ "{0} ×{1}": {
+  "en": "{0} ×{1}",
+  "de": "{0} ×{1}",
+  "ja": "{0} ×{1}"
+ },
+ " (possédé {0})": {
+  "en": " (owned {0})",
+  "de": " (im Besitz: {0})",
+  "ja": "(所持{0})"
+ },
+ " (possédé : non lu)": {
+  "en": " (owned: not read)",
+  "de": " (im Besitz: nicht gelesen)",
+  "ja": "(所持数: 未取得)"
+ },
+ "{0} [#{1}]{2} · coût : {3}{4}{5}": {
+  "en": "{0} [#{1}]{2} · cost: {3}{4}{5}",
+  "de": "{0} [#{1}]{2} · Kosten: {3}{4}{5}",
+  "ja": "{0} [#{1}]{2} · コスト: {3}{4}{5}"
+ },
+ " · manque {0}": {
+  "en": " · missing {0}",
+  "de": " · es fehlt {0}",
+  "ja": " · 不足: {0}"
+ },
+ " · tu as assez": {
+  "en": " · you have enough",
+  "de": " · du hast genug",
+  "ja": " · 足ります"
+ },
+ " · PNJ non localisé": {
+  "en": " · NPC not located",
+  "de": " · NPC nicht lokalisiert",
+  "ja": " · NPCの場所は不明"
+ },
+ " · {0}{1}": {
+  "en": " · {0}{1}",
+  "de": " · {0}{1}",
+  "ja": " · {0}{1}"
+ },
+ "matéria #{0} (grade {1})": {
+  "en": "materia #{0} (grade {1})",
+  "de": "Materia #{0} (Grad {1})",
+  "ja": "マテリア#{0}(グレード{1})"
+ },
+ "Arme principale": {
+  "en": "Main hand",
+  "de": "Haupthand",
+  "ja": "メインアーム"
+ },
+ "Main secondaire": {
+  "en": "Off hand",
+  "de": "Nebenhand",
+  "ja": "サブアーム"
+ },
+ "Tête": {
+  "en": "Head",
+  "de": "Kopf",
+  "ja": "頭"
+ },
+ "Corps": {
+  "en": "Body",
+  "de": "Körper",
+  "ja": "胴"
+ },
+ "Mains": {
+  "en": "Hands",
+  "de": "Hände",
+  "ja": "手"
+ },
+ "Jambes": {
+  "en": "Legs",
+  "de": "Beine",
+  "ja": "脚"
+ },
+ "Pieds": {
+  "en": "Feet",
+  "de": "Füße",
+  "ja": "足"
+ },
+ "Boucles d’oreilles": {
+  "en": "Earrings",
+  "de": "Ohrschmuck",
+  "ja": "イヤリング"
+ },
+ "Collier": {
+  "en": "Necklace",
+  "de": "Halskette",
+  "ja": "ネックレス"
+ },
+ "Bracelet": {
+  "en": "Bracelet",
+  "de": "Armband",
+  "ja": "ブレスレット"
+ },
+ "Anneau droit": {
+  "en": "Right ring",
+  "de": "Rechter Ring",
+  "ja": "右手指輪"
+ },
+ "Anneau gauche": {
+  "en": "Left ring",
+  "de": "Linker Ring",
+  "ja": "左手指輪"
+ },
+ "Cristal d’âme": {
+  "en": "Soul crystal",
+  "de": "Seelenkristall",
+  "ja": "ソウルクリスタル"
+ },
+ "quête « {0} » [#{1}]{2}": {
+  "en": "quest \"{0}\" [#{1}]{2}",
+  "de": "Quest „{0}“ [#{1}]{2}",
+  "ja": "クエスト「{0}」[#{1}]{2}"
+ },
+ " : {0}": {
+  "en": ": {0}",
+  "de": ": {0}",
+  "ja": ": {0}"
+ },
+ "éthérite {0}": {
+  "en": "aetheryte {0}",
+  "de": "Aetheryt {0}",
+  "ja": "エーテライト{0}"
+ },
+ "boutique de gils": {
+  "en": "gil shop",
+  "de": "Gil-Geschäft",
+  "ja": "ギルショップ"
+ },
+ "échanges": {
+  "en": "exchanges",
+  "de": "Tausch",
+  "ja": "交換"
+ },
+ "quête de déblocage dans la zone": {
+  "en": "unlock quest in the zone",
+  "de": "Freischaltquest im Gebiet",
+  "ja": "解放クエストがこのエリアにあります"
+ },
+ "se déroule dans la zone": {
+  "en": "takes place in the zone",
+  "de": "findet im Gebiet statt",
+  "ja": "このエリア内で行われます"
+ },
+ "La zone actuelle est inconnue. Indique un nom de zone : `autour Forêt centrale`.": {
+  "en": "The current zone is unknown. Give a zone name: `autour Central Shroud`.",
+  "de": "Das aktuelle Gebiet ist unbekannt. Gib einen Gebietsnamen an: `autour Zentrales Waldland`.",
+  "ja": "現在のエリアが不明です。エリア名を指定してください: `autour 中央森林`。"
+ },
+ "Zone introuvable pour « {0} ».": {
+  "en": "Zone not found for \"{0}\".",
+  "de": "Kein Gebiet für „{0}“ gefunden.",
+  "ja": "「{0}」に該当するエリアが見つかりません。"
+ },
+ "Précise le nom de la zone :": {
+  "en": "Specify the zone name:",
+  "de": "Gib den Gebietsnamen genauer an:",
+  "ja": "エリア名をもう少し詳しく指定してください:"
+ },
+ "Zone #{0}": {
+  "en": "Zone #{0}",
+  "de": "Gebiet Nr. {0}",
+  "ja": "エリア#{0}"
+ },
+ "détecté (terminées, en cours) · calculé (accessibles, bloquées)": {
+  "en": "detected (completed, in progress) · calculated (accessible, blocked)",
+  "de": "erkannt (abgeschlossen, in Arbeit) · berechnet (zugänglich, blockiert)",
+  "ja": "検出済み(完了・進行中) · 計算済み(受注可能・受注不可)"
+ },
+ "vents du terrain + quêtes de vol de la progression de cette zone (comme `vol`)": {
+  "en": "field currents + flight quests of this zone's progression (as in `vol`)",
+  "de": "Ätherströme im Gelände + Flugquests des Fortschritts dieses Gebiets (wie bei `vol`)",
+  "ja": "フィールドの風脈 + このエリアの飛行クエスト(`vol`と同じ集計)"
+ },
+ "détecté": {
+  "en": "detected",
+  "de": "erkannt",
+  "ja": "検出済み"
+ },
+ "calculé": {
+  "en": "calculated",
+  "de": "berechnet",
+  "ja": "計算済み"
+ },
+ "sans objet : aucune progression de vol répertoriée pour cette zone": {
+  "en": "not applicable: no flight progression listed for this zone",
+  "de": "nicht zutreffend: Für dieses Gebiet ist kein Flugfortschritt verzeichnet",
+  "ja": "該当なし: このエリアには飛行の進行状況が登録されていません"
+ },
+ "non lu : état du carnet d’exploration non obtenu": {
+  "en": "not read: exploration log state not obtained",
+  "de": "nicht gelesen: Status des Erkundungslogbuchs nicht erhalten",
+  "ja": "未取得: 探索ノートの状態を取得できていません"
+ },
+ "panoramas vus (état du carnet d’exploration non lu)": {
+  "en": "vistas seen (exploration log state not read)",
+  "de": "gesehene Aussichtspunkte (Status des Erkundungslogbuchs nicht gelesen)",
+  "ja": "見たパノラマ(探索ノートの状態が未取得)"
+ },
+ "calculé : ALÉA des zones ouvertes rattachés par leur plan de zone ; progression non lue": {
+  "en": "calculated: FATEs of open zones attached through their zone layout; progress not read",
+  "de": "berechnet: FATEs der offenen Gebiete, über ihren Gebietsplan zugeordnet; Fortschritt nicht gelesen",
+  "ja": "計算済み: フィールドエリアのFATEをエリア配置から対応付け。進行状況は未取得"
+ },
+ "progression des ALÉA (le jeu ne l’expose pas)": {
+  "en": "FATE progress (the game does not expose it)",
+  "de": "FATE-Fortschritt (das Spiel stellt ihn nicht bereit)",
+  "ja": "FATEの進行状況(ゲームが公開していません)"
+ },
+ "calculé : nombre de points d’apparition où un repaire de ce rang peut apparaître (relevés communautaires HuntHelper) ; un même point peut servir à plusieurs rangs, ce n’est pas un nombre de marques": {
+  "en": "calculated: number of spawn points where a lair of this rank can appear (HuntHelper community readings); one point can serve several ranks, so this is not a number of marks",
+  "de": "berechnet: Anzahl der Spawnpunkte, an denen ein Versteck dieses Rangs erscheinen kann (Community-Daten von HuntHelper); ein Punkt kann für mehrere Ränge gelten, es ist also keine Anzahl von Zielen",
+  "ja": "計算済み: このランクの手配モブが出現しうる地点の数(HuntHelperのコミュニティ調査)。1地点が複数ランクで使われることがあり、手配モブの数ではありません"
+ },
+ "position réelle des marques de chasse": {
+  "en": "actual position of hunt marks",
+  "de": "tatsächliche Position der Jagdziele",
+  "ja": "手配モブの実際の位置"
+ },
+ "calculé : PNJ avec une boutique de gils ou d’échange que les données du jeu placent dans la zone (ligne de niveau) ; les PNJ sans position dans ces données manquent": {
+  "en": "calculated: NPCs with a gil or exchange shop that the game data places in the zone (level line); NPCs without a position in this data are missing",
+  "de": "berechnet: NPCs mit einem Gil- oder Tauschgeschäft, die die Spieldaten im Gebiet verorten (Level-Zeile); NPCs ohne Position in diesen Daten fehlen",
+  "ja": "計算済み: ゲームデータ上でこのエリアにいるギルショップまたは交換所のNPC(Level行による)。データに位置がないNPCは含まれません"
+ },
+ "marchands sans position dans les données du jeu": {
+  "en": "merchants without a position in the game data",
+  "de": "Händler ohne Position in den Spieldaten",
+  "ja": "ゲームデータに位置がない商人"
+ },
+ "calculé : seuls les liens quête de déblocage → mission présents dans les données sont retrouvés ; l’entrée physique d’un donjon n’est pas rattachée à une zone": {
+  "en": "calculated: only the unlock quest → duty links present in the data are found; the physical entrance of a dungeon is not attached to a zone",
+  "de": "berechnet: Es werden nur die in den Daten vorhandenen Verknüpfungen Freischaltquest → Inhalt gefunden; der physische Eingang eines Dungeons ist keinem Gebiet zugeordnet",
+  "ja": "計算済み: データにある「解放クエスト → コンテンツ」の対応のみ検出します。ダンジョンの実際の入口はエリアに紐付いていません"
+ },
+ "entrées de donjons, épreuves et raids sans quête de déblocage répertoriée": {
+  "en": "entrances of dungeons, trials and raids with no listed unlock quest",
+  "de": "Eingänge von Dungeons, Prüfungen und Raids ohne verzeichnete Freischaltquest",
+  "ja": "解放クエストが登録されていないダンジョン・討滅戦・レイドの入口"
+ },
+ "quêtes uniques qui commencent dans la zone, hors quotidiennes, répétables, saisonnières et variantes verrouillées par un choix ; les terminées comptent dans le total": {
+  "en": "unique quests that start in the zone, excluding dailies, repeatables, seasonal ones and variants locked by a choice; completed ones count in the total",
+  "de": "einmalige Quests, die im Gebiet beginnen, ohne tägliche, wiederholbare, saisonale und durch eine Entscheidung gesperrte Varianten; abgeschlossene zählen zur Gesamtzahl",
+  "ja": "このエリアで始まる単発クエスト(デイリー・繰り返し・季節・選択で受注不可になる派生を除く)。完了済みも合計に含みます"
+ },
+ "Autour de moi — {0}{1}{2}. Catégories séparées, chacune avec sa source.": {
+  "en": "Around me — {0}{1}{2}. Separate categories, each with its source.",
+  "de": "In meiner Umgebung — {0}{1}{2}. Getrennte Kategorien, jede mit ihrer Quelle.",
+  "ja": "周辺の状況 — {0}{1}{2}。カテゴリごとに分けて、それぞれ情報源を示します。"
+ },
+ "Quêtes : {0}/{1} terminées ({2}) · {3} accessibles · {4} bleues restantes · {5} en cours · {6} bloquées · {7} à confirmer [{8}].": {
+  "en": "Quests: {0}/{1} completed ({2}) · {3} accessible · {4} blue remaining · {5} in progress · {6} blocked · {7} to confirm [{8}].",
+  "de": "Quests: {0}/{1} abgeschlossen ({2}) · {3} zugänglich · {4} blaue übrig · {5} in Arbeit · {6} blockiert · {7} zu bestätigen [{8}].",
+  "ja": "クエスト: {0}/{1}完了({2}) · 受注可能{3} · 残りのブルークエスト{4} · 進行中{5} · 受注不可{6} · 要確認{7} [{8}]。"
+ },
+ "Vents éthérés : {0}/{1} obtenus ({2}) · {3} [{4}].": {
+  "en": "Aether currents: {0}/{1} obtained ({2}) · {3} [{4}].",
+  "de": "Ätherströme: {0}/{1} erhalten ({2}) · {3} [{4}].",
+  "ja": "風脈: {0}/{1}取得({2}) · {3} [{4}]。"
+ },
+ "vol débloqué": {
+  "en": "flying unlocked",
+  "de": "Fliegen freigeschaltet",
+  "ja": "飛行解放済み"
+ },
+ "vol à débloquer": {
+  "en": "flying to unlock",
+  "de": "Fliegen noch freizuschalten",
+  "ja": "飛行は未解放"
+ },
+ "Vents éthérés : {0}.": {
+  "en": "Aether currents: {0}.",
+  "de": "Ätherströme: {0}.",
+  "ja": "風脈: {0}。"
+ },
+ "Panoramas : aucun dans cette zone [calculé].": {
+  "en": "Vistas: none in this zone [calculated].",
+  "de": "Aussichtspunkte: keine in diesem Gebiet [berechnet].",
+  "ja": "パノラマ: このエリアにはありません [計算済み]。"
+ },
+ "Panoramas : {0}/{1} vus ({2}) [détecté].": {
+  "en": "Vistas: {0}/{1} seen ({2}) [detected].",
+  "de": "Aussichtspunkte: {0}/{1} gesehen ({2}) [erkannt].",
+  "ja": "パノラマ: {0}/{1}見た({2}) [検出済み]。"
+ },
+ "Panoramas : {0} dans la zone, état non lu [non lu].": {
+  "en": "Vistas: {0} in the zone, state not read [not read].",
+  "de": "Aussichtspunkte: {0} im Gebiet, Status nicht gelesen [nicht gelesen].",
+  "ja": "パノラマ: エリア内に{0}件、状態は未取得 [未取得]。"
+ },
+ "ALÉA : {0} dans la zone, progression non lue [calculé]{1}.": {
+  "en": "FATEs: {0} in the zone, progress not read [calculated]{1}.",
+  "de": "FATEs: {0} im Gebiet, Fortschritt nicht gelesen [berechnet]{1}.",
+  "ja": "FATE: エリア内に{0}件、進行状況は未取得 [計算済み]{1}。"
+ },
+ " — ex. {0}": {
+  "en": " — e.g. {0}",
+  "de": " — z. B. {0}",
+  "ja": " — 例: {0}"
+ },
+ "Marques de chasse : points d’apparition possibles — B {0} · A {1} · S {2} [calculé, relevés communautaires ; mêmes points partagés entre rangs].": {
+  "en": "Hunt marks: possible spawn points — B {0} · A {1} · S {2} [calculated, community readings; same points shared between ranks].",
+  "de": "Jagdziele: mögliche Spawnpunkte — B {0} · A {1} · S {2} [berechnet, Community-Daten; dieselben Punkte werden von mehreren Rängen geteilt].",
+  "ja": "手配モブ: 出現しうる地点 — B {0} · A {1} · S {2} [計算済み、コミュニティ調査。同じ地点を複数ランクで共有]。"
+ },
+ "Marchands : aucun PNJ avec boutique trouvé dans la zone [calculé].": {
+  "en": "Merchants: no NPC with a shop found in the zone [calculated].",
+  "de": "Händler: Kein NPC mit Geschäft im Gebiet gefunden [berechnet].",
+  "ja": "商人: このエリアに店のあるNPCは見つかりません [計算済み]。"
+ },
+ "Marchands : {0} PNJ avec boutique [calculé].": {
+  "en": "Merchants: {0} NPC(s) with a shop [calculated].",
+  "de": "Händler: {0} NPC(s) mit Geschäft [berechnet].",
+  "ja": "商人: 店のあるNPCが{0}人 [計算済み]。"
+ },
+ "  - {0}{1}{2} — {3}": {
+  "en": "  - {0}{1}{2} — {3}",
+  "de": "  - {0}{1}{2} — {3}",
+  "ja": "  - {0}{1}{2} — {3}"
+ },
+ "  … et {0} autres : `ffxiv-guide autour --json`.": {
+  "en": "  … and {0} more: `ffxiv-guide autour --json`.",
+  "de": "  … und {0} weitere: `ffxiv-guide autour --json`.",
+  "ja": "  … 他{0}件: `ffxiv-guide autour --json`。"
+ },
+ "Contenus : aucune mission rattachée à cette zone dans les données [calculé].": {
+  "en": "Content: no duty attached to this zone in the data [calculated].",
+  "de": "Inhalte: Im Datenbestand ist diesem Gebiet kein Inhalt zugeordnet [berechnet].",
+  "ja": "コンテンツ: データ上、このエリアに紐付くコンテンツはありません [計算済み]。"
+ },
+ "Contenus : {0} mission(s) rattachée(s) à la zone [calculé].": {
+  "en": "Content: {0} duty(ies) attached to the zone [calculated].",
+  "de": "Inhalte: {0} Inhalt(e) dem Gebiet zugeordnet [berechnet].",
+  "ja": "コンテンツ: このエリアに紐付くコンテンツが{0}件 [計算済み]。"
+ },
+ "  - {0} [#{1}] · {2} · {3}": {
+  "en": "  - {0} [#{1}] · {2} · {3}",
+  "de": "  - {0} [#{1}] · {2} · {3}",
+  "ja": "  - {0} [#{1}] · {2} · {3}"
+ },
+ "débloquée": {
+  "en": "unlocked",
+  "de": "freigeschaltet",
+  "ja": "解放済み"
+ },
+ "déblocage non lu": {
+  "en": "unlock state not read",
+  "de": "Freischaltstatus nicht gelesen",
+  "ja": "解放状況は未取得"
+ },
+ "  … et {0} autres : `--json`.": {
+  "en": "  … and {0} more: `--json`.",
+  "de": "  … und {0} weitere: `--json`.",
+  "ja": "  … 他{0}件: `--json`。"
+ },
+ "Non suivi : {0}.": {
+  "en": "Not tracked: {0}.",
+  "de": "Nicht erfasst: {0}.",
+  "ja": "未追跡: {0}。"
+ },
+ "Indique le nom ou l’identifiant d’une mission : `mission Sastasha`, `mission 4`.": {
+  "en": "Give the name or ID of a duty: `mission Sastasha`, `mission 4`.",
+  "de": "Gib den Namen oder die ID eines Inhalts an: `mission Sastasha`, `mission 4`.",
+  "ja": "コンテンツの名前かIDを指定してください: `mission サスタシャ浸食洞`、`mission 4`。"
+ },
+ "Aucune mission ne correspond à « {0} ».": {
+  "en": "No duty matches \"{0}\".",
+  "de": "Kein Inhalt passt zu „{0}“.",
+  "ja": "「{0}」に該当するコンテンツはありません。"
+ },
+ "Plusieurs missions correspondent ({0}). Choisis un ID :": {
+  "en": "Several duties match ({0}). Pick an ID:",
+  "de": "Mehrere Inhalte passen ({0}). Wähle eine ID:",
+  "ja": "複数のコンテンツが該当します({0}件)。IDを選んでください:"
+ },
+ "  - {0} [#{1}] · {2} · niv. {3}": {
+  "en": "  - {0} [#{1}] · {2} · lvl {3}",
+  "de": "  - {0} [#{1}] · {2} · Stufe {3}",
+  "ja": "  - {0} [#{1}] · {2} · Lv{3}"
+ },
+ "  … et {0} autres : précise le nom.": {
+  "en": "  … and {0} more: refine the name.",
+  "de": "  … und {0} weitere: Präzisiere den Namen.",
+  "ja": "  … 他{0}件: 名前を絞り込んでください。"
+ },
+ "quête de déblocage non répertoriée dans les données du jeu pour cette mission (aucun lien quête → mission dans les feuilles)": {
+  "en": "unlock quest not listed in the game data for this duty (no quest → duty link in the sheets)",
+  "de": "Freischaltquest für diesen Inhalt nicht in den Spieldaten verzeichnet (keine Verknüpfung Quest → Inhalt in den Tabellen)",
+  "ja": "このコンテンツの解放クエストはゲームデータに登録されていません(シートに「クエスト → コンテンツ」の対応がありません)"
+ },
+ "type de déblocage {0} non interprété par le guide": {
+  "en": "unlock type {0} not interpreted by the guide",
+  "de": "Freischalttyp {0} wird vom Guide nicht ausgewertet",
+  "ja": "解放タイプ{0}はガイドが解釈できません"
+ },
+ "type inconnu": {
+  "en": "unknown type",
+  "de": "unbekannter Typ",
+  "ja": "種別不明"
+ },
+ "non disponible : les tables de butin d’Allagan Tools ne sont pas installées": {
+  "en": "not available: the Allagan Tools loot tables are not installed",
+  "de": "nicht verfügbar: Die Beutetabellen von Allagan Tools sind nicht installiert",
+  "ja": "利用不可: Allagan Toolsの戦利品テーブルがインストールされていません"
+ },
+ "aucun butin répertorié pour cette mission dans les tables": {
+  "en": "no loot listed for this duty in the tables",
+  "de": "keine Beute für diesen Inhalt in den Tabellen verzeichnet",
+  "ja": "テーブルにこのコンテンツの戦利品は登録されていません"
+ },
+ "taille non lue": {
+  "en": "size not read",
+  "de": "Größe nicht gelesen",
+  "ja": "人数は未取得"
+ },
+ "{0} joueurs": {
+  "en": "{0} players",
+  "de": "{0} Spieler",
+  "ja": "{0}人"
+ },
+ "{0} joueur": {
+  "en": "{0} player",
+  "de": "{0} Spieler",
+  "ja": "{0}人"
+ },
+ " ({0}, {1}, {2} DPS)": {
+  "en": " ({0}, {1}, {2} DPS)",
+  "de": " ({0}, {1}, {2} DPS)",
+  "ja": "({0}、{1}、DPS{2})"
+ },
+ "{0} tanks": {
+  "en": "{0} tanks",
+  "de": "{0} Tanks",
+  "ja": "タンク{0}"
+ },
+ "{0} tank": {
+  "en": "{0} tank",
+  "de": "{0} Tank",
+  "ja": "タンク{0}"
+ },
+ "{0} soigneurs": {
+  "en": "{0} healers",
+  "de": "{0} Heiler",
+  "ja": "ヒーラー{0}"
+ },
+ "{0} soigneur": {
+  "en": "{0} healer",
+  "de": "{0} Heiler",
+  "ja": "ヒーラー{0}"
+ },
+ "{0} [#{1}] — {2} · niv. {3}{4} · {5} (calculé).": {
+  "en": "{0} [#{1}] — {2} · lvl {3}{4} · {5} (calculated).",
+  "de": "{0} [#{1}] — {2} · Stufe {3}{4} · {5} (berechnet).",
+  "ja": "{0} [#{1}] — {2} · Lv{3}{4} · {5}(計算済み)。"
+ },
+ " · niveau d’objet {0}": {
+  "en": " · item level {0}",
+  "de": " · Gegenstandsstufe {0}",
+  "ja": " · アイテムレベル{0}"
+ },
+ "Lieu : {0} (calculé).": {
+  "en": "Location: {0} (calculated).",
+  "de": "Ort: {0} (berechnet).",
+  "ja": "場所: {0}(計算済み)。"
+ },
+ "Débloquée : {0} ({1}) · terminée : {2} ({3}).": {
+  "en": "Unlocked: {0} ({1}) · completed: {2} ({3}).",
+  "de": "Freigeschaltet: {0} ({1}) · abgeschlossen: {2} ({3}).",
+  "ja": "解放: {0}({1}) · クリア: {2}({3})。"
+ },
+ "Renforts PNJ : oui, {0} (calculé).": {
+  "en": "NPC support: yes, {0} (calculated).",
+  "de": "NPC-Unterstützung: ja, {0} (berechnet).",
+  "ja": "NPCサポート: あり、{0}(計算済み)。"
+ },
+ "avec les compagnons de l’histoire": {
+  "en": "with the story companions",
+  "de": "mit den Begleitern der Geschichte",
+  "ja": "ストーリーの仲間と一緒に"
+ },
+ "avec les renforts de mission": {
+  "en": "with the duty support",
+  "de": "mit der Inhaltsunterstützung",
+  "ja": "コンテンツサポーターと一緒に"
+ },
+ "Renforts PNJ : non (calculé).": {
+  "en": "NPC support: no (calculated).",
+  "de": "NPC-Unterstützung: nein (berechnet).",
+  "ja": "NPCサポート: なし(計算済み)。"
+ },
+ "Renforts PNJ : sans objet pour ce type de contenu.": {
+  "en": "NPC support: not applicable to this type of content.",
+  "de": "NPC-Unterstützung: für diese Inhaltsart nicht zutreffend.",
+  "ja": "NPCサポート: この種類のコンテンツには該当しません。"
+ },
+ "Déblocage : {0} (calculé).": {
+  "en": "Unlock: {0} (calculated).",
+  "de": "Freischaltung: {0} (berechnet).",
+  "ja": "解放: {0}(計算済み)。"
+ },
+ "  ou {0}": {
+  "en": "  or {0}",
+  "de": "  oder {0}",
+  "ja": "  または {0}"
+ },
+ "Déblocage : non lu — {0}.": {
+  "en": "Unlock: not read — {0}.",
+  "de": "Freischaltung: nicht gelesen — {0}.",
+  "ja": "解放: 未取得 — {0}。"
+ },
+ "Roulettes : {0} (calculé).": {
+  "en": "Roulettes: {0} (calculated).",
+  "de": "Zufallsinhalte: {0} (berechnet).",
+  "ja": "ルーレット: {0}(計算済み)。"
+ },
+ "Roulettes : aucune (calculé).": {
+  "en": "Roulettes: none (calculated).",
+  "de": "Zufallsinhalte: keine (berechnet).",
+  "ja": "ルーレット: なし(計算済み)。"
+ },
+ "niveau synchronisé à {0}": {
+  "en": "level synced to {0}",
+  "de": "Stufe synchronisiert auf {0}",
+  "ja": "レベルシンク: Lv{0}"
+ },
+ "niveau d’objet synchronisé à {0}": {
+  "en": "item level synced to {0}",
+  "de": "Gegenstandsstufe synchronisiert auf {0}",
+  "ja": "アイテムレベルシンク: IL{0}"
+ },
+ "désynchronisation autorisée en Sans restriction": {
+  "en": "unsync allowed in Unrestricted Party",
+  "de": "Aufheben der Synchronisation in der Uneingeschränkten Gruppe erlaubt",
+  "ja": "制限解除でのシンク解除が可能"
+ },
+ "désynchronisation indisponible": {
+  "en": "unsync unavailable",
+  "de": "Aufheben der Synchronisation nicht möglich",
+  "ja": "シンク解除は不可"
+ },
+ "mode explorateur autorisé": {
+  "en": "explorer mode allowed",
+  "de": "Entdeckermodus erlaubt",
+  "ja": "エクスプローラーモード可"
+ },
+ "jobs : {0}": {
+  "en": "jobs: {0}",
+  "de": "Jobs: {0}",
+  "ja": "ジョブ: {0}"
+ },
+ "Restrictions : {0} (calculé).": {
+  "en": "Restrictions: {0} (calculated).",
+  "de": "Einschränkungen: {0} (berechnet).",
+  "ja": "制限: {0}(計算済み)。"
+ },
+ "Récompenses : {0}.": {
+  "en": "Rewards: {0}.",
+  "de": "Belohnungen: {0}.",
+  "ja": "報酬: {0}。"
+ },
+ "Récompenses connues ({0}) :": {
+  "en": "Known rewards ({0}):",
+  "de": "Bekannte Belohnungen ({0}):",
+  "ja": "判明している報酬({0}):"
+ },
+ "  {0}.": {
+  "en": "  {0}.",
+  "de": "  {0}.",
+  "ja": "  {0}。"
+ },
+ "  {0} : {1}.": {
+  "en": "  {0}: {1}.",
+  "de": "  {0}: {1}.",
+  "ja": "  {0}: {1}。"
+ },
+ "Montures": {
+  "en": "Mounts",
+  "de": "Reittiere",
+  "ja": "マウント"
+ },
+ "Mascottes": {
+  "en": "Minions",
+  "de": "Begleiter",
+  "ja": "ミニオン"
+ },
+ "Orchestrions": {
+  "en": "Orchestrion rolls",
+  "de": "Orchestrion-Rollen",
+  "ja": "オーケストリオン"
+ },
+ ", niveau d’objet {0}": {
+  "en": ", item level {0}",
+  "de": ", Gegenstandsstufe {0}",
+  "ja": "、アイテムレベル{0}"
+ },
+ "  Équipement : {0} pièces{1} :": {
+  "en": "  Gear: {0} pieces{1}:",
+  "de": "  Ausrüstung: {0} Teile{1}:",
+  "ja": "  装備: {0}点{1}:"
+ },
+ "  Équipement : {0} pièce{1} :": {
+  "en": "  Gear: {0} piece{1}:",
+  "de": "  Ausrüstung: {0} Teil{1}:",
+  "ja": "  装備: {0}点{1}:"
+ },
+ "    - {0}{1}": {
+  "en": "    - {0}{1}",
+  "de": "    - {0}{1}",
+  "ja": "    - {0}{1}"
+ },
+ " (niv. objet {0})": {
+  "en": " (item lvl {0})",
+  "de": " (Gegenstandsstufe {0})",
+  "ja": "(IL{0})"
+ },
+ "    … et {0} autres : `--json`.": {
+  "en": "    … and {0} more: `--json`.",
+  "de": "    … und {0} weitere: `--json`.",
+  "ja": "    … 他{0}件: `--json`。"
+ },
+ "  Autres : {0} objets — {1}{2}.": {
+  "en": "  Other: {0} items — {1}{2}.",
+  "de": "  Sonstiges: {0} Gegenstände — {1}{2}.",
+  "ja": "  その他: {0}個 — {1}{2}。"
+ },
+ "  Autres : {0} objet — {1}{2}.": {
+  "en": "  Other: {0} item — {1}{2}.",
+  "de": "  Sonstiges: {0} Gegenstand — {1}{2}.",
+  "ja": "  その他: {0}個 — {1}{2}。"
+ },
+ "à débloquer": {
+  "en": "to unlock",
+  "de": "noch freizuschalten",
+  "ja": "未解放"
+ },
+ "Recettes": {
+  "en": "Recipes",
+  "de": "Rezepte",
+  "ja": "レシピ"
+ },
+ "Activités": {
+  "en": "Activities",
+  "de": "Aktivitäten",
+  "ja": "アクティビティ"
+ },
+ "Collections": {
+  "en": "Collections",
+  "de": "Sammlungen",
+  "ja": "コレクション"
+ },
+ "Pêche": {
+  "en": "Fishing",
+  "de": "Angeln",
+  "ja": "釣り"
+ },
+ "Reliques": {
+  "en": "Relics",
+  "de": "Relikte",
+  "ja": "レリック武器"
+ },
+ "Mirages": {
+  "en": "Glamours",
+  "de": "Glamours",
+  "ja": "ミラージュ"
+ },
+ "Vendeurs": {
+  "en": "Vendors",
+  "de": "Händler",
+  "ja": "商人"
+ }
+}

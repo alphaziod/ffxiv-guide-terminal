@@ -44,7 +44,7 @@ internal sealed partial class AutourModule : IGuideModule
         {
             var here = context.Character.TerritoryId;
             if (here == 0 || data.Zone(here) is not { Length: > 0 })
-                return GuideReply.Error("La zone actuelle est inconnue. Indique un nom de zone : `autour Forêt centrale`.");
+                return GuideReply.Error(Loc.T("La zone actuelle est inconnue. Indique un nom de zone : `autour Forêt centrale`."));
             territories = [here];
         }
         else
@@ -52,10 +52,10 @@ internal sealed partial class AutourModule : IGuideModule
             var zones = data.Zones.TerritoryIds.Select(id => (Id: id, Name: data.Zone(id) ?? "")).Where(zone => zone.Name.Length > 0).Distinct().ToArray();
             var choices = Guide.Matches(zones, zone => zone.Name, request.Query).ToArray();
             if (choices.Length == 0)
-                return GuideReply.Error($"Zone introuvable pour « {request.Query} ».");
+                return GuideReply.Error(Loc.F("Zone introuvable pour « {0} ».", request.Query));
             var names = choices.Select(zone => zone.Name).Distinct().ToArray();
             if (names.Length > 1)
-                return GuideReply.Error(["Précise le nom de la zone :", .. names.Take(12).Select(name => $"  - {name}")]);
+                return GuideReply.Error([Loc.T("Précise le nom de la zone :"), .. names.Take(12).Select(name => $"  - {name}")]);
             territories = choices.Select(zone => zone.Id).ToArray();
         }
 
@@ -68,7 +68,7 @@ internal sealed partial class AutourModule : IGuideModule
         var data = context.Data;
         var character = context.Character;
         var primary = territories[0];
-        var zoneName = data.Zone(primary) ?? $"Zone #{primary}";
+        var zoneName = data.Zone(primary) ?? Loc.F("Zone #{0}", primary);
         var row = data.Sheet<TerritoryType>().GetRowOrDefault(primary);
         var extension = data.Sheet<ExVersion>().GetRowOrDefault(row?.ExVersion.RowId ?? 0)?.Name.ExtractText();
         var region = data.Place(row?.PlaceNameRegion.RowId ?? 0);
@@ -77,7 +77,7 @@ internal sealed partial class AutourModule : IGuideModule
 
         // Quests: unique, non-festival quests that start in the zone and can still reach this character (same set as `zone`).
         var quests = Quests(context, territories);
-        provenances["quetes"] = "détecté (terminées, en cours) · calculé (accessibles, bloquées)";
+        provenances["quetes"] = Loc.T("détecté (terminées, en cours) · calculé (accessibles, bloquées)");
 
         // Aether currents: the flight progression of the zone, as `vol` counts it.
         var region_ = data.Flights.Regions.FirstOrDefault(entry => territories.Any(entry.TerritoryIds.Contains));
@@ -87,29 +87,29 @@ internal sealed partial class AutourModule : IGuideModule
             var unlocked = character.FlyingZones.Contains(region_.Set.RowId);
             currents = new AutourCurrents(region_.Currents.Length,
                 unlocked ? region_.Currents.Length : region_.Currents.Count(current => character.AttunedCurrents.Contains(current.Row.RowId)), unlocked,
-                "vents du terrain + quêtes de vol de la progression de cette zone (comme `vol`)");
-            provenances["vents"] = "détecté";
+                Loc.T("vents du terrain + quêtes de vol de la progression de cette zone (comme `vol`)"));
+            provenances["vents"] = Loc.T("détecté");
         }
         else
-            provenances["vents"] = "sans objet : aucune progression de vol répertoriée pour cette zone";
+            provenances["vents"] = Loc.T("sans objet : aucune progression de vol répertoriée pour cette zone");
 
         var vistas = VistaCatalog.For(data).All.Where(vista => territories.Contains(vista.Territory)).ToArray();
         var done = context.SnapshotAs<AutourSnapshot>()?.VistasDone;
         var panoramas = new AutourVistas(vistas.Length, done is null ? null : vistas.Count(vista => done.Contains(vista.Id)));
-        provenances["panoramas"] = done is null ? "non lu : état du carnet d’exploration non obtenu" : "détecté";
+        provenances["panoramas"] = done is null ? Loc.T("non lu : état du carnet d’exploration non obtenu") : Loc.T("détecté");
         if (done is null)
-            unread.Add("panoramas vus (état du carnet d’exploration non lu)");
+            unread.Add(Loc.T("panoramas vus (état du carnet d’exploration non lu)"));
 
         var index = AutourIndex.For(data);
         var fates = territories.SelectMany(index.Fates).DistinctBy(fate => fate.RowId).ToArray();
         var alea = new AutourFates(fates.Length, [.. fates.Select(fate => fate.Name.ExtractText()).Distinct().Order(StringComparer.Ordinal)], null);
-        provenances["alea"] = "calculé : ALÉA des zones ouvertes rattachés par leur plan de zone ; progression non lue";
-        unread.Add("progression des ALÉA (le jeu ne l’expose pas)");
+        provenances["alea"] = Loc.T("calculé : ALÉA des zones ouvertes rattachés par leur plan de zone ; progression non lue");
+        unread.Add(Loc.T("progression des ALÉA (le jeu ne l’expose pas)"));
 
         var marks = new AutourMarks(territories.Sum(id => HuntSpawns.For(id, 'B').Count()), territories.Sum(id => HuntSpawns.For(id, 'A').Count()),
             territories.Sum(id => HuntSpawns.For(id, 'S').Count()));
-        provenances["marques"] = "calculé : nombre de points d’apparition où un repaire de ce rang peut apparaître (relevés communautaires HuntHelper) ; un même point peut servir à plusieurs rangs, ce n’est pas un nombre de marques";
-        unread.Add("position réelle des marques de chasse");
+        provenances["marques"] = Loc.T("calculé : nombre de points d’apparition où un repaire de ce rang peut apparaître (relevés communautaires HuntHelper) ; un même point peut servir à plusieurs rangs, ce n’est pas un nombre de marques");
+        unread.Add(Loc.T("position réelle des marques de chasse"));
 
         var shops = territories.SelectMany(index.Shops).OrderBy(shop => shop.Name, StringComparer.Create(CollectionsText.French, false)).ToArray();
         var merchants = shops.Take(MaxJsonMerchants).Select(shop =>
@@ -117,14 +117,14 @@ internal sealed partial class AutourModule : IGuideModule
             var (x, y) = StructuredPoints.At(data, shop.Spot);
             return new AutourMerchant(shop.Name, x, y, Locate.NearestAetheryte(data, shop.Spot), shop.Shops);
         }).ToArray();
-        provenances["marchands"] = "calculé : PNJ avec une boutique de gils ou d’échange que les données du jeu placent dans la zone (ligne de niveau) ; les PNJ sans position dans ces données manquent";
-        unread.Add("marchands sans position dans les données du jeu");
+        provenances["marchands"] = Loc.T("calculé : PNJ avec une boutique de gils ou d’échange que les données du jeu placent dans la zone (ligne de niveau) ; les PNJ sans position dans ces données manquent");
+        unread.Add(Loc.T("marchands sans position dans les données du jeu"));
 
         var contents = territories.SelectMany(index.Contents).DistinctBy(entry => entry.Duty.RowId)
             .OrderBy(entry => entry.Duty.ClassJobLevelRequired).ThenBy(entry => entry.Duty.Name.ExtractText(), StringComparer.Ordinal)
             .Select(entry => new AutourContent(entry.Duty.RowId, entry.Duty.Name.ExtractText(), character.DutyUnlocked(entry.Duty), entry.Link, entry.Quest)).ToArray();
-        provenances["contenus"] = "calculé : seuls les liens quête de déblocage → mission présents dans les données sont retrouvés ; l’entrée physique d’un donjon n’est pas rattachée à une zone";
-        unread.Add("entrées de donjons, épreuves et raids sans quête de déblocage répertoriée");
+        provenances["contenus"] = Loc.T("calculé : seuls les liens quête de déblocage → mission présents dans les données sont retrouvés ; l’entrée physique d’un donjon n’est pas rattachée à une zone");
+        unread.Add(Loc.T("entrées de donjons, épreuves et raids sans quête de déblocage répertoriée"));
 
         return new AutourCard(zoneName, primary, string.IsNullOrWhiteSpace(extension) ? null : extension, string.IsNullOrWhiteSpace(region) ? null : region,
             new AutourCategories(quests, currents, panoramas, alea, marks, merchants, shops.Length, contents), provenances, [.. unread]);
@@ -163,48 +163,56 @@ internal sealed partial class AutourModule : IGuideModule
             }
         }
         return new AutourQuests(done + active + accessible + blocked + unconfirmed, done, accessible, blueRemaining, active, blocked, unconfirmed,
-            "quêtes uniques qui commencent dans la zone, hors quotidiennes, répétables, saisonnières et variantes verrouillées par un choix ; les terminées comptent dans le total");
+            Loc.T("quêtes uniques qui commencent dans la zone, hors quotidiennes, répétables, saisonnières et variantes verrouillées par un choix ; les terminées comptent dans le total"));
     }
 
     private static List<string> Text(AutourCard card)
     {
         var categories = card.Categories;
         var lines = new List<string>();
-        lines.Add($"Autour de moi — {card.Zone}{(card.Region is null ? "" : $" · {card.Region}")}{(card.Extension is null ? "" : $" ({card.Extension})")}. Catégories séparées, chacune avec sa source.");
+        lines.Add(Loc.F("Autour de moi — {0}{1}{2}. Catégories séparées, chacune avec sa source.", card.Zone,
+            card.Region is null ? "" : " · " + card.Region, card.Extension is null ? "" : " (" + card.Extension + ")"));
 
         var quests = categories.Quetes;
-        lines.Add($"Quêtes : {quests.Terminees}/{quests.Total} terminées ({CollectionsText.Percent(quests.Terminees, quests.Total)}) · {quests.Accessibles} accessibles · {quests.BleuesRestantes} bleues restantes · {quests.EnCours} en cours · {quests.Bloquees} bloquées · {quests.AConfirmer} à confirmer [{card.Provenances["quetes"]}].");
+        lines.Add(Loc.F("Quêtes : {0}/{1} terminées ({2}) · {3} accessibles · {4} bleues restantes · {5} en cours · {6} bloquées · {7} à confirmer [{8}].",
+            quests.Terminees, quests.Total, CollectionsText.Percent(quests.Terminees, quests.Total), quests.Accessibles, quests.BleuesRestantes, quests.EnCours,
+            quests.Bloquees, quests.AConfirmer, card.Provenances["quetes"]));
         if (categories.Vents is { } currents)
-            lines.Add($"Vents éthérés : {currents.Obtenus}/{currents.Total} obtenus ({CollectionsText.Percent(currents.Obtenus, currents.Total)}) · vol {(currents.VolDebloque ? "débloqué" : "à débloquer")} [{card.Provenances["vents"]}].");
+            lines.Add(Loc.F("Vents éthérés : {0}/{1} obtenus ({2}) · {3} [{4}].", currents.Obtenus, currents.Total,
+                CollectionsText.Percent(currents.Obtenus, currents.Total), currents.VolDebloque ? Loc.T("vol débloqué") : Loc.T("vol à débloquer"), card.Provenances["vents"]));
         else
-            lines.Add($"Vents éthérés : {card.Provenances["vents"]}.");
+            lines.Add(Loc.F("Vents éthérés : {0}.", card.Provenances["vents"]));
         var vistas = categories.Panoramas;
-        lines.Add(vistas.Total == 0 ? "Panoramas : aucun dans cette zone [calculé]."
-            : vistas.Vus is { } seen ? $"Panoramas : {seen}/{vistas.Total} vus ({CollectionsText.Percent(seen, vistas.Total)}) [détecté]."
-            : $"Panoramas : {vistas.Total} dans la zone, état non lu [non lu].");
+        lines.Add(vistas.Total == 0 ? Loc.T("Panoramas : aucun dans cette zone [calculé].")
+            : vistas.Vus is { } seen ? Loc.F("Panoramas : {0}/{1} vus ({2}) [détecté].", seen, vistas.Total, CollectionsText.Percent(seen, vistas.Total))
+            : Loc.F("Panoramas : {0} dans la zone, état non lu [non lu].", vistas.Total));
         var alea = categories.Alea;
-        lines.Add($"ALÉA : {alea.Total} dans la zone, progression non lue [calculé]{(alea.Noms.Length > 0 ? $" — ex. {string.Join(", ", alea.Noms.Take(4))}" : "")}.");
+        lines.Add(Loc.F("ALÉA : {0} dans la zone, progression non lue [calculé]{1}.", alea.Total,
+            alea.Noms.Length > 0 ? Loc.F(" — ex. {0}", string.Join(", ", alea.Noms.Take(4))) : ""));
         var marks = categories.Marques;
-        lines.Add($"Marques de chasse : points d’apparition possibles — B {marks.B} · A {marks.A} · S {marks.S} [calculé, relevés communautaires ; mêmes points partagés entre rangs].");
+        lines.Add(Loc.F("Marques de chasse : points d’apparition possibles — B {0} · A {1} · S {2} [calculé, relevés communautaires ; mêmes points partagés entre rangs].", marks.B, marks.A, marks.S));
 
-        lines.Add(categories.MarchandsTotal == 0 ? "Marchands : aucun PNJ avec boutique trouvé dans la zone [calculé]."
-            : $"Marchands : {categories.MarchandsTotal} PNJ avec boutique [calculé].");
+        lines.Add(categories.MarchandsTotal == 0 ? Loc.T("Marchands : aucun PNJ avec boutique trouvé dans la zone [calculé].")
+            : Loc.F("Marchands : {0} PNJ avec boutique [calculé].", categories.MarchandsTotal));
         foreach (var merchant in categories.Marchands.Take(MaxTextMerchants))
-            lines.Add($"  - {merchant.Pnj}{(merchant.X is { } x && merchant.Y is { } y ? FormattableString.Invariant($" (X {x:F1} · Y {y:F1})") : "")}{(merchant.Etherite is null ? "" : $" · éthérite {merchant.Etherite}")} — {string.Join(", ", merchant.Boutiques)}");
+            lines.Add(Loc.F("  - {0}{1}{2} — {3}", merchant.Pnj,
+                merchant.X is { } x && merchant.Y is { } y ? FormattableString.Invariant($" (X {x:F1} · Y {y:F1})") : "",
+                merchant.Etherite is null ? "" : Loc.F(" · éthérite {0}", merchant.Etherite), string.Join(", ", merchant.Boutiques)));
         if (categories.MarchandsTotal > MaxTextMerchants)
-            lines.Add($"  … et {categories.MarchandsTotal - MaxTextMerchants} autres : `ffxiv-guide autour --json`.");
+            lines.Add(Loc.F("  … et {0} autres : `ffxiv-guide autour --json`.", categories.MarchandsTotal - MaxTextMerchants));
 
         if (categories.Contenus.Length == 0)
-            lines.Add("Contenus : aucune mission rattachée à cette zone dans les données [calculé].");
+            lines.Add(Loc.T("Contenus : aucune mission rattachée à cette zone dans les données [calculé]."));
         else
         {
-            lines.Add($"Contenus : {categories.Contenus.Length} mission(s) rattachée(s) à la zone [calculé].");
+            lines.Add(Loc.F("Contenus : {0} mission(s) rattachée(s) à la zone [calculé].", categories.Contenus.Length));
             foreach (var content in categories.Contenus.Take(MaxTextContents))
-                lines.Add($"  - {content.Nom} [#{content.Id}] · {(content.Debloque switch { true => "débloquée", false => "à débloquer", _ => "déblocage non lu" })} · {content.Lien}");
+                lines.Add(Loc.F("  - {0} [#{1}] · {2} · {3}", content.Nom, content.Id,
+                    content.Debloque switch { true => Loc.T("débloquée"), false => Loc.T("à débloquer"), _ => Loc.T("déblocage non lu") }, content.Lien));
             if (categories.Contenus.Length > MaxTextContents)
-                lines.Add($"  … et {categories.Contenus.Length - MaxTextContents} autres : `--json`.");
+                lines.Add(Loc.F("  … et {0} autres : `--json`.", categories.Contenus.Length - MaxTextContents));
         }
-        lines.Add($"Non suivi : {string.Join(" ; ", card.NonSuivi)}.");
+        lines.Add(Loc.F("Non suivi : {0}.", string.Join(" ; ", card.NonSuivi)));
         return lines;
     }
 }

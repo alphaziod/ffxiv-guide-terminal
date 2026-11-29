@@ -22,7 +22,7 @@ internal sealed class MonnaieModule : IGuideModule
         var data = context.Data;
         var query = request.Query.Trim();
         if (query.Length == 0)
-            return GuideReply.Error("Précise une monnaie : `ffxiv-guide monnaie NOM|ID` (liste : `ffxiv-guide monnaies`).");
+            return GuideReply.Error(Loc.T("Précise une monnaie : `ffxiv-guide monnaie NOM|ID` (liste : `ffxiv-guide monnaies`)."));
         var currencies = ActivityCatalog.CurrencyItems(data).Concat(Seals.Select(id => data.Sheet<Item>().GetRowOrDefault(id)).OfType<Item>())
             .Where(item => !item.Name.IsEmpty).DistinctBy(item => item.RowId).ToArray();
         var wanted = QuestGraph.Normalize(query);
@@ -31,9 +31,9 @@ internal sealed class MonnaieModule : IGuideModule
             : currencies.Where(item => QuestGraph.Normalize(item.Name.ExtractText()) == wanted).ToArray() is { Length: > 0 } exact ? exact
             : currencies.Where(item => QuestGraph.Normalize(item.Name.ExtractText()).Contains(wanted, StringComparison.Ordinal)).Take(12).ToArray();
         if (matches.Length == 0)
-            return GuideReply.Error($"Aucune monnaie trouvée pour « {query} ». `ffxiv-guide monnaies toutes` liste toutes les monnaies.");
+            return GuideReply.Error(Loc.F("Aucune monnaie trouvée pour « {0} ». `ffxiv-guide monnaies toutes` liste toutes les monnaies.", query));
         if (matches.Length > 1)
-            return GuideReply.Error(["Plusieurs monnaies correspondent. Choisis un ID :", .. matches.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")]);
+            return GuideReply.Error([Loc.T("Plusieurs monnaies correspondent. Choisis un ID :"), .. matches.Select(item => Loc.F("  - {0} [#{1}]", item.Name.ExtractText(), item.RowId))]);
 
         var item = matches[0];
         var id = item.RowId;
@@ -68,43 +68,46 @@ internal sealed class MonnaieModule : IGuideModule
                 owned is null ? null : owned >= exchange.Price);
         }).ToArray();
 
-        var sources = data.ItemSources(item).Take(MaxSources).Select(text => new { type = Guide.SourceType(text), texte = text }).ToArray();
+        var sources = Guide.TypedSources(data, item).Take(MaxSources).Select(source => new { type = source.Type, texte = source.Text }).ToArray();
 
         var lines = new List<string>
         {
-            $"{name} [#{id}] — {(owned is { } held ? $"{Gil.Number(held)} (détecté)" : "solde non lu")}{(cap > 1 ? $" / plafond {Gil.Number(cap)}" : "")}.",
+            Loc.F("{0} [#{1}] — {2}{3}.", name, id, owned is { } held ? Loc.F("{0} (détecté)", Gil.Number(held)) : Loc.T("solde non lu"),
+                cap > 1 ? Loc.F(" / plafond {0}", Gil.Number(cap)) : ""),
         };
         if (weekly)
-            lines.Add($"Plafond hebdomadaire : {snapshot!.WeeklyTomestones?.ToString() ?? "?"}/{snapshot.WeeklyTomestoneLimit} (détecté).");
+            lines.Add(Loc.F("Plafond hebdomadaire : {0}/{1} (détecté).", snapshot!.WeeklyTomestones?.ToString() ?? "?", snapshot.WeeklyTomestoneLimit));
         if (owned is null)
-            lines.Add("Solde non lu : le portefeuille n’est lisible qu’une fois le personnage chargé.");
+            lines.Add(Loc.T("Solde non lu : le portefeuille n’est lisible qu’une fois le personnage chargé."));
         if (vendors.Length > 0)
         {
-            lines.Add($"Marchands qui l’acceptent ({vendors.Length}) :");
+            lines.Add(Loc.F("Marchands qui l’acceptent ({0}) :", vendors.Length));
             foreach (var vendor in vendors.Take(MaxVendors))
-                lines.Add($"  - {vendor.Place.Pnj ?? "PNJ inconnu"}{(vendor.Place.Zone is null ? "" : $" — {vendor.Place.Zone}")}"
-                    + (vendor.Place.X is { } x && vendor.Place.Y is { } y ? FormattableString.Invariant($" (X {x:F1} · Y {y:F1})") : "")
-                    + (vendor.Place.Etherite is null ? "" : $" · éthérite {vendor.Place.Etherite}") + $" · {vendor.Shop}"
-                    + (vendor.Seasonal ? " · événement saisonnier" : ""));
+                lines.Add(Loc.F("  - {0}{1}{2}{3} · {4}{5}", vendor.Place.Pnj ?? Loc.T("PNJ inconnu"),
+                    vendor.Place.Zone is null ? "" : Loc.F(" — {0}", vendor.Place.Zone),
+                    vendor.Place.X is { } x && vendor.Place.Y is { } y ? FormattableString.Invariant($" (X {x:F1} · Y {y:F1})") : "",
+                    vendor.Place.Etherite is null ? "" : Loc.F(" · éthérite {0}", vendor.Place.Etherite), vendor.Shop,
+                    vendor.Seasonal ? Loc.T(" · événement saisonnier") : ""));
             if (vendors.Length > MaxVendors)
-                lines.Add(SystemeText.More(vendors.Length - MaxVendors, "précise avec `ffxiv-guide objet NOM`"));
+                lines.Add(SystemeText.More(vendors.Length - MaxVendors, Loc.T("précise avec `ffxiv-guide objet NOM`")));
         }
         if (unplaced > 0)
-            lines.Add($"{unplaced} boutique(s) acceptent cette monnaie sans PNJ localisable dans les données.");
+            lines.Add(Loc.F("{0} boutique(s) acceptent cette monnaie sans PNJ localisable dans les données.", unplaced));
         if (buys.Length > 0)
         {
-            lines.Add($"Échanges contre cette monnaie ({trades.Length}, équipements du plus haut niveau d’objet au plus bas, puis du moins cher ; boutiques d’événement exclues) :");
+            lines.Add(Loc.F("Échanges contre cette monnaie ({0}, équipements du plus haut niveau d’objet au plus bas, puis du moins cher ; boutiques d’événement exclues) :", trades.Length));
             foreach (var buy in buys.Take(MaxExchanges))
-                lines.Add($"  - {buy.objet.nom} [#{buy.objet.id}]{(buy.objet.niveauObjet is { } level ? $" niv. {level}" : "")}{(buy.quantite > 1 ? $" ×{buy.quantite}" : "")} : {Gil.Number(buy.prix)}"
-                    + (buy.assez is { } enough ? (enough ? " — tu as assez" : $" — manque {Gil.Number(buy.prix - owned!.Value)}") : " — solde non lu"));
+                lines.Add(Loc.F("  - {0} [#{1}]{2}{3} : {4}{5}", buy.objet.nom, buy.objet.id,
+                    buy.objet.niveauObjet is { } level ? Loc.F(" niv. {0}", level) : "", buy.quantite > 1 ? Loc.F(" ×{0}", buy.quantite) : "", Gil.Number(buy.prix),
+                    buy.assez is { } enough ? (enough ? Loc.T(" — tu as assez") : Loc.F(" — manque {0}", Gil.Number(buy.prix - owned!.Value))) : Loc.T(" — solde non lu")));
             if (trades.Length > MaxExchanges)
-                lines.Add(SystemeText.More(trades.Length - MaxExchanges, $"`ffxiv-guide economie` pour les conversions rentables"));
+                lines.Add(SystemeText.More(trades.Length - MaxExchanges, Loc.T("`ffxiv-guide economie` pour les conversions rentables")));
         }
         else
-            lines.Add("Aucun échange simple contre cette monnaie dans les données.");
+            lines.Add(Loc.T("Aucun échange simple contre cette monnaie dans les données."));
         if (sources.Length > 0)
         {
-            lines.Add("Comment l’obtenir :");
+            lines.Add(Loc.T("Comment l’obtenir :"));
             lines.AddRange(sources.Select(source => $"  - {source.texte}"));
         }
 

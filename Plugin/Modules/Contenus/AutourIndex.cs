@@ -17,8 +17,19 @@ internal sealed record ZoneContent(ContentFinderCondition Duty, string Link, Que
 
 internal sealed class AutourIndex
 {
-    private static readonly ConditionalWeakTable<GameCatalog, AutourIndex> Cache = new();
-    internal static AutourIndex For(GameCatalog data) => Cache.GetValue(data, static key => new AutourIndex(key));
+    /// <summary>One index per answer language: names and labels follow the language of the sheets.</summary>
+    private static readonly ConditionalWeakTable<GameCatalog, Dictionary<string, AutourIndex>> Cache = new();
+
+    internal static AutourIndex For(GameCatalog data)
+    {
+        var perLanguage = Cache.GetValue(data, _ => []);
+        lock (perLanguage)
+        {
+            if (!perLanguage.TryGetValue(Loc.Lang, out var index))
+                perLanguage[Loc.Lang] = index = new AutourIndex(data);
+            return index;
+        }
+    }
 
     private const uint OpenWorld = 1;
     private const byte NpcLevelType = 8;
@@ -41,8 +52,11 @@ internal sealed class AutourIndex
     private static ILookup<uint, Fate> BuildFates(GameCatalog data)
     {
         // Rows whose French text is missing keep the Japanese name in the sheet: they are unused or removed fates, left out.
-        var byLocation = data.Sheet<Fate>().Where(row => !row.Name.IsEmpty && row.Location > 0 && !row.AdventEvent && !row.MoonFaireEvent
-                && !row.Name.ExtractText().Any(letter => letter is >= '\u3040' and <= '\u9FFF'))
+        // The test is made on the French sheet, so that it does not depend on the answer language.
+        var french = data.Game.GetExcelSheet<Fate>(Lumina.Data.Language.French) ?? data.Sheet<Fate>();
+        var kept = french.Where(row => !row.Name.IsEmpty && row.Location > 0 && !row.AdventEvent && !row.MoonFaireEvent
+                && !row.Name.ExtractText().Any(letter => letter is >= '\u3040' and <= '\u9FFF')).Select(row => row.RowId).ToHashSet();
+        var byLocation = data.Sheet<Fate>().Where(row => kept.Contains(row.RowId) && !row.Name.IsEmpty)
             .ToLookup(row => row.Location);
         var pairs = new List<(uint Territory, Fate Row)>();
         foreach (var territory in data.Sheet<TerritoryType>().Where(row => row.TerritoryIntendedUse.RowId == OpenWorld && !row.Bg.IsEmpty))
@@ -84,9 +98,9 @@ internal sealed class AutourIndex
             if (entry.RowId == 0)
                 return null;
             if (entry.Is<GilShop>())
-                return Label(gil.GetRowOrDefault(entry.RowId)?.Name.ExtractText(), "boutique de gils");
+                return Label(gil.GetRowOrDefault(entry.RowId)?.Name.ExtractText(), Loc.T("boutique de gils"));
             if (entry.Is<SpecialShop>())
-                return Label(special.GetRowOrDefault(entry.RowId)?.Name.ExtractText(), "échanges");
+                return Label(special.GetRowOrDefault(entry.RowId)?.Name.ExtractText(), Loc.T("échanges"));
             return null;
         }
 
@@ -123,12 +137,12 @@ internal sealed class AutourIndex
         var found = new List<(uint Territory, ZoneContent Content)>();
         foreach (var (dutyId, questId) in index.AllUnlockLinks)
             if (index.Duty(dutyId) is { } duty && data.Sheet<Quest>().GetRowOrDefault(questId)?.IssuerLocation.ValueNullable is { Territory.RowId: > 0 } spot)
-                found.Add((spot.Territory.RowId, new ZoneContent(duty, "quête de déblocage dans la zone", Locate.OfQuest(data, questId))));
+                found.Add((spot.Territory.RowId, new ZoneContent(duty, Loc.T("quête de déblocage dans la zone"), Locate.OfQuest(data, questId))));
         // Duties that take place in an open zone itself (Eureka, Bozja, Occult Crescent…): their entry is the zone.
         var territories = data.Sheet<TerritoryType>();
         foreach (var duty in index.Duties.Where(row => row.TerritoryType.RowId > 0 &&
             territories.GetRowOrDefault(row.TerritoryType.RowId) is { TerritoryIntendedUse.RowId: OpenWorld }))
-            found.Add((duty.TerritoryType.RowId, new ZoneContent(duty, "se déroule dans la zone", null)));
+            found.Add((duty.TerritoryType.RowId, new ZoneContent(duty, Loc.T("se déroule dans la zone"), null)));
         return found.DistinctBy(entry => (entry.Territory, entry.Content.Duty.RowId)).ToLookup(entry => entry.Territory, entry => entry.Content);
     }
 }

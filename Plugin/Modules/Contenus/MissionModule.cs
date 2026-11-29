@@ -52,19 +52,19 @@ internal sealed class MissionModule : IGuideModule
     {
         var query = request.Query.Trim();
         if (QuestGraph.Normalize(query).Length == 0)
-            return GuideReply.Error("Indique le nom ou l’identifiant d’une mission : `mission Sastasha`, `mission 4`.");
+            return GuideReply.Error(Loc.T("Indique le nom ou l’identifiant d’une mission : `mission Sastasha`, `mission 4`."));
         var index = MissionIndex.For(context.Data);
         var matches = FindMatches(index, query).ToArray();
         if (matches.Length == 0)
-            return GuideReply.Error($"Aucune mission ne correspond à « {query} ».");
+            return GuideReply.Error(Loc.F("Aucune mission ne correspond à « {0} ».", query));
         if (matches.Length > 1)
         {
             var shown = matches.Take(MaxMatches).Select(duty => new { id = duty.RowId, nom = duty.Name.ExtractText(),
                 type = context.Data.Sheet<ContentType>().GetRowOrDefault(duty.ContentType.RowId)?.Name.ExtractText(), niveau = (int)duty.ClassJobLevelRequired }).ToArray();
-            var lines = new List<string> { $"Plusieurs missions correspondent ({matches.Length}). Choisis un ID :" };
-            lines.AddRange(shown.Select(row => $"  - {row.nom} [#{row.id}] · {row.type} · niv. {row.niveau}"));
+            var lines = new List<string> { Loc.F("Plusieurs missions correspondent ({0}). Choisis un ID :", matches.Length) };
+            lines.AddRange(shown.Select(row => Loc.F("  - {0} [#{1}] · {2} · niv. {3}", row.nom, row.id, row.type, row.niveau)));
             if (matches.Length > MaxMatches)
-                lines.Add($"  … et {matches.Length - MaxMatches} autres : précise le nom.");
+                lines.Add(Loc.F("  … et {0} autres : précise le nom.", matches.Length - MaxMatches));
             return new GuideReply(false, lines) { Data = new { correspondances = shown, total = matches.Length } };
         }
 
@@ -109,8 +109,8 @@ internal sealed class MissionModule : IGuideModule
         if (unlock is null)
             unlockReason = duty.UnlockType switch
             {
-                0 => "quête de déblocage non répertoriée dans les données du jeu pour cette mission (aucun lien quête → mission dans les feuilles)",
-                _ => $"type de déblocage {duty.UnlockType} non interprété par le guide",
+                0 => Loc.T("quête de déblocage non répertoriée dans les données du jeu pour cette mission (aucun lien quête → mission dans les feuilles)"),
+                _ => Loc.F("type de déblocage {0} non interprété par le guide", duty.UnlockType),
             };
         provenances["deblocage"] = unlock is null ? "non lu" : "calculé";
 
@@ -125,7 +125,7 @@ internal sealed class MissionModule : IGuideModule
         var roulettes = index.Roulettes(duty.RowId);
         provenances["roulettes"] = "calculé";
 
-        return new MissionCard(duty.RowId, duty.Name.ExtractText(), type ?? "type inconnu", duty.ContentType.RowId,
+        return new MissionCard(duty.RowId, duty.Name.ExtractText(), type ?? Loc.T("type inconnu"), duty.ContentType.RowId,
             string.IsNullOrWhiteSpace(extension) ? null : extension, string.IsNullOrWhiteSpace(territory) ? null : territory,
             duty.ClassJobLevelRequired, duty.ItemLevelRequired > 0 ? duty.ItemLevelRequired : null, size, renforts, mode, unlocked, completed, unlock, unlockReason,
             rewards, roulettes, restrictions, provenances);
@@ -149,7 +149,7 @@ internal sealed class MissionModule : IGuideModule
         const string Source = "Allagan Tools (LuminaSupplemental)";
         var catalog = data.Supplemental;
         if (!catalog.HasDutyLoot)
-            return new MissionRewards(false, null, "non disponible : les tables de butin d’Allagan Tools ne sont pas installées", null, null, null, null, null);
+            return new MissionRewards(false, null, Loc.T("non disponible : les tables de butin d’Allagan Tools ne sont pas installées"), null, null, null, null, null);
 
         var items = data.Sheet<Item>();
         var mounts = data.Sheet<Mount>();
@@ -179,7 +179,7 @@ internal sealed class MissionModule : IGuideModule
         }
 
         var levels = gear.Select(row => row.NiveauObjet).OfType<int>().Where(level => level > 0).ToArray();
-        return new MissionRewards(true, Source, found.Length == 0 ? "aucun butin répertorié pour cette mission dans les tables" : null,
+        return new MissionRewards(true, Source, found.Length == 0 ? Loc.T("aucun butin répertorié pour cette mission dans les tables") : null,
             [.. mountRewards], [.. minionRewards], [.. orchestrions],
             new RewardGear(gear.Count, levels.Length > 0 ? levels.Min() : null, levels.Length > 0 ? levels.Max() : null, [.. gear.Take(MaxRewards)]),
             new RewardGroup(others.Count, [.. others.Take(MaxRewards)]));
@@ -188,72 +188,81 @@ internal sealed class MissionModule : IGuideModule
     private static List<string> Text(MissionCard card)
     {
         string Tag(string key) => card.Provenances.GetValueOrDefault(key, "non lu");
-        string Flag(bool? value) => value switch { true => "oui", false => "non", _ => "non lu" };
+        string Flag(bool? value) => value switch { true => Loc.T("oui"), false => Loc.T("non"), _ => Loc.T("non lu") };
         var lines = new List<string>();
         var size = card.Taille.Total is { } total
-            ? $"{total} joueur{(total > 1 ? "s" : "")}{(card.Taille.Tanks is { } t ? $" ({Plural(t, "tank")}, {Plural(card.Taille.Soigneurs ?? 0, "soigneur")}, {card.Taille.Dps} DPS)" : "")}"
-            : "taille non lue";
-        lines.Add($"{card.Nom} [#{card.Id}] — {card.Type.ToLowerInvariant()} · niv. {card.Niveau}{(card.NiveauObjet > 0 ? $" · niveau d’objet {card.NiveauObjet}" : "")} · {size} (calculé).");
+            ? (total > 1 ? Loc.F("{0} joueurs", total) : Loc.F("{0} joueur", total))
+                + (card.Taille.Tanks is { } t ? Loc.F(" ({0}, {1}, {2} DPS)", Tanks(t), Healers(card.Taille.Soigneurs ?? 0), card.Taille.Dps) : "")
+            : Loc.T("taille non lue");
+        lines.Add(Loc.F("{0} [#{1}] — {2} · niv. {3}{4} · {5} (calculé).", card.Nom, card.Id, card.Type.ToLowerInvariant(), card.Niveau,
+            card.NiveauObjet > 0 ? Loc.F(" · niveau d’objet {0}", card.NiveauObjet) : "", size));
         if (card.Extension is not null || card.Zone is not null)
-            lines.Add($"Lieu : {string.Join(" · ", new[] { card.Extension, card.Zone }.OfType<string>())} (calculé).");
-        lines.Add($"Débloquée : {Flag(card.Debloque)} ({Tag("debloque")}) · terminée : {Flag(card.Termine)} ({Tag("termine")}).");
+            lines.Add(Loc.F("Lieu : {0} (calculé).", string.Join(" · ", new[] { card.Extension, card.Zone }.OfType<string>())));
+        lines.Add(Loc.F("Débloquée : {0} ({1}) · terminée : {2} ({3}).", Flag(card.Debloque), Loc.T(Tag("debloque")), Flag(card.Termine), Loc.T(Tag("termine"))));
         lines.Add(card.Renforts switch
         {
-            true => $"Renforts PNJ : oui, {(card.RenfortsMode == "compagnons" ? "avec les compagnons de l’histoire" : "avec les renforts de mission")} (calculé).",
-            false => "Renforts PNJ : non (calculé).",
-            _ => "Renforts PNJ : sans objet pour ce type de contenu.",
+            true => Loc.F("Renforts PNJ : oui, {0} (calculé).", card.RenfortsMode == "compagnons" ? Loc.T("avec les compagnons de l’histoire") : Loc.T("avec les renforts de mission")),
+            false => Loc.T("Renforts PNJ : non (calculé)."),
+            _ => Loc.T("Renforts PNJ : sans objet pour ce type de contenu."),
         });
         if (card.Deblocage is { } unlock)
         {
-            lines.Add($"Déblocage : {unlock.First.Text()} (calculé).");
+            lines.Add(Loc.F("Déblocage : {0} (calculé).", unlock.First.Text()));
             if (unlock.AutresQuetes is { Length: > 0 } others)
-                lines.AddRange(others.Select(quest => $"  ou {quest.Text()}"));
+                lines.AddRange(others.Select(quest => Loc.F("  ou {0}", quest.Text())));
         }
         else
-            lines.Add($"Déblocage : non lu — {card.DeblocageRaison}.");
-        lines.Add(card.Roulettes.Length > 0 ? $"Roulettes : {string.Join(" · ", card.Roulettes)} (calculé)." : "Roulettes : aucune (calculé).");
+            lines.Add(Loc.F("Déblocage : non lu — {0}.", card.DeblocageRaison));
+        lines.Add(card.Roulettes.Length > 0 ? Loc.F("Roulettes : {0} (calculé).", string.Join(" · ", card.Roulettes)) : Loc.T("Roulettes : aucune (calculé)."));
         var restrictions = card.Restrictions;
         var parts = new List<string>();
         if (restrictions.NiveauSynchronise is { } level)
-            parts.Add($"niveau synchronisé à {level}");
+            parts.Add(Loc.F("niveau synchronisé à {0}", level));
         if (restrictions.NiveauObjetSynchronise is { } itemLevel)
-            parts.Add($"niveau d’objet synchronisé à {itemLevel}");
-        parts.Add(restrictions.DesyncAutorisee ? "désynchronisation autorisée en Sans restriction" : "désynchronisation indisponible");
+            parts.Add(Loc.F("niveau d’objet synchronisé à {0}", itemLevel));
+        parts.Add(restrictions.DesyncAutorisee ? Loc.T("désynchronisation autorisée en Sans restriction") : Loc.T("désynchronisation indisponible"));
         if (restrictions.ModeExplorateur)
-            parts.Add("mode explorateur autorisé");
+            parts.Add(Loc.T("mode explorateur autorisé"));
         if (restrictions.Jobs is { } jobs)
-            parts.Add($"jobs : {jobs}");
-        lines.Add($"Restrictions : {string.Join(" · ", parts)} (calculé).");
+            parts.Add(Loc.F("jobs : {0}", jobs));
+        lines.Add(Loc.F("Restrictions : {0} (calculé).", string.Join(" · ", parts)));
 
         var rewards = card.Recompenses;
         if (!rewards.Disponible)
         {
-            lines.Add($"Récompenses : {rewards.Raison}.");
+            lines.Add(Loc.F("Récompenses : {0}.", rewards.Raison));
             return lines;
         }
-        lines.Add($"Récompenses connues ({rewards.Source}) :");
+        lines.Add(Loc.F("Récompenses connues ({0}) :", rewards.Source));
         if (rewards.Raison is not null)
-            lines.Add($"  {rewards.Raison}.");
+            lines.Add(Loc.F("  {0}.", rewards.Raison));
         void Group(string label, RewardItem[]? items)
         {
             if (items is { Length: > 0 })
-                lines.Add($"  {label} : {string.Join(", ", items.Select(item => item.Objet is null || item.Objet == item.Nom ? item.Nom : $"{item.Nom} ({item.Objet})"))}.");
+                lines.Add(Loc.F("  {0} : {1}.", label, string.Join(", ", items.Select(item => item.Objet is null || item.Objet == item.Nom ? item.Nom : Loc.F("{0} ({1})", item.Nom, item.Objet)))));
         }
-        Group("Montures", rewards.Montures);
-        Group("Mascottes", rewards.Mascottes);
-        Group("Orchestrions", rewards.Orchestrions);
+        Group(Loc.T("Montures"), rewards.Montures);
+        Group(Loc.T("Mascottes"), rewards.Mascottes);
+        Group(Loc.T("Orchestrions"), rewards.Orchestrions);
         if (rewards.Equipement is { Nombre: > 0 } gear)
         {
-            var span = gear.NiveauObjetMin is { } min && gear.NiveauObjetMax is { } max ? $", niveau d’objet {(min == max ? min : $"{min}-{max}")}" : "";
-            lines.Add($"  Équipement : {gear.Nombre} pièce{(gear.Nombre > 1 ? "s" : "")}{span} :");
-            lines.AddRange(gear.Objets.Take(8).Select(item => $"    - {item.Nom}{(item.NiveauObjet > 0 ? $" (niv. objet {item.NiveauObjet})" : "")}"));
+            var span = gear.NiveauObjetMin is { } min && gear.NiveauObjetMax is { } max
+                ? Loc.F(", niveau d’objet {0}", min == max ? min.ToString() : $"{min}-{max}") : "";
+            lines.Add(gear.Nombre > 1 ? Loc.F("  Équipement : {0} pièces{1} :", gear.Nombre, span) : Loc.F("  Équipement : {0} pièce{1} :", gear.Nombre, span));
+            lines.AddRange(gear.Objets.Take(8).Select(item => Loc.F("    - {0}{1}", item.Nom, item.NiveauObjet > 0 ? Loc.F(" (niv. objet {0})", item.NiveauObjet) : "")));
             if (gear.Nombre > 8)
-                lines.Add($"    … et {gear.Nombre - 8} autres : `--json`.");
+                lines.Add(Loc.F("    … et {0} autres : `--json`.", gear.Nombre - 8));
         }
         if (rewards.Autres is { Nombre: > 0 } more)
-            lines.Add($"  Autres : {more.Nombre} objet{(more.Nombre > 1 ? "s" : "")} — {string.Join(", ", more.Objets.Take(6).Select(item => item.Nom))}{(more.Nombre > 6 ? ", …" : "")}.");
+        {
+            var names = string.Join(", ", more.Objets.Take(6).Select(item => item.Nom));
+            var tail = more.Nombre > 6 ? ", …" : "";
+            lines.Add(more.Nombre > 1 ? Loc.F("  Autres : {0} objets — {1}{2}.", more.Nombre, names, tail) : Loc.F("  Autres : {0} objet — {1}{2}.", more.Nombre, names, tail));
+        }
         return lines;
     }
 
-    private static string Plural(int count, string word) => $"{count} {word}{(count > 1 ? "s" : "")}";
+    private static string Tanks(int count) => count > 1 ? Loc.F("{0} tanks", count) : Loc.F("{0} tank", count);
+
+    private static string Healers(int count) => count > 1 ? Loc.F("{0} soigneurs", count) : Loc.F("{0} soigneur", count);
 }
