@@ -21,11 +21,11 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
     /// <summary>This week's lowest retainer-city tax on the home world.</summary>
     private (double Rate, string? City) Tax => tax ??= market!.TaxRate(character.HomeWorldId);
 
-    private string ShortTaxText => $"taxe de {Gil.Rate(Tax.Rate * 100)} %";
+    private string ShortTaxText => Loc.F("taxe de {0} %", Gil.Rate(Tax.Rate * 100));
 
     private string TaxText => Tax.City is { } city
-        ? $"taxe de {Gil.Rate(Tax.Rate * 100)} % déduite (servant à {city}, la ville la moins taxée cette semaine)"
-        : $"taxe de {Gil.Rate(Tax.Rate * 100)} % déduite";
+        ? Loc.F("taxe de {0} % déduite (servant à {1}, la ville la moins taxée cette semaine)", Gil.Rate(Tax.Rate * 100), city)
+        : Loc.F("taxe de {0} % déduite", Gil.Rate(Tax.Rate * 100));
 
     internal GuideReply Sell(int minimumGain)
     {
@@ -35,7 +35,7 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
         var holdings = OwnedStacks(byQuality: true);
         var tradable = holdings.Where(holding => IsTradable(holding.Row)).ToArray();
         if (tradable.Length == 0)
-            return GuideReply.Output("Aucun objet échangeable au tableau des ventes dans les sacs, l’arsenal et les sacoches lus.");
+            return GuideReply.Output(Loc.T("Aucun objet échangeable au tableau des ventes dans les sacs, l’arsenal et les sacoches lus."));
         if (FetchPrices(tradable.Select(holding => holding.ItemId)) is not { } prices)
             return MarketDown();
 
@@ -53,38 +53,38 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
         var world = WorldName(character.HomeWorldId);
         var lines = new List<string>
         {
-            $"Inventaire au tableau des ventes · {world} · prix Universalis, {TaxText}.",
-            $"Seuil « rentable » : au moins {Gil.Format(minimumGain)} de plus qu’à la revente au PNJ et {Gil.Rate(MinimumVelocity)} vente(s) par jour.",
-            $"À mettre en vente ({good.Length}) · total estimé {Gil.Format(good.Sum(entry => entry.Net ?? 0))}",
+            Loc.F("Inventaire au tableau des ventes · {0} · prix Universalis, {1}.", world, TaxText),
+            Loc.F("Seuil « rentable » : au moins {0} de plus qu’à la revente au PNJ et {1} vente(s) par jour.", Gil.Format(minimumGain), Gil.Rate(MinimumVelocity)),
+            Loc.F("À mettre en vente ({0}) · total estimé {1}", good.Length, Gil.Format(good.Sum(entry => entry.Net ?? 0))),
         };
         lines.AddRange(good.Take(MaxListedSales).Select(Describe));
         if (good.Length > MaxListedSales)
-            lines.Add($"  … {good.Length - MaxListedSales} autres objets rentables.");
+            lines.Add(Loc.F("  … {0} autres objets rentables.", good.Length - MaxListedSales));
         if (slow.Length > 0)
         {
-            lines.Add($"Rentables mais lents à partir ({slow.Length}) · moins de {Gil.Rate(MinimumVelocity)} vente par jour sur {world}");
+            lines.Add(Loc.F("Rentables mais lents à partir ({0}) · moins de {1} vente par jour sur {2}", slow.Length, Gil.Rate(MinimumVelocity), world));
             lines.AddRange(slow.Take(10).Select(Describe));
         }
         if (small.Length > 0)
-            lines.Add($"Sous le seuil ({small.Length}) · total {Gil.Format(small.Sum(entry => entry.Net ?? 0))} : " +
+            lines.Add(Loc.F("Sous le seuil ({0}) · total {1} : ", small.Length, Gil.Format(small.Sum(entry => entry.Net ?? 0))) +
                 Shortlist(small, entry => $"{Name(entry.Holding)} ×{entry.Holding.Quantity} ≈ {Gil.Format(entry.Net!.Value)}"));
         if (npcBetter.Length > 0)
-            lines.Add($"Plus rentables chez un PNJ ({npcBetter.Length}) : " +
+            lines.Add(Loc.F("Plus rentables chez un PNJ ({0}) : ", npcBetter.Length) +
                 Shortlist(npcBetter.OrderByDescending(entry => entry.Vendor).ToArray(), entry => $"{Name(entry.Holding)} ({Gil.Format(entry.Vendor)})"));
         if (doubtful.Length > 0)
-            lines.Add($"Prix douteux, aucune vente récente ({doubtful.Length}) : " +
-                Shortlist(doubtful, entry => $"{Name(entry.Holding)} (annonce à {Gil.Format(entry.Price!.WorldListing ?? 0)})"));
+            lines.Add(Loc.F("Prix douteux, aucune vente récente ({0}) : ", doubtful.Length) +
+                Shortlist(doubtful, entry => Loc.F("{0} (annonce à {1})", Name(entry.Holding), Gil.Format(entry.Price!.WorldListing ?? 0))));
         if (unpriced.Length > 0)
-            lines.Add($"Sans prix connu sur {world} : {unpriced.Length} objet(s).");
+            lines.Add(Loc.F("Sans prix connu sur {0} : {1} objet(s).", world, unpriced.Length));
 
         var crafts = Try(() => new CraftPlanner(data, character, market!, Tax.Rate).Best(holdings, 5));
         if (crafts is { Length: > 0 })
         {
-            lines.Add("Transformations qui rapportent plus que la vente brute (détail : transfo NOM)");
+            lines.Add(Loc.T("Transformations qui rapportent plus que la vente brute (détail : transfo NOM)"));
             lines.AddRange(crafts.Select(plan =>
-                $"  - {plan.Result.Name.ExtractText()} [#{plan.Result.RowId}] · bénéfice ≈ {Gil.Format(plan.Profit!.Value)} · {plan.Complexity}"));
+                Loc.F("  - {0} [#{1}] · bénéfice ≈ {2} · {3}", plan.Result.Name.ExtractText(), plan.Result.RowId, Gil.Format(plan.Profit!.Value), plan.Complexity)));
         }
-        lines.Add("Servants : seuls ceux dont l’inventaire a été ouvert pendant la session sont comptés.");
+        lines.Add(Loc.T("Servants : seuls ceux dont l’inventaire a été ouvert pendant la session sont comptés."));
         return new GuideReply(true, lines);
     }
 
@@ -113,34 +113,34 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
         var lines = new List<string>
         {
             string.IsNullOrWhiteSpace(query)
-                ? $"Transformations rentables depuis ton inventaire · {world}"
-                : $"Transformations de {seeds[0].Row.Name.ExtractText()} [#{seeds[0].ItemId}] · {world}",
-            $"Bénéfice = vente du produit ({ShortTaxText}) − valeur de tes ingrédients au marché − achat des ingrédients manquants.",
+                ? Loc.F("Transformations rentables depuis ton inventaire · {0}", world)
+                : Loc.F("Transformations de {0} [#{1}] · {2}", seeds[0].Row.Name.ExtractText(), seeds[0].ItemId, world),
+            Loc.F("Bénéfice = vente du produit ({0}) − valeur de tes ingrédients au marché − achat des ingrédients manquants.", ShortTaxText),
         };
         if (seeds.Length == 1 && prices.TryGetValue((seeds[0].ItemId, false), out var own) && own.SellPrice is { } raw)
-            lines.Add($"Vente brute : {Gil.Format(raw)} l’unité · {Gil.Rate(own.WorldVelocity)} vente(s)/jour.");
+            lines.Add(Loc.F("Vente brute : {0} l’unité · {1} vente(s)/jour.", Gil.Format(raw), Gil.Rate(own.WorldVelocity)));
         if (plans.Length == 0)
         {
             lines.Add(string.IsNullOrWhiteSpace(query)
-                ? "Aucune transformation plus rentable que la vente brute avec les prix actuels."
-                : "Aucune recette n’utilise cet objet, ou aucun produit n’a de prix connu.");
+                ? Loc.T("Aucune transformation plus rentable que la vente brute avec les prix actuels.")
+                : Loc.T("Aucune recette n’utilise cet objet, ou aucun produit n’a de prix connu."));
             return new GuideReply(true, lines);
         }
         foreach (var plan in plans)
         {
-            var profit = plan.Profit is { } value ? $"bénéfice ≈ {Gil.Format(value)}" : "bénéfice inconnu";
-            lines.Add($"- {plan.Result.Name.ExtractText()} [#{plan.Result.RowId}] · {profit} · {plan.Complexity}");
+            var profit = plan.Profit is { } value ? Loc.F("bénéfice ≈ {0}", Gil.Format(value)) : Loc.T("bénéfice inconnu");
+            lines.Add(Loc.F("- {0} [#{1}] · {2} · {3}", plan.Result.Name.ExtractText(), plan.Result.RowId, profit, plan.Complexity));
             lines.AddRange(plan.Details.Select(detail => $"    {detail}"));
         }
         return new GuideReply(true, lines);
     }
 
     private GuideReply? Unavailable() =>
-        market is null ? GuideReply.Error("Les prix du marché sont indisponibles dans cette session.")
-        : character.HomeWorldId == 0 ? GuideReply.Error("Monde d’origine inconnu. Connecte ton personnage puis relance la commande.")
+        market is null ? GuideReply.Error(Loc.T("Les prix du marché sont indisponibles dans cette session."))
+        : character.HomeWorldId == 0 ? GuideReply.Error(Loc.T("Monde d’origine inconnu. Connecte ton personnage puis relance la commande."))
         : null;
 
-    private static GuideReply MarketDown() => GuideReply.Error("Universalis est injoignable pour le moment. Réessaie dans un instant.");
+    private static GuideReply MarketDown() => GuideReply.Error(Loc.T("Universalis est injoignable pour le moment. Réessaie dans un instant."));
 
     /// <summary>Runs a market-dependent computation; returns null when Universalis cannot be reached.</summary>
     private static T? Try<T>(Func<T> compute) where T : class
@@ -190,8 +190,8 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
         if (matches.Length == 1)
             return matches[0];
         problem = matches.Length == 0
-            ? GuideReply.Error($"Aucun objet trouvé pour « {query} ».")
-            : GuideReply.Error(["Plusieurs objets correspondent. Choisis un ID :", .. matches.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")]);
+            ? GuideReply.Error(Loc.F("Aucun objet trouvé pour « {0} ».", query))
+            : GuideReply.Error([Loc.T("Plusieurs objets correspondent. Choisis un ID :"), .. matches.Select(item => $"  - {item.Name.ExtractText()} [#{item.RowId}]")]);
         return null;
     }
 
@@ -203,18 +203,18 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
     private static string Describe(Estimate entry)
     {
         var price = entry.Price!;
-        var age = price.Updated is { } updated ? Age(DateTimeOffset.UtcNow - updated) : "date inconnue";
-        var listing = price.WorldListing is { } low ? $"plus bas {Gil.Format(low)}" : "aucune annonce";
-        var average = price.WorldAverage is { } mean ? $"moyenne {Gil.Format(mean)}" : "moyenne inconnue";
-        return $"  - {Name(entry.Holding)} [#{entry.Holding.ItemId}] ×{entry.Holding.Quantity} · ≈ {Gil.Format(entry.Net!.Value)} net · {listing} · {average}" +
-            $" · {Gil.Rate(price.WorldVelocity)} vente(s)/jour · PNJ {Gil.Format(entry.Vendor)} · relevé {age} · {string.Join(", ", entry.Holding.Places)}";
+        var age = price.Updated is { } updated ? Age(DateTimeOffset.UtcNow - updated) : Loc.T("date inconnue");
+        var listing = price.WorldListing is { } low ? Loc.F("plus bas {0}", Gil.Format(low)) : Loc.T("aucune annonce");
+        var average = price.WorldAverage is { } mean ? Loc.F("moyenne {0}", Gil.Format(mean)) : Loc.T("moyenne inconnue");
+        return Loc.F("  - {0} [#{1}] ×{2} · ≈ {3} net · {4} · {5}", Name(entry.Holding), entry.Holding.ItemId, entry.Holding.Quantity, Gil.Format(entry.Net!.Value), listing, average) +
+            Loc.F(" · {0} vente(s)/jour · PNJ {1} · relevé {2} · {3}", Gil.Rate(price.WorldVelocity), Gil.Format(entry.Vendor), age, string.Join(", ", entry.Holding.Places));
     }
 
     private static string Age(TimeSpan span) =>
-        span.TotalMinutes < 90 ? $"il y a {Math.Max(1, (int)span.TotalMinutes)} min"
-        : span.TotalHours < 48 ? $"il y a {(int)span.TotalHours} h"
-        : $"il y a {(int)span.TotalDays} j";
+        span.TotalMinutes < 90 ? Loc.F("il y a {0} min", Math.Max(1, (int)span.TotalMinutes))
+        : span.TotalHours < 48 ? Loc.F("il y a {0} h", (int)span.TotalHours)
+        : Loc.F("il y a {0} j", (int)span.TotalDays);
 
     private string WorldName(uint id) =>
-        data.Sheet<World>().GetRowOrDefault(id)?.Name.ExtractText() is { Length: > 0 } name ? name : $"monde #{id}";
+        data.Sheet<World>().GetRowOrDefault(id)?.Name.ExtractText() is { Length: > 0 } name ? name : Loc.F("monde #{0}", id);
 }

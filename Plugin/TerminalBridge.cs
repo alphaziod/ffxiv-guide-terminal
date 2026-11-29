@@ -63,15 +63,16 @@ internal sealed class TerminalBridge : IDisposable
                 continue;
             }
 
+            Loc.Lang = "fr";
             GuideReply reply;
             try
             {
                 if (info.Length > 4096)
-                    reply = GuideReply.Error("Requête trop volumineuse.");
+                    reply = GuideReply.Error(Loc.T("Requête trop volumineuse."));
                 else
                 {
                     var message = JsonSerializer.Deserialize<GuideRequest>(File.ReadAllText(request), Json);
-                    reply = message is null ? GuideReply.Error("Requête vide.") : run(message);
+                    reply = message is null ? GuideReply.Error(Loc.T("Requête vide.")) : run(message);
                 }
             }
             catch (FileNotFoundException)
@@ -80,7 +81,7 @@ internal sealed class TerminalBridge : IDisposable
             }
             catch (JsonException)
             {
-                reply = GuideReply.Error("Requête JSON invalide.");
+                reply = GuideReply.Error(Loc.T("Requête JSON invalide."));
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {
@@ -89,7 +90,7 @@ internal sealed class TerminalBridge : IDisposable
             catch (Exception error)
             {
                 log(error);
-                reply = GuideReply.Error("La lecture des données FFXIV a échoué. Détails dans le journal Dalamud.");
+                reply = GuideReply.Error(Loc.T("La lecture des données FFXIV a échoué. Détails dans le journal Dalamud."));
             }
 
             stop.ThrowIfCancellationRequested();

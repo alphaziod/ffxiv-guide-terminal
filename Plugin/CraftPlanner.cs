@@ -78,7 +78,7 @@ internal sealed class CraftPlanner(GameCatalog data, ICharacter character, IMark
 
         var (rank, complexity) = Classify(shopping);
         var job = data.Sheet<ClassJob>().GetRowOrDefault(FirstCrafterJob + recipe.CraftType.RowId);
-        var jobName = job?.Name.ExtractText() ?? "artisan";
+        var jobName = job?.Name.ExtractText() ?? Loc.T("artisan");
         var requiredLevel = recipe.RecipeLevelTable.ValueNullable?.ClassJobLevel ?? 0;
         var jobLevel = job is { } crafter ? character.JobLevel(crafter) : 0;
         var warnings = Warnings(recipe, jobName, jobLevel, requiredLevel);
@@ -88,8 +88,8 @@ internal sealed class CraftPlanner(GameCatalog data, ICharacter character, IMark
             complexity += " · " + string.Join(" · ", warnings);
         }
 
-        var pace = resultPrice.WorldVelocity > 0 ? $" · {Gil.Rate(resultPrice.WorldVelocity)} vente(s)/jour" : " · ventes rares";
-        var details = shopping.Details.Prepend($"{jobName} niv. {requiredLevel} · produit ×{recipe.AmountResult} · vente ≈ {Gil.Format(revenue)}{pace}");
+        var pace = resultPrice.WorldVelocity > 0 ? Loc.F(" · {0} vente(s)/jour", Gil.Rate(resultPrice.WorldVelocity)) : Loc.T(" · ventes rares");
+        var details = shopping.Details.Prepend(Loc.F("{0} niv. {1} · produit ×{2} · vente ≈ {3}{4}", jobName, requiredLevel, recipe.AmountResult, Gil.Format(revenue), pace));
         // Gathering or farming time is not priced; an unknown source makes the profit unknown.
         var missingCost = shopping.Unknown.Count == 0 ? shopping.BuyCost : (double?)null;
         return new CraftPlan(recipe, result, revenue, shopping.OwnedValue, missingCost, complexity, rank, details.ToArray());
@@ -104,26 +104,26 @@ internal sealed class CraftPlanner(GameCatalog data, ICharacter character, IMark
     private static (int Rank, string Text) Classify(Shopping shopping) =>
         (shopping.MissingTypes, shopping.Farm.Count, shopping.Gather.Count, shopping.Unknown.Count) switch
         {
-            (0, _, _, _) => (1, "prêt à fabriquer, tout est dans l’inventaire"),
-            (<= MaxIngredientTypesToBuy, 0, 0, 0) => (2, $"acheter {shopping.MissingTypes} composant(s)"),
-            (_, 0, 0, 0) => (3, $"acheter {shopping.MissingTypes} composants"),
-            (_, 0, > 0, 0) => (3, $"récolter : {string.Join(", ", shopping.Gather.Take(3))}"),
-            (_, > 0, _, 0) => (4, $"farmer une instance : {string.Join(", ", shopping.Farm.Take(3))}"),
-            _ => (5, $"source inconnue : {string.Join(", ", shopping.Unknown.Take(3))}"),
+            (0, _, _, _) => (1, Loc.T("prêt à fabriquer, tout est dans l’inventaire")),
+            (<= MaxIngredientTypesToBuy, 0, 0, 0) => (2, Loc.F("acheter {0} composant(s)", shopping.MissingTypes)),
+            (_, 0, 0, 0) => (3, Loc.F("acheter {0} composants", shopping.MissingTypes)),
+            (_, 0, > 0, 0) => (3, Loc.F("récolter : {0}", string.Join(", ", shopping.Gather.Take(3)))),
+            (_, > 0, _, 0) => (4, Loc.F("farmer une instance : {0}", string.Join(", ", shopping.Farm.Take(3)))),
+            _ => (5, Loc.F("source inconnue : {0}", string.Join(", ", shopping.Unknown.Take(3)))),
         };
 
     private List<string> Warnings(Recipe recipe, string jobName, int jobLevel, int requiredLevel)
     {
         var warnings = new List<string>();
         if (jobLevel < requiredLevel)
-            warnings.Add($"{jobName} niv. {jobLevel}, niv. {requiredLevel} requis");
+            warnings.Add(Loc.F("{0} niv. {1}, niv. {2} requis", jobName, jobLevel, requiredLevel));
         if (data.Sheet<SecretRecipeBook>().GetRowOrDefault(recipe.SecretRecipeBook.RowId) is { RowId: > 0 } book &&
             character.SecretBookUnlocked(book) is not true)
-            warnings.Add($"livre « {book.Name.ExtractText()} » requis");
+            warnings.Add(Loc.F("livre « {0} » requis", book.Name.ExtractText()));
         if (recipe.IsSpecializationRequired)
-            warnings.Add("spécialiste requis");
+            warnings.Add(Loc.T("spécialiste requis"));
         if (recipe.IsExpert)
-            warnings.Add("recette experte");
+            warnings.Add(Loc.T("recette experte"));
         return warnings;
     }
 
@@ -149,7 +149,7 @@ internal sealed class CraftPlanner(GameCatalog data, ICharacter character, IMark
             OwnedValue += used * (price?.SellPrice ?? price?.BuyPrice ?? row?.PriceLow ?? 0);
             if (lacking == 0)
             {
-                Details.Add($"{name} ×{quantity} · en stock");
+                Details.Add(Loc.F("{0} ×{1} · en stock", name, quantity));
                 return;
             }
 
@@ -159,23 +159,23 @@ internal sealed class CraftPlanner(GameCatalog data, ICharacter character, IMark
             if (Cheapest(vendorPrice, marketPrice) is { } unitCost)
             {
                 BuyCost += unitCost * lacking;
-                var where = vendorPrice == unitCost ? "PNJ" : "HDV du centre de données";
-                Details.Add($"{name} ×{quantity} · stock {have} · acheter {lacking} ({where}, ≈ {Gil.Format(unitCost * lacking)})");
+                var where = vendorPrice == unitCost ? Loc.T("PNJ") : Loc.T("HDV du centre de données");
+                Details.Add(Loc.F("{0} ×{1} · stock {2} · acheter {3} ({4}, ≈ {5})", name, quantity, have, lacking, where, Gil.Format(unitCost * lacking)));
             }
             else if (planner.Data.Supplemental.HasDutySource(id))
             {
                 Farm.Add(name);
-                Details.Add($"{name} ×{quantity} · stock {have} · manque {lacking} · butin d’instance (objet {id} pour les sources)");
+                Details.Add(Loc.F("{0} ×{1} · stock {2} · manque {3} · butin d’instance (objet {4} pour les sources)", name, quantity, have, lacking, id));
             }
             else if (planner.Data.Sources.Gatherable(id))
             {
                 Gather.Add(name);
-                Details.Add($"{name} ×{quantity} · stock {have} · manque {lacking} · à récolter (carte objet {id})");
+                Details.Add(Loc.F("{0} ×{1} · stock {2} · manque {3} · à récolter (carte objet {4})", name, quantity, have, lacking, id));
             }
             else
             {
                 Unknown.Add(name);
-                Details.Add($"{name} ×{quantity} · stock {have} · manque {lacking} · source à vérifier");
+                Details.Add(Loc.F("{0} ×{1} · stock {2} · manque {3} · source à vérifier", name, quantity, have, lacking));
             }
         }
 

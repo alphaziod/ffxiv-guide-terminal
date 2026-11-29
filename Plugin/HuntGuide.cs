@@ -29,36 +29,36 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
     {
         var targets = Targets().ToArray();
         if (character.HuntBills.Count == 0)
-            return new GuideReply(true, ["Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal)."])
+            return new GuideReply(true, [Loc.T("Aucun billet de chasse en cours. Les billets s’obtiennent auprès des bureaux de chasse (Grande Compagnie, Ishgard, Kugane, Cristarium, Vieil Sharlayan, Tuliyollal).")])
             {
                 Data = new HuntData([], null),
             };
-        var lines = new List<string> { $"Chasse en cours · {character.HuntBills.Count} billet(s)" };
+        var lines = new List<string> { Loc.F("Chasse en cours · {0} billet(s)", character.HuntBills.Count) };
         foreach (var bill in targets.GroupBy(target => target.Bill))
         {
             var left = bill.Where(target => target.Kills < target.Needed).ToArray();
-            lines.Add($"{bill.Key} — {bill.Count() - left.Length}/{bill.Count()} cible(s) terminée(s)");
+            lines.Add(Loc.F("{0} — {1}/{2} cible(s) terminée(s)", bill.Key, bill.Count() - left.Length, bill.Count()));
             foreach (var target in bill)
             {
-                var state = target.Kills >= target.Needed ? "terminée" : $"{target.Kills}/{target.Needed}";
-                var zone = data.Zone(target.TerritoryId) ?? "zone inconnue";
-                lines.Add($"  - {target.Name} · {state} · {zone}");
+                var state = target.Kills >= target.Needed ? Loc.T("terminée") : $"{target.Kills}/{target.Needed}";
+                var zone = data.Zone(target.TerritoryId) ?? Loc.T("zone inconnue");
+                lines.Add(Loc.F("  - {0} · {1} · {2}", target.Name, state, zone));
                 if (target.Kills >= target.Needed)
                     continue;
                 if (target.Fate is { } fate)
-                    lines.Add($"    N’apparaît que pendant l’ALÉA « {fate} ».");
+                    lines.Add(Loc.F("    N’apparaît que pendant l’ALÉA « {0} ».", fate));
                 foreach (var pin in target.Pins.Take(6))
-                    lines.Add($"    Peut se trouver ici : {pin.Label}.");
+                    lines.Add(Loc.F("    Peut se trouver ici : {0}.", pin.Label));
                 if (target.Pins.Length > 6)
-                    lines.Add($"    … et {target.Pins.Length - 6} autre(s) point(s) relevé(s).");
+                    lines.Add(Loc.F("    … et {0} autre(s) point(s) relevé(s).", target.Pins.Length - 6));
                 var others = target.SpawnZones.Where(name => name != zone).ToArray();
                 if (others.Length > 0)
-                    lines.Add($"    Aussi relevé ailleurs : {string.Join(", ", others)}.");
+                    lines.Add(Loc.F("    Aussi relevé ailleurs : {0}.", string.Join(", ", others)));
                 if (target.Pins.Length == 0 && target.Fate is null)
-                    lines.Add("    Position précise non répertoriée. La carte du billet en jeu montre la zone d’apparition.");
+                    lines.Add(Loc.T("    Position précise non répertoriée. La carte du billet en jeu montre la zone d’apparition."));
             }
         }
-        lines.Add("Pour afficher les cibles restantes sur la carte : carte chasse.");
+        lines.Add(Loc.T("Pour afficher les cibles restantes sur la carte : carte chasse."));
         var rewards = HuntRewards.For(data);
         var bills = targets.GroupBy(target => target.Bill).Select(bill =>
         {
@@ -88,12 +88,12 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
         foreach (var bill in character.HuntBills)
         {
             var type = types.GetRowOrDefault(bill.OrderType);
-            var billName = data.Sheet<EventItem>().GetRowOrDefault(type?.EventItem.RowId ?? 0)?.Name.ExtractText() is { Length: > 0 } item ? item : $"Billet de chasse #{bill.OrderType}";
+            var billName = data.Sheet<EventItem>().GetRowOrDefault(type?.EventItem.RowId ?? 0)?.Name.ExtractText() is { Length: > 0 } item ? item : Loc.F("Billet de chasse #{0}", bill.OrderType);
             foreach (var order in orders[bill.OrderRow].OrderBy(row => row.SubrowId))
             {
                 if (order.Target.ValueNullable is not { } target)
                     continue;
-                var name = data.Sheet<BNpcName>().GetRowOrDefault(target.Name.RowId)?.Singular.ExtractText() is { Length: > 0 } mob ? mob : $"Cible #{target.RowId}";
+                var name = data.Sheet<BNpcName>().GetRowOrDefault(target.Name.RowId)?.Singular.ExtractText() is { Length: > 0 } mob ? mob : Loc.F("Cible #{0}", target.RowId);
                 var map = maps.GetRowOrDefault(target.Map.RowId);
                 var territory = map?.TerritoryType.RowId ?? 0;
                 var kills = order.SubrowId < bill.Kills.Length ? bill.Kills[order.SubrowId] : 0;
@@ -103,7 +103,7 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
                 {
                     fateName = fate.Name.ExtractText();
                     if (data.Sheet<Level>().GetRowOrDefault(fate.Location) is { } level && level.Territory.RowId > 0)
-                        pins.Add(data.Pin(level, $"ALÉA {fateName}") with { Icon = MapIcons.Fate, Nature = "possible" });
+                        pins.Add(data.Pin(level, Loc.F("ALÉA {0}", fateName)) with { Icon = MapIcons.Fate, Nature = "possible" });
                 }
                 var spawns = data.Supplemental.SpawnPositions(target.Name.RowId).ToArray();
                 // Spawn records are single sightings: keep points at least 2 map units apart.
@@ -120,7 +120,7 @@ internal sealed class HuntGuide(GameCatalog data, ICharacter character)
                 if (type?.Type == EliteBill && pins.Count <= 1)
                     foreach (var point in HuntSpawns.For(territory, 'B').Take(MapGuide.MaxPins))
                         if (data.MapToWorld(territory, point.MapPosition) is { } world &&
-                            data.Pin(territory, world, $"{name} · point d’apparition possible", 40) is { } pin)
+                            data.Pin(territory, world, Loc.F("{0} · point d’apparition possible", name), 40) is { } pin)
                             pins.Add(pin with { Icon = MapIcons.EliteHunt, Nature = "possible" });
                 var zones = data.Supplemental.SpawnZones(target.Name.RowId).Select(data.Zone).OfType<string>().Distinct().ToArray();
                 yield return new HuntTarget(billName, name, kills, order.NeededKills, territory, map?.RowId ?? 0, fateName, pins.ToArray(), zones, order.MobHuntReward.RowId);

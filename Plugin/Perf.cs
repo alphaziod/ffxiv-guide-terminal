@@ -97,7 +97,7 @@ internal sealed class Perf(IFramework framework)
                 if (!subscribed)
                     framework.Update += OnUpdate;
                 subscribed = true;
-                return new GuideReply(true, ["Mesure démarrée : temps de chaque image du jeu pendant au plus 2 minutes. `perf` pour le résultat."]);
+                return new GuideReply(true, [Loc.T("Mesure démarrée : temps de chaque image du jeu pendant au plus 2 minutes. `perf` pour le résultat.")]);
             }
             Stop();
             var lines = new List<string>();
@@ -111,25 +111,25 @@ internal sealed class Perf(IFramework framework)
                 var worst1 = sorted.Skip((int)(sorted.Length * 0.99)).Average();
                 fps = new { images = measured.Length, secondes = Math.Round(measured.Sum() / 1000, 1), fpsMoyen = Math.Round(1000 / average, 1),
                     fps1PourCentBas = Math.Round(1000 / worst1, 1), imageMaxMs = Math.Round(sorted[^1], 1), imageMoyenneMs = Math.Round(average, 2) };
-                lines.Add($"Images mesurées : {measured.Length} sur {measured.Sum() / 1000:0.0} s — {1000 / average:0.0} FPS en moyenne, " +
-                          $"1 % les plus lentes {1000 / worst1:0.0} FPS, image la plus longue {sorted[^1]:0.0} ms · détecté.");
+                lines.Add(Loc.F("Images mesurées : {0} sur {1:0.0} s — {2:0.0} FPS en moyenne, ", measured.Length, measured.Sum() / 1000, 1000 / average) +
+                          Loc.F("1 % les plus lentes {0:0.0} FPS, image la plus longue {1:0.0} ms · détecté.", 1000 / worst1, sorted[^1]));
             }
             else
-                lines.Add("Images : pas de mesure en cours (lance `perf --debut`, joue ou lance des commandes, puis `perf`).");
+                lines.Add(Loc.T("Images : pas de mesure en cours (lance `perf --debut`, joue ou lance des commandes, puis `perf`)."));
             var since = started ?? DateTime.MinValue;
             var recent = requests.Where(sample => sample.At >= since).ToArray();
             if (recent.Length > 0)
             {
                 var worst = recent.MaxBy(sample => sample.LongestMs)!;
-                lines.Add($"Commandes du guide pendant la mesure : {recent.Length} · plus longue pause du jeu d’un seul coup {worst.LongestMs:0.0} ms ({worst.Mode}), " +
-                          $"{recent.Sum(sample => sample.GameThreadMs):0.0} ms de fil du jeu au total · détecté.");
+                lines.Add(Loc.F("Commandes du guide pendant la mesure : {0} · plus longue pause du jeu d’un seul coup {1:0.0} ms ({2}), ", recent.Length, worst.LongestMs, worst.Mode) +
+                          Loc.F("{0:0.0} ms de fil du jeu au total · détecté.", recent.Sum(sample => sample.GameThreadMs)));
                 foreach (var group in recent.GroupBy(sample => sample.Mode).OrderByDescending(group => group.Max(sample => sample.LongestMs)).Take(12))
-                    lines.Add($"  {group.Key} ×{group.Count()} — pause max {group.Max(sample => sample.LongestMs):0.0} ms (fil du jeu {group.Max(sample => sample.GameThreadMs):0.0} ms au total), calcul {group.Max(sample => sample.TotalMs):0} ms max (hors du fil du jeu)");
+                    lines.Add(Loc.F("  {0} ×{1} — pause max {2:0.0} ms (fil du jeu {3:0.0} ms au total), calcul {4:0} ms max (hors du fil du jeu)", group.Key, group.Count(), group.Max(sample => sample.LongestMs), group.Max(sample => sample.GameThreadMs), group.Max(sample => sample.TotalMs)));
             }
             using var process = Process.GetCurrentProcess();
             var heap = GC.GetTotalMemory(false);
-            lines.Add($"Mémoire : processus du jeu {process.WorkingSet64 / 1048576} Mo (jeu + Dalamud + tous les plugins), tas .NET partagé {heap / 1048576} Mo · détecté.");
-            lines.Add("Le guide n’a pas de fenêtre ni de travail par image : hors commande, son fil dort (réveil toutes les 350 ms pour lire le dossier).");
+            lines.Add(Loc.F("Mémoire : processus du jeu {0} Mo (jeu + Dalamud + tous les plugins), tas .NET partagé {1} Mo · détecté.", process.WorkingSet64 / 1048576, heap / 1048576));
+            lines.Add(Loc.T("Le guide n’a pas de fenêtre ni de travail par image : hors commande, son fil dort (réveil toutes les 350 ms pour lire le dossier)."));
             started = null;
             return new GuideReply(true, lines)
             {
