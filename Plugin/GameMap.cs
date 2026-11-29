@@ -17,7 +17,7 @@ internal sealed unsafe class GameMap(IFramework framework) : IMapDisplay
     /// <summary>Style flag the gathering log uses for its circled temporary markers.</summary>
     private const uint CircleStyle = 4;
 
-    public string? Show(IReadOnlyList<MapPin> pins, string title) => framework.RunOnFrameworkThread(() => Perf.OnGameThread(() =>
+    public string? Show(IReadOnlyList<MapPin> pins, string title) => Translated(framework.RunOnFrameworkThread(() => Perf.OnGameThread(() =>
     {
         if (pins.Count == 0)
             return "Aucun point à marquer.";
@@ -42,16 +42,19 @@ internal sealed unsafe class GameMap(IFramework framework) : IMapDisplay
         agent->AgentInterface.Hide();
         agent->OpenMap(first.MapId, first.TerritoryId, title, several ? GameMapType.GatheringLog : GameMapType.FlagMarker);
         return null;
-    })).GetAwaiter().GetResult();
+    })).GetAwaiter().GetResult());
 
-    public string? Clear() => framework.RunOnFrameworkThread(() => Perf.OnGameThread(() =>
+    /// <summary>The French error text of the game thread, in the language of the answer (that thread does not know it).</summary>
+    private static string? Translated(string? error) => error is null ? null : Loc.T(error);
+
+    public string? Clear() => Translated(framework.RunOnFrameworkThread(() => Perf.OnGameThread(() =>
     {
         var agent = AgentMap.Instance();
         if (agent is null)
             return "La carte du jeu est indisponible.";
         ClearMarkers(agent);
         return (string?)null;
-    })).GetAwaiter().GetResult();
+    })).GetAwaiter().GetResult());
 
     private static void ClearMarkers(AgentMap* agent)
     {

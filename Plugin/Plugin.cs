@@ -76,8 +76,9 @@ public sealed class Plugin : IDalamudPlugin
 
         GuideReply Answer(GuideRequest request)
         {
+            Loc.Lang = Loc.Normalize(request.Langue);
             if (request.Version != 1 || request.Query is null || request.Query.Length > 250)
-                return GuideReply.Error("Requête illisible ou version du terminal incompatible.");
+                return GuideReply.Error(Loc.T("Requête illisible ou version du terminal incompatible."));
             if (request.Mode == "perf")
                 return perf.Run(request);
             var total = System.Diagnostics.Stopwatch.StartNew();

@@ -65,7 +65,7 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
             var set = data.Sheet<TerritoryType>().GetRowOrDefault(character.TerritoryId)?.AetherCurrentCompFlgSet.RowId;
             var region = regions.FirstOrDefault(region => region.Set.RowId == set);
             return region is null
-                ? GuideReply.Error("Aucune progression du vol répertoriée pour la zone actuelle.")
+                ? GuideReply.Error(Loc.T("Aucune progression du vol répertoriée pour la zone actuelle."))
                 : Details(region, character.TerritoryId);
         }
 
@@ -73,26 +73,26 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
             (Region: region, Territory: territory, Name: data.Zone(territory) ?? ""))).ToArray();
         var matches = Guide.Matches(entries, entry => entry.Name, query).ToArray();
         if (matches.Length == 0)
-            return GuideReply.Error($"Aucune zone de vol trouvée pour « {query} ».");
+            return GuideReply.Error(Loc.F("Aucune zone de vol trouvée pour « {0} ».", query));
         if (matches.Select(entry => entry.Name).Distinct().Skip(1).Any())
-            return GuideReply.Error(["Précise le nom de la zone :", .. matches.Select(entry => entry.Name).Distinct().Take(12)]);
+            return GuideReply.Error([Loc.T("Précise le nom de la zone :"), .. matches.Select(entry => entry.Name).Distinct().Take(12)]);
         return Details(matches[0].Region, matches[0].Territory);
     }
 
     private GuideReply Summary(FlightRegion[] regions)
     {
         var remaining = regions.Where(region => !character.FlyingZones.Contains(region.Set.RowId)).ToArray();
-        var lines = new List<string> { $"Vol — {remaining.Length} progression(s) restante(s), {regions.Length - remaining.Length} débloquée(s)." };
+        var lines = new List<string> { Loc.F("Vol — {0} progression(s) restante(s), {1} débloquée(s).", remaining.Length, regions.Length - remaining.Length) };
         foreach (var region in remaining.OrderBy(region => region.Set.RowId == RealmRebornFlightSet ? 0 : region.Set.RowId))
         {
-            var name = region.Set.RowId == RealmRebornFlightSet ? "A Realm Reborn (zones de départ)" :
-                data.Zone(region.Set.Territory.RowId) ?? $"Zone #{region.Set.Territory.RowId}";
+            var name = region.Set.RowId == RealmRebornFlightSet ? Loc.T("A Realm Reborn (zones de départ)") :
+                data.Zone(region.Set.Territory.RowId) ?? Loc.F("Zone #{0}", region.Set.Territory.RowId);
             var missing = Remaining(region);
-            var blues = region.Set.RowId == RealmRebornFlightSet ? "" : $" · {RemainingBlue(region.Set.Territory.RowId)} bleue(s) restante(s) dans la zone";
-            lines.Add($"  - {name} : {Counts(region, missing)}{blues}");
+            var blues = region.Set.RowId == RealmRebornFlightSet ? "" : Loc.F(" · {0} bleue(s) restante(s) dans la zone", RemainingBlue(region.Set.Territory.RowId));
+            lines.Add(Loc.F("  - {0} : {1}{2}", name, Counts(region, missing), blues));
         }
         if (remaining.Length > 0)
-            lines.Add("Pour voir les coordonnées et les quêtes précises, lance « vol » avec le nom d’une zone.");
+            lines.Add(Loc.T("Pour voir les coordonnées et les quêtes précises, lance « vol » avec le nom d’une zone."));
         var rows = regions.OrderBy(region => region.Set.RowId == RealmRebornFlightSet ? 0 : region.Set.RowId).Select(region =>
         {
             var missing = Remaining(region);
@@ -100,7 +100,7 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
             var quests = region.Currents.Length - fields;
             var territory = region.Set.Territory.RowId;
             return new FlightRegionData(
-                region.Set.RowId == RealmRebornFlightSet ? "A Realm Reborn (zones de départ)" : data.Zone(territory) ?? $"Zone #{territory}",
+                region.Set.RowId == RealmRebornFlightSet ? Loc.T("A Realm Reborn (zones de départ)") : data.Zone(territory) ?? Loc.F("Zone #{0}", territory),
                 territory, StructuredPoints.ExtensionOf(data, territory), character.FlyingZones.Contains(region.Set.RowId),
                 fields - missing.Count(row => row.QuestId == 0), fields, quests - missing.Count(row => row.QuestId != 0), quests);
         }).ToArray();
@@ -109,24 +109,24 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
 
     private GuideReply Details(FlightRegion region, uint territory)
     {
-        var name = data.Zone(territory) ?? $"Zone #{territory}";
+        var name = data.Zone(territory) ?? Loc.F("Zone #{0}", territory);
         var lines = new List<string>();
         var missing = Remaining(region);
         var unlocked = character.FlyingZones.Contains(region.Set.RowId);
-        var state = unlocked ? "vol débloqué" : missing.Length > 0 ? "vol à débloquer" : "état du vol à confirmer";
-        lines.Add($"{name} — {state}");
-        lines.Add($"Quêtes bleues restantes dans la zone : {RemainingBlue(territory)}.");
+        var state = unlocked ? Loc.T("vol débloqué") : missing.Length > 0 ? Loc.T("vol à débloquer") : Loc.T("état du vol à confirmer");
+        lines.Add(Loc.F("{0} — {1}", name, state));
+        lines.Add(Loc.F("Quêtes bleues restantes dans la zone : {0}.", RemainingBlue(territory)));
         var structured = new FlightDetailData(name, territory, StructuredPoints.ExtensionOf(data, territory), unlocked,
             region.Currents.OrderBy(current => current.QuestId != 0).Select(current => CurrentData(current, unlocked)).ToArray());
         if (unlocked)
             return new GuideReply(true, lines) { Data = structured };
 
-        lines.Add($"Restants : {Counts(region, missing)}.");
+        lines.Add(Loc.F("Restants : {0}.", Counts(region, missing)));
         if (region.Set.RowId == RealmRebornFlightSet)
-            lines.Add("Ce déblocage par l’épopée est commun aux zones de départ d’A Realm Reborn.");
+            lines.Add(Loc.T("Ce déblocage par l’épopée est commun aux zones de départ d’A Realm Reborn."));
         foreach (var current in missing.Where(row => row.QuestId == 0))
         {
-            var line = $"  - Vent du terrain n°{current.FieldNumber} [#{current.Row.RowId}]";
+            var line = Loc.F("  - Vent du terrain n°{0} [#{1}]", current.FieldNumber, current.Row.RowId);
             if (current.Location is { } location && data.Position(location) is { } position)
             {
                 line += $" — {position}";
@@ -134,16 +134,16 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
                 var nearest = ZoneIndex.Nearest(location, points.Where(point => character.UnlockedAetherytes.Contains(point.Id)).ToArray())
                     ?? ZoneIndex.Nearest(location, points);
                 if (nearest is not null)
-                    line += $" · TP {nearest.Name}{(character.UnlockedAetherytes.Contains(nearest.Id) ? "" : " (à harmoniser)")}";
+                    line += Loc.F(" · TP {0}{1}", nearest.Name, character.UnlockedAetherytes.Contains(nearest.Id) ? "" : Loc.T(" (à harmoniser)"));
             }
             else
-                line += " — coordonnées indisponibles. Utilise la boussole éthéréenne dans cette zone";
+                line += Loc.T(" — coordonnées indisponibles. Utilise la boussole éthéréenne dans cette zone");
             lines.Add(line + ".");
         }
         foreach (var current in missing.Where(row => row.QuestId != 0))
             AddQuest(lines, current.QuestId);
         if (missing.Any(row => row.QuestId == 0 && row.Location is not null))
-            lines.Add($"Sur la carte du jeu : carte vents {(territory == character.TerritoryId ? "ici" : $"\"{name}\"")}");
+            lines.Add(Loc.F("Sur la carte du jeu : carte vents {0}", territory == character.TerritoryId ? "ici" : $"\"{name}\""));
         return new GuideReply(true, lines) { Data = structured };
     }
 
@@ -153,7 +153,7 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
         if (current.QuestId == 0)
         {
             var (x, y) = StructuredPoints.At(data, current.Location);
-            return new FlightCurrentData($"Vent du terrain n°{current.FieldNumber}", obtained, x, y, null);
+            return new FlightCurrentData(Loc.F("Vent du terrain n°{0}", current.FieldNumber), obtained, x, y, null);
         }
         var start = data.Sheet<Quest>().GetRowOrDefault(current.QuestId)?.IssuerLocation.ValueNullable;
         var (qx, qy) = StructuredPoints.At(data, start);
@@ -169,7 +169,7 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
         var field = missing.Count(row => row.QuestId == 0);
         var blue = missing.Count(row => row.QuestId != 0 && IsBlue(row.QuestId));
         var maximumFields = region.Currents.Count(row => row.QuestId == 0);
-        return $"{field}/{maximumFields} vents du terrain · {missing.Length - field}/{region.Currents.Length - maximumFields} quêtes de vol (dont {blue} bleues)";
+        return Loc.F("{0}/{1} vents du terrain · {2}/{3} quêtes de vol (dont {4} bleues)", field, maximumFields, missing.Length - field, region.Currents.Length - maximumFields, blue);
     }
 
     private bool IsBlue(uint id) =>
@@ -181,30 +181,30 @@ internal sealed class FlightGuide(GameCatalog data, ICharacter character, QuestA
     private void AddQuest(List<string> lines, uint id)
     {
         var row = data.Sheet<Quest>().GetRowOrDefault(id);
-        var kind = IsBlue(id) ? "Quête bleue de vol" : row?.EventIconType.RowId == 3 ? "Épopée" : "Quête de vol";
+        var kind = IsBlue(id) ? Loc.T("Quête bleue de vol") : row?.EventIconType.RowId == 3 ? Loc.T("Épopée") : Loc.T("Quête de vol");
         var step = character.Sequence(id);
         var completed = character.Completed(id);
         var access = !step.HasValue && !completed && row is { } pending ? availability.Check(pending) : null;
-        var state = step.HasValue ? "en cours" : completed ? "quête terminée, vent à confirmer" : access?.Status ?? "accessibilité à confirmer";
-        lines.Add($"  - {kind} : {data.Graph.Display(id)} · {state}.");
+        var state = step.HasValue ? Loc.T("en cours") : completed ? Loc.T("quête terminée, vent à confirmer") : access?.StatusLabel ?? Loc.T("accessibilité à confirmer");
+        lines.Add(Loc.F("  - {0} : {1} · {2}.", kind, data.Graph.Display(id), state));
         if (row is not { } quest)
             return;
         if (step is byte sequence)
         {
             foreach (var target in data.ActiveObjectives(quest, sequence))
-                lines.Add($"    Objectif : {target}.");
+                lines.Add(Loc.F("    Objectif : {0}.", target));
             return;
         }
         if (character.Completed(id))
             return;
         if (data.StartingPoint(quest) is { } start)
-            lines.Add($"    Départ : {start}.");
+            lines.Add(Loc.F("    Départ : {0}.", start));
         if (access is not null)
         {
             lines.AddRange(access.Blockers.Select(reason => $"    - {reason}"));
             if (access.JobSwitch is { } jobHint)
                 lines.Add($"    - {jobHint}");
-            lines.AddRange(access.Unknowns.Select(reason => $"    - À vérifier : {reason}"));
+            lines.AddRange(access.Unknowns.Select(reason => Loc.F("    - À vérifier : {0}", reason)));
         }
     }
 }

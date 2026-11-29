@@ -162,13 +162,13 @@ internal sealed class SupplementalCatalog
         {
             var duty = game.Sheet<ContentFinderCondition>().GetRowOrDefault(drop.Duty)?.Name.ExtractText();
             var boss = drop.Fight is uint fight ? Monster(game, bosses.GetValueOrDefault((drop.Duty, fight))) : null;
-            return string.IsNullOrWhiteSpace(duty) ? null : $"Butin d’instance : {duty} — {drop.Type}{(boss is null ? "" : $" · {boss}")}.";
+            return string.IsNullOrWhiteSpace(duty) ? null : Loc.F("Butin d’instance : {0} — {1}{2}.", duty, Loc.T(drop.Type), boss is null ? "" : $" · {boss}");
         });
         var monsters = mobDrops[itemId].Select(id =>
         {
             var name = Monster(game, id);
             var zones = mobZones[id].Select(game.Zone).Where(zone => !string.IsNullOrWhiteSpace(zone)).Distinct().Take(5).ToArray();
-            return name is null ? null : $"Butin de monstre : {name}{(zones.Length > 0 ? $" — zones relevées : {string.Join(", ", zones)}" : "")}.";
+            return name is null ? null : Loc.F("Butin de monstre : {0}{1}.", name, zones.Length > 0 ? Loc.F(" — zones relevées : {0}", string.Join(", ", zones)) : "");
         });
         var fates = fateDrops[itemId].Select(id =>
         {
@@ -176,30 +176,36 @@ internal sealed class SupplementalCatalog
             var name = row?.Name.ExtractText();
             if (string.IsNullOrWhiteSpace(name))
                 return null;
-            var level = row?.ClassJobLevel is > 0 ? $" · niv. {row.Value.ClassJobLevel}" : "";
-            return $"ALÉA : {name}{level} — conditions de récompense possibles.";
+            var level = row?.ClassJobLevel is > 0 ? Loc.F(" · niv. {0}", row.Value.ClassJobLevel) : "";
+            return Loc.F("ALÉA : {0}{1} — conditions de récompense possibles.", name, level);
         });
         var ventureNames = ventures[itemId].Select(id =>
         {
             var name = game.Sheet<RetainerTaskRandom>().GetRowOrDefault(id)?.Name.ExtractText();
-            return string.IsNullOrWhiteSpace(name) ? null : $"Mission de servant : {name} — récompense possible.";
+            return string.IsNullOrWhiteSpace(name) ? null : Loc.F("Mission de servant : {0} — récompense possible.", name);
         });
 
-        foreach (var source in Limited(duties, "sources d’instance").Concat(Limited(monsters, "sources de monstres"))
-            .Concat(Limited(fates, "ALÉA")).Concat(Limited(ventureNames, "missions de servant")))
+        foreach (var source in Limited(duties, 0).Concat(Limited(monsters, 1))
+            .Concat(Limited(fates, 2)).Concat(Limited(ventureNames, 3)))
             yield return source;
     }
 
     internal static string? Monster(GameCatalog game, uint id) =>
         game.Sheet<BNpcName>().GetRowOrDefault(id)?.Singular.ExtractText() is { Length: > 0 } name ? name : null;
 
-    private static IEnumerable<string> Limited(IEnumerable<string?> entries, string category)
+    private static IEnumerable<string> Limited(IEnumerable<string?> entries, int category)
     {
         var matches = entries.OfType<string>().Distinct().ToArray();
         foreach (var entry in matches.Take(MaxSources))
             yield return entry;
         if (matches.Length > MaxSources)
-            yield return $"{matches.Length - MaxSources} autres {category} dans le catalogue.";
+            yield return category switch
+            {
+                0 => Loc.F("{0} autres sources d’instance dans le catalogue.", matches.Length - MaxSources),
+                1 => Loc.F("{0} autres sources de monstres dans le catalogue.", matches.Length - MaxSources),
+                2 => Loc.F("{0} autres ALÉA dans le catalogue.", matches.Length - MaxSources),
+                _ => Loc.F("{0} autres missions de servant dans le catalogue.", matches.Length - MaxSources),
+            };
     }
 
     private static IEnumerable<CsvRow> Rows(Dictionary<string, string> tables, string name)

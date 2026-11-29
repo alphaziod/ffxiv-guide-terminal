@@ -20,26 +20,26 @@ internal sealed unsafe class ScanButton(IGameGui gui, string requests)
         if (!Windows.Any(Visible))
             return;
         ImGui.SetNextWindowPos(new Vector2(40, 220), ImGuiCond.FirstUseEver);
-        if (ImGui.Begin("Nettoyage###GuideFFXIVScan", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar))
+        if (ImGui.Begin(Loc.T("Nettoyage") + "###GuideFFXIVScan", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar))
         {
             var scanned = new DateTime(Interlocked.Read(ref HighlightPlan.ScannedAt), DateTimeKind.Utc);
             var waiting = asked > scanned && DateTime.UtcNow - asked < TimeSpan.FromSeconds(30);
-            if (ImGui.Button(waiting ? "Analyse en cours…" : "Scanner : quoi vendre ?") && !waiting)
+            if (ImGui.Button(waiting ? Loc.T("Analyse en cours…") : Loc.T("Scanner : quoi vendre ?")) && !waiting)
                 Ask("");
             var plan = HighlightPlan.Current;
             if (plan is null)
-                ImGui.TextUnformatted(scanned.Ticks == 0 ? "Pas encore scanné." : "Couleurs coupées.");
+                ImGui.TextUnformatted(scanned.Ticks == 0 ? Loc.T("Pas encore scanné.") : Loc.T("Couleurs coupées."));
             else
             {
                 var red = plan.Values.Count(value => value is Highlight.Sell or Highlight.Seals);
                 var yellow = plan.Values.Count(value => value == Highlight.Check);
-                ImGui.TextColored(new Vector4(1f, 0.45f, 0.45f, 1f), $"{red} à virer (rouge)");
+                ImGui.TextColored(new Vector4(1f, 0.45f, 0.45f, 1f), Loc.F("{0} à virer (rouge)", red));
                 ImGui.SameLine();
-                ImGui.TextColored(new Vector4(1f, 0.85f, 0.35f, 1f), $"{yellow} à vérifier (jaune)");
+                ImGui.TextColored(new Vector4(1f, 0.85f, 0.35f, 1f), Loc.F("{0} à vérifier (jaune)", yellow));
                 var age = DateTime.UtcNow - scanned;
-                ImGui.TextUnformatted(age.TotalMinutes < 1 ? "Scanné à l’instant · rien n’est vendu" : $"Scanné il y a {(int)age.TotalMinutes} min · rien n’est vendu");
+                ImGui.TextUnformatted(age.TotalMinutes < 1 ? Loc.T("Scanné à l’instant · rien n’est vendu") : Loc.F("Scanné il y a {0} min · rien n’est vendu", (int)age.TotalMinutes));
             }
-            if (ImGui.SmallButton(plan is null ? "Afficher les couleurs" : "Masquer les couleurs"))
+            if (ImGui.SmallButton(plan is null ? Loc.T("Afficher les couleurs") : Loc.T("Masquer les couleurs")))
                 Ask(plan is null ? "surbrillance oui" : "surbrillance non", then: plan is null);
         }
         ImGui.End();
