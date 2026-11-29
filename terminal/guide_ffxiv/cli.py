@@ -19,11 +19,11 @@ from uuid import uuid4
 
 def local_zone():
     """IANA name of the local time zone (Europe/Paris…), so the plugin shows local reset times."""
+    if paths.is_windows():
+        # The plugin runs on the same Windows machine: its local zone is already right (even if TZ is set).
+        return None
     if os.environ.get("TZ", "").strip(":"):
         return os.environ["TZ"].strip(":")
-    if paths.is_windows():
-        # The plugin runs on the same Windows machine: its local zone is already right.
-        return None
     try:
         target = os.path.realpath("/etc/localtime")
         if "/zoneinfo/" in target:

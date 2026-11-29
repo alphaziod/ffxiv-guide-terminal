@@ -353,7 +353,9 @@ FRENCH_DAYS = ("lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim.")
 
 
 def short_date(moment: datetime, with_time: bool = True) -> str:
-    local = moment.astimezone()
+    # A date announced without an hour stays that calendar day: converting its midnight to another zone
+    # would move it to the day before (UTC machines showed "lun. 30/11" for "mar. 01/12").
+    local = moment.astimezone() if with_time else moment
     return f"{FRENCH_DAYS[local.weekday()]} {local:%d/%m}" + (f" {local:%H:%M}" if with_time else "")
 
 

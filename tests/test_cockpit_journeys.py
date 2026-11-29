@@ -510,6 +510,7 @@ class CopyPageJourney(Journey):
             app.open_command(("objet", "5106"))
             await self.loaded(pilot, app, ("objet", "5106"))
             self.assertTrue(app.query_one("#copy-page").display)
+            await pilot.pause()  # let the button get its place before clicking (slow CI runners clicked too early)
             await pilot.click("#copy-page")
             await self.wait(pilot, lambda: copied, "la page est copiée")
             self.assertTrue(copied[0].startswith("$ ffxiv-guide objet 5106\n"), copied[0][:60])
