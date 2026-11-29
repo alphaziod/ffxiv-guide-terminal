@@ -53,6 +53,9 @@ class ChoiceTest(unittest.TestCase):
             self.assertEqual(i18n.current(), "en")
         i18n.forget()
 
+    def test_forms_start_with_french(self):
+        self.assertEqual(i18n.forms("texte absent des catalogues")[0], "texte absent des catalogues")
+
     def test_translation_and_values(self):
         with patch.dict(os.environ, {"FFXIV_GUIDE_LANG": "fr"}):
             self.assertEqual(i18n._("niveau {niveau}", niveau=90), "niveau 90")

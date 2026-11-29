@@ -115,3 +115,13 @@ def _(text: str, /, **values) -> str:
     """The text in the current language (the French text itself when no translation exists), then formatted."""
     translated = catalogue(current()).get(text, text) or text
     return translated.format(**values) if values else translated
+
+
+def forms(text: str) -> list[str]:
+    """Every language's version of a French text (French first), for markers read back from plugin answers."""
+    found = [text]
+    for language in LANGUAGES[1:]:
+        translated = catalogue(language).get(text)
+        if translated and translated not in found:
+            found.append(translated)
+    return found
