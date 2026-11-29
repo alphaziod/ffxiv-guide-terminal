@@ -387,7 +387,7 @@ class Cockpit(App):
         self.stale_dll = False
         self.profile = None
         self.profile_loading = False
-        self.profile_checked = 0.0
+        self.profile_checked = float("-inf")  # never checked (not 0: monotonic time starts at boot)
         self.character = None
         self.rows: list[TRow] = []                  # rows shown in the table (after filter and sort)
         self.presentation_cache: tuple | None = None  # (page, replies id, raw) → Presentation
@@ -629,7 +629,7 @@ class Cockpit(App):
                 self.identity = diagnostic.identity(bridge) or {}
                 self.stale_dll = bool(diagnostic.stale_warning(bridge))
                 self.profile = None
-                self.profile_checked = 0.0
+                self.profile_checked = float("-inf")
                 self.home.clear()
             self.show_banner()
             if self.page.kind == "dashboard":
@@ -983,7 +983,7 @@ class Cockpit(App):
     def action_refresh(self):
         page = self.page
         if page.kind == "dashboard":
-            self.profile_checked = 0.0
+            self.profile_checked = float("-inf")
             self.update_connection()
             self.refresh_dashboard(force=True)
         elif page.kind == "result" and not page.loading:
