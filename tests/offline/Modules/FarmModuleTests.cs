@@ -27,6 +27,21 @@ internal static class FarmModuleTests
             "farm : « craft-<objet> » ouvre la recette de cet objet et le cible : " + craft);
         Expect.That(FarmPlans.Find(catalog, "recolte-5106")?.Ouverture.Type == FarmOuvertureType.Recolte, "farm : « recolte-<objet> » ouvre le carnet de récolte");
         Expect.That(FarmPlans.Find(catalog, "craft-999999999") is null, "farm : un objet inexistant ne donne pas de plan");
+        // Sceaux : tout le set livrable du donjon (niveau ≤ donjon + 5), même ramassé avant le départ ; jamais le haut niveau ni ce qui est porté.
+        var seals = NettoyageModule.SealsByLevel(catalog.Sheet<GCSupplyDutyReward>());
+        var itemSheet = catalog.Sheet<Item>();
+        var low = itemSheet.First(row => row.LevelEquip is >= 55 and <= 61 && NettoyageModule.ExpertSeals(row, seals) is not null);
+        var high = itemSheet.First(row => row.LevelEquip == 100 && NettoyageModule.ExpertSeals(row, seals) is not null);
+        var worn = itemSheet.First(row => row.RowId != low.RowId && row.LevelEquip is >= 55 and <= 61 && NettoyageModule.ExpertSeals(row, seals) is not null);
+        var sealSession = new FarmSession(241, "Château de Doma", DateTimeOffset.UnixEpoch, "fr", [new FarmStack(low.RowId, false, 1)]);
+        var held = new[] { new FarmStack(low.RowId, false, 1), new FarmStack(high.RowId, false, 1), new FarmStack(worn.RowId, false, 1) };
+        var counted = FarmCalc.Candidates(sealSession, held, new HashSet<uint> { worn.RowId }, id => itemSheet.GetRowOrDefault(id), seals,
+            FarmCalc.DutyLevel(catalog, sealSession));
+        Expect.That(counted.Any(stack => stack.Item == low.RowId), "farm sceaux : une pièce du niveau du donjon déjà là au départ est comptée");
+        Expect.That(counted.All(stack => stack.Item != high.RowId), "farm sceaux : l'équipement niveau 100 n'est jamais proposé");
+        Expect.That(counted.All(stack => stack.Item != worn.RowId), "farm sceaux : ce qui est porté n'est jamais proposé");
+        Expect.That(FarmCalc.DutyLevel(catalog, sealSession) >= 50, "farm sceaux : niveau du Château de Doma lu dans la feuille");
+
         // Menu Farm : seulement l'illimité (Doma, ALÉA, butin sans synchro, arbitrage, craft/récolte), pas les activités limitées.
         Expect.That(FarmPlans.Find(catalog, "doma")!.Illimite && alea!.Illimite && craft!.Illimite, "farm : Doma, ALÉA et craft sont illimités");
         Expect.That(FarmPlans.Find(catalog, "roulettes") is { Illimite: false } && FarmPlans.Find(catalog, "mandats") is { Illimite: false },

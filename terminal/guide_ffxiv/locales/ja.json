@@ -5,6 +5,7 @@
  "  {got}/{total} · {zone} · {extension}": "  {got}/{total} · {zone} · {extension}",
  "  ·  Entrée : vents de la zone": "  ·  Enter: エリアのエーテル流",
  "  ·  Gils {gils}  ·  {n} objet(s) ≈ {valeur} gils": "  ·  ギル {gils}  ·  {n}個 ≈ {valeur}ギル",
+ "  ·  Sceaux gagnés {gagnes}  ·  encore à livrer : {n} pièce(s) ≈ {sceaux}": "  ·  獲得した軍票 {gagnes}  ·  未納品：{n}点 ≈ {sceaux}",
  "  ·  remise à zéro {quand}": "  ·  リセット {quand}",
  "  ·  semaine {utilise}/{limite}": "  ·  今週 {utilise}/{limite}",
  "  ·  {n} objet(s)  ·  ≈ {sceaux} sceaux": "  ·  {n}個  ·  ≈ {sceaux}シール",

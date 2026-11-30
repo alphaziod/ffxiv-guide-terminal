@@ -21,7 +21,7 @@ internal readonly record struct FarmStack(uint Item, bool Hq, int Quantity);
 /// <param name="GilStart">Gils held at the start (gil counter).</param>
 /// <param name="Targets">Only these items are counted and coloured; empty = every obtained item.</param>
 internal sealed record FarmSession(uint DutyId, string DutyName, DateTimeOffset Started, string Lang, FarmStack[] Baseline, uint SealItem = 0, int? Cap = null,
-    string PlanId = "", FarmCompteur Counter = FarmCompteur.Sceaux, long GilStart = 0, uint[]? Targets = null);
+    string PlanId = "", FarmCompteur Counter = FarmCompteur.Sceaux, long GilStart = 0, uint[]? Targets = null, long SealStart = -1);
 
 /// <summary>What the player gets for one obtained item. Target: "sceaux" (expert delivery), "vendre" (NPC) or "autre".</summary>
 /// <param name="Value">Estimated worth in gils: the best of the NPC price and the (cached) market net price.</param>
@@ -65,6 +65,30 @@ internal static class FarmCalc
             .Where(stack => stack.Quantity > 0 && worn?.Contains(stack.Item) != true && (only is null or { Count: 0 } || only.Contains(stack.Item)))
             .OrderBy(stack => stack.Item).ThenBy(stack => stack.Hq).ToArray();
     }
+
+    /// <summary>
+    /// What the farm counts. Seal farm of a duty: every deliverable piece of gear held (bags + armoury, not worn) whose level is
+    /// at most the duty's level + 5 — the whole set, even the pieces picked up before the start — plus anything gained since the
+    /// start. Never the high-level gear. Other farms: only what was gained since the start.
+    /// </summary>
+    internal static FarmStack[] Candidates(FarmSession session, FarmStack[] held, IReadOnlySet<uint> worn, Func<uint, Item?> items,
+        IReadOnlyDictionary<uint, int> sealsByLevel, int dutyLevel)
+    {
+        var gained = Gained(session.Baseline, held, worn, session.Targets);
+        if (session.Counter != FarmCompteur.Sceaux || dutyLevel <= 0)
+            return gained;
+        var cap = dutyLevel + 5;
+        var deliverable = held.Where(stack => !worn.Contains(stack.Item) && items(stack.Item) is { } row && row.LevelEquip > 0
+            && row.LevelEquip <= cap && NettoyageModule.ExpertSeals(row, sealsByLevel) is not null);
+        // Un équipement au-dessus du niveau du donjon n'est jamais proposé, même gagné pendant le farm (roulette niveau 100…).
+        var safeGained = gained.Where(stack => items(stack.Item) is not { } row || row.LevelEquip <= cap);
+        return [.. safeGained.Concat(deliverable).GroupBy(stack => (stack.Item, stack.Hq)).Select(group => group.MaxBy(stack => stack.Quantity)!)
+            .OrderBy(stack => stack.Item).ThenBy(stack => stack.Hq)];
+    }
+
+    /// <summary>Level required by the farmed duty (0 when the farm is not a duty).</summary>
+    internal static int DutyLevel(GameCatalog data, FarmSession session) =>
+        session.DutyId == 0 ? 0 : data.Sheet<ContentFinderCondition>().GetRowOrDefault(session.DutyId)?.ClassJobLevelRequired ?? 0;
 
     /// <summary>Values the obtained items: seals when the expert delivery pays, else the NPC price, else nothing.</summary>
     internal static FarmReport Report(IEnumerable<FarmStack> gained, Func<uint, Item?> items, IReadOnlyDictionary<uint, int> sealsByLevel,

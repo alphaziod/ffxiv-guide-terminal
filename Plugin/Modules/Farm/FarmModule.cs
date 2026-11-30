@@ -155,7 +155,8 @@ internal sealed partial class FarmModule : IGuideModule
         var (sealItem, cap) = Company(context);
         var session = resumed ? known! with { SealItem = sealItem, Cap = cap }
             : new FarmSession(choice.Duty?.Id ?? 0, name, context.Now, Loc.Lang, held, sealItem, cap, plan.Id, plan.Compteur,
-                context.Character.InventoryCount(GilItem), plan.ObjetsCibles?.ToArray());
+                context.Character.InventoryCount(GilItem), plan.ObjetsCibles?.ToArray(),
+                SealStart: sealItem == 0 ? -1 : context.Character.InventoryCount(sealItem));   // sceaux au départ : le compteur suit aussi ce que tu livres
         FarmStore.Put(key, session, directory);
 
         var lines2 = new List<string>();
@@ -233,6 +234,8 @@ internal sealed partial class FarmModule : IGuideModule
         var (sealItem, cap) = Company(context);
         if (sealItem != session.SealItem || cap != session.Cap)
             FarmStore.Put(key, session = session with { SealItem = sealItem, Cap = cap }, directory);
+        if (session.SealStart < 0 && session.SealItem != 0)   // session d'avant ce calcul : on part du solde actuel
+            FarmStore.Put(key, session = session with { SealStart = context.Character.InventoryCount(session.SealItem) }, directory);
         var report = Current(context, session);
         HighlightPlan.Farm = FarmStore.IsPaused(key) ? null : report.Plan();
         return new GuideReply(true, Summary(context, session, report, stopped: false)) { Data = Data(context, session, report, null, null) };
@@ -263,10 +266,12 @@ internal sealed partial class FarmModule : IGuideModule
     private static FarmReport Current(ModuleContext context, FarmSession session)
     {
         var items = context.Data.Sheet<Item>();
-        var gained = FarmCalc.Gained(session.Baseline, FarmCalc.Held(context.Character.Stacks), context.Character.EquippedItems.ToHashSet(), session.Targets);
+        var sealsByLevel = NettoyageModule.SealsByLevel(context.Data.Sheet<GCSupplyDutyReward>());
+        var gained = FarmCalc.Candidates(session, FarmCalc.Held(context.Character.Stacks), context.Character.EquippedItems.ToHashSet(),
+            id => items.GetRowOrDefault(id), sealsByLevel, FarmCalc.DutyLevel(context.Data, session));
         if (session.Counter == FarmCompteur.Gils)
             RefreshPrices(context, items, gained);
-        return FarmCalc.Report(gained, id => items.GetRowOrDefault(id), NettoyageModule.SealsByLevel(context.Data.Sheet<GCSupplyDutyReward>()), FarmStore.Price);
+        return FarmCalc.Report(gained, id => items.GetRowOrDefault(id), sealsByLevel, FarmStore.Price);
     }
 
     private static void RefreshPrices(ModuleContext context, Lumina.Excel.ExcelSheet<Item> items, FarmStack[] gained)
@@ -309,8 +314,13 @@ internal sealed partial class FarmModule : IGuideModule
                 FarmCalc.Signed(GilsSince(session, now, report)), FarmCalc.Signed(now - session.GilStart), Gil.Format(report.Worth)));
         }
         else
-            lines.Add(Loc.F("Obtenu depuis le départ : {0} objet(s) · ≈ {1} sceaux de livraison experte ({2} objet(s)) · {3} objet(s) à vendre au PNJ ≈ {4}.",
-                report.Items, FarmCalc.Number(report.Seals), report.SealItems, report.SellItems, Gil.Format(report.Vendor)));
+        {
+            if (session.SealItem != 0 && session.SealStart >= 0)
+                lines.Add(Loc.F("Sceaux gagnés depuis le départ (livraisons comprises) : {0}.",
+                    FarmCalc.Signed(context.Character.InventoryCount(session.SealItem) - session.SealStart)));
+            lines.Add(Loc.F("Encore à livrer : {0} pièce(s) ≈ {1} sceaux (tout le set livrable du donjon, sacs et arsenal) · {2} objet(s) à vendre au PNJ ≈ {3}.",
+                report.SealItems, FarmCalc.Number(report.Seals), report.SellItems, Gil.Format(report.Vendor)));
+        }
         foreach (var line in report.Lines.Take(20))
             lines.Add(line.Target == "sceaux" ? Loc.F("  - {0}{1} ×{2} · ≈ {3} sceaux", line.Name, line.Hq ? " HQ" : "", line.Quantity, FarmCalc.Number(line.Seals))
                 : line.Target == "vendre" ? Loc.F("  - {0}{1} ×{2} · ≈ {3}", line.Name, line.Hq ? " HQ" : "", line.Quantity, Gil.Format(line.Value))
@@ -344,6 +354,7 @@ internal sealed partial class FarmModule : IGuideModule
         donjon = new { id = session.DutyId, nom = session.DutyName },
         depuisMinutes = Math.Max(0, (int)(context.Now - session.Started).TotalMinutes),
         pause = FarmStore.IsPaused(context.Character.CharacterKey),
+        sceauxGagnes = session.SealItem == 0 || session.SealStart < 0 ? 0 : context.Character.InventoryCount(session.SealItem) - session.SealStart,
         objets = report.Lines.Select(line => new
         {
             id = line.Id, nom = line.Name, hq = line.Hq, quantite = line.Quantity, sceaux = line.Seals, gilsPnj = Math.Round(line.Vendor), valeur = Math.Round(line.Value),

@@ -164,8 +164,13 @@ internal sealed class FarmTicker : IDisposable
         foreach (var slot in inventory.GetInventoryItems(GameInventoryType.EquippedItems))
             if (slot.BaseItemId != 0)
                 worn.Add(slot.BaseItemId);
-        var gained = FarmCalc.Gained(session.Baseline, FarmCalc.Held(LiveCharacter.ReadSellableStacks(inventory)), worn, session.Targets);
+        var gained = FarmCalc.Candidates(session, FarmCalc.Held(LiveCharacter.ReadSellableStacks(inventory)), worn, id => items.GetRowOrDefault(id),
+            sealsByLevel.Value, FarmCalc.DutyLevel(catalog, session));
         var report = FarmCalc.Report(gained, id => items.GetRowOrDefault(id), sealsByLevel.Value, FarmStore.Price);
+        var seals = session.SealItem == 0 ? 0 : HeldOf(GameInventoryType.Currency, session.SealItem);
+        if (session.SealStart < 0 && session.SealItem != 0)   // session d'avant ce calcul : on part du solde actuel
+            FarmStore.Put(key, session = session with { SealStart = seals }, directory);
+        var earned = session.SealStart < 0 ? 0 : seals - session.SealStart;
         var gils = HeldOf(GameInventoryType.Currency, 1);
         HighlightPlan.Farm = paused ? null : report.Plan();
         entry.Shown = true;
@@ -175,7 +180,7 @@ internal sealed class FarmTicker : IDisposable
             return;
         }
         Show(session.Counter == FarmCompteur.Gils ? Loc.F("Gils {0}", FarmCalc.Signed(FarmModule.GilsSince(session, gils, report)))
-            : Loc.F("Sceaux +{0}", FarmCalc.Number(report.Seals)), Tooltip(session, report, gils));
+            : Loc.F("Sceaux {0} · {1} à livrer", FarmCalc.Signed(earned), FarmCalc.Number(report.Seals)), Tooltip(session, report, gils));
     }
 
     private string Tooltip(FarmSession session, FarmReport report, long gils)
@@ -188,7 +193,9 @@ internal sealed class FarmTicker : IDisposable
         }
         else
         {
-            lines.Add(Loc.F("{0} objet(s) obtenu(s) depuis le départ : {1} à livrer (≈ {2} sceaux), {3} à vendre.", report.Items, report.SealItems, FarmCalc.Number(report.Seals), report.SellItems));
+            if (session.SealItem != 0 && session.SealStart >= 0)
+                lines.Add(Loc.F("Sceaux gagnés depuis le départ (livraisons comprises) : {0}", FarmCalc.Signed(HeldOf(GameInventoryType.Currency, session.SealItem) - session.SealStart)));
+            lines.Add(Loc.F("Encore à livrer : {0} pièce(s) ≈ {1} sceaux (tout le set livrable du donjon, sacs et arsenal) · {2} à vendre au PNJ.", report.SealItems, FarmCalc.Number(report.Seals), report.SellItems));
             lines.AddRange(report.Lines.Where(line => line.Target == "sceaux").Take(3).Select(line => Loc.F("  {0} ×{1} · {2}", line.Name, line.Quantity, FarmCalc.Number(line.Seals))));
             if (session.SealItem != 0 && session.Cap is { } cap)
                 lines.Add(Loc.F("Plafond de sceaux restant : {0}", FarmCalc.Number(Math.Max(0, cap - (int)HeldOf(GameInventoryType.Currency, session.SealItem)))));

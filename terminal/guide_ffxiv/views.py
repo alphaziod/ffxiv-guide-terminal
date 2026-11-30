@@ -775,7 +775,8 @@ def farm_donjon(reply) -> Presentation:
         summary.append(_("  ·  Gils {gils}  ·  {n} objet(s) ≈ {valeur} gils", gils=f"{earned:+,}".replace(",", " "), n=totals.get("objets", 0),
                          valeur=display(totals.get("valeur", 0))), style="bold #8fe3a9")
     else:
-        summary.append(_("  ·  {n} objet(s)  ·  ≈ {sceaux} sceaux", n=totals.get("objets", 0), sceaux=display(totals.get("sceaux", 0))), style="bold #6fb6ff")
+        summary.append(_("  ·  Sceaux gagnés {gagnes}  ·  encore à livrer : {n} pièce(s) ≈ {sceaux}", gagnes=f"{data.get('sceauxGagnes', 0):+,}".replace(",", " "),
+                         n=totals.get("objetsSceaux", 0), sceaux=display(totals.get("sceaux", 0))), style="bold #6fb6ff")
     if totals.get("objetsPnj") and data.get("compteur") != "gils":
         summary.append(_("  ·  {n} à vendre au PNJ ≈ {gils} gils", n=totals["objetsPnj"], gils=display(totals.get("gilsPnj", 0))), style="#8d86a3")
     notes = [line for line in reply.lines[1:] if not line.startswith("  ") and not line.startswith("Obtenu")]

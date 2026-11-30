@@ -5,6 +5,7 @@
  "  {got}/{total} · {zone} · {extension}": "  {got}/{total} · {zone} · {extension}",
  "  ·  Entrée : vents de la zone": "  ·  Enter: the zone's currents",
  "  ·  Gils {gils}  ·  {n} objet(s) ≈ {valeur} gils": "  ·  Gil {gils}  ·  {n} item(s) ≈ {valeur} gil",
+ "  ·  Sceaux gagnés {gagnes}  ·  encore à livrer : {n} pièce(s) ≈ {sceaux}": "  ·  Seals earned {gagnes}  ·  still to deliver: {n} piece(s) ≈ {sceaux}",
  "  ·  remise à zéro {quand}": "  ·  reset {quand}",
  "  ·  semaine {utilise}/{limite}": "  ·  week {utilise}/{limite}",
  "  ·  {n} objet(s)  ·  ≈ {sceaux} sceaux": "  ·  {n} item(s)  ·  ≈ {sceaux} seals",

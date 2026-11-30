@@ -5,6 +5,7 @@
  "  {got}/{total} · {zone} · {extension}": "  {got}/{total} · {zone} · {extension}",
  "  ·  Entrée : vents de la zone": "  ·  Enter: Ätherströme des Gebiets",
  "  ·  Gils {gils}  ·  {n} objet(s) ≈ {valeur} gils": "  ·  Gil {gils}  ·  {n} Gegenstand/Gegenstände ≈ {valeur} Gil",
+ "  ·  Sceaux gagnés {gagnes}  ·  encore à livrer : {n} pièce(s) ≈ {sceaux}": "  ·  Verdiente Siegel {gagnes}  ·  noch abzugeben: {n} Teil(e) ≈ {sceaux}",
  "  ·  remise à zéro {quand}": "  ·  Reset {quand}",
  "  ·  semaine {utilise}/{limite}": "  ·  Woche {utilise}/{limite}",
  "  ·  {n} objet(s)  ·  ≈ {sceaux} sceaux": "  ·  {n} Gegenstand/Gegenstände  ·  ≈ {sceaux} Siegel",
