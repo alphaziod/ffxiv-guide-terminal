@@ -407,6 +407,10 @@ Check(identityFields.SequenceEqual(new[] { "job", "niveau", "personnage", "quete
 // --- 0.8: activity tracker ---
 {
     var friday = new DateTimeOffset(2026, 11, 27, 14, 0, 0, TimeSpan.Zero); // Friday, before the daily reset
+    var paris0 = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
+    var pastText = ResetClock.Format(friday.AddDays(-1), friday, paris0);
+    Check(pastText.Contains("il y a 1 j") && !pastText.Contains("maintenant"), "une date passée de 1 jour affiche « il y a » : " + pastText);
+    Check(ResetClock.Format(friday.AddSeconds(-20), friday, paris0).Contains("maintenant"), "un écart de quelques secondes reste « maintenant »");
     var daily = ResetClock.Period(ResetKind.Daily, friday)!.Value;
     Check(daily.Start == new DateTimeOffset(2026, 11, 26, 15, 0, 0, TimeSpan.Zero) && daily.End == new DateTimeOffset(2026, 11, 27, 15, 0, 0, TimeSpan.Zero),
         "la remise à zéro quotidienne est à 15:00 UTC");

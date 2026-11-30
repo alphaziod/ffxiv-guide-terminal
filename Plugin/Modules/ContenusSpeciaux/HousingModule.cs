@@ -80,8 +80,12 @@ internal sealed class HousingModule : IGuideModule
             Loc.F("Logement sur {0} — {1} parcelle(s) libre(s) connue(s) · source PaissaDB (relevés de joueurs), téléchargé {2:0} min plus tôt.",
                 world, shown.Length, (context.Now - fetched).TotalMinutes),
         };
-        var phases = shown.Where(plot => plot.PhaseUntil is not null).GroupBy(plot => (plot.Phase, plot.PhaseUntil)).OrderBy(group => group.Key.PhaseUntil).FirstOrDefault();
-        if (phases is not null)
+        var dated = shown.Where(plot => plot.PhaseUntil is not null).ToArray();
+        var phases = dated.Where(plot => plot.PhaseUntil > context.Now).GroupBy(plot => (plot.Phase, plot.PhaseUntil)).OrderBy(group => group.Key.PhaseUntil).FirstOrDefault();
+        if (phases is null && dated.Length > 0)
+            lines.Add(Loc.F("Loterie : état de phase périmé ou inconnu (dernière fin annoncée : {0}) · source PaissaDB",
+                context.Local(dated.Max(plot => plot.PhaseUntil)!.Value)));
+        else if (phases is not null)
             lines.Add(Loc.F("Loterie : {0} jusqu’au {1} · source PaissaDB",
                 phases.Key.Phase switch { 1 => Loc.T("inscriptions ouvertes"), 2 => Loc.T("résultats"), 3 => Loc.T("indisponible"), _ => Loc.T("phase inconnue") },
                 context.Local(phases.Key.PhaseUntil!.Value)));

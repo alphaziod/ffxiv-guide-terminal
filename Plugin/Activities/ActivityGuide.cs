@@ -85,7 +85,7 @@ internal sealed class ActivityGuide(GameCatalog data, ICharacter character, IAct
             return new ActivityStatus(ActivityState.Repeatable, Evidence.Unavailable, Loc.F("répétable ; progression non lue ({0})", activity.Limit ?? Loc.T("sans limite"))) { Unlock = unlockText };
         return new ActivityStatus(ActivityState.Unknown, Evidence.Unavailable,
             activity.Unread ?? Loc.F("pas lisible en jeu : `activite {0} fait` pour le noter", activity.Key))
-        { Unlock = unlockText, Counter = activity.MaxCount > 1 ? (0, activity.MaxCount) : null };
+        { Unlock = unlockText };
     }
 
     private List<DateTimeOffset> MarksThisPeriod(Activity activity)

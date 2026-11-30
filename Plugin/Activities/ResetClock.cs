@@ -117,7 +117,10 @@ internal static class ResetClock
     internal static string Format(DateTimeOffset when, DateTimeOffset now, TimeZoneInfo zone)
     {
         var delay = when - now;
-        var relative = delay <= TimeSpan.Zero ? Loc.T("maintenant") : Loc.F("dans {0}", Duration(delay));
+        // "maintenant" only within about a minute; an older date is reported as past.
+        var relative = delay > TimeSpan.FromMinutes(-1) && delay <= TimeSpan.Zero ? Loc.T("maintenant")
+            : delay <= TimeSpan.Zero ? Loc.F("il y a {0}", Duration(-delay))
+            : Loc.F("dans {0}", Duration(delay));
         return $"{Local(when, zone)} ({relative})";
     }
 
