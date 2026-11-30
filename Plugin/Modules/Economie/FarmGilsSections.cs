@@ -236,7 +236,7 @@ internal sealed partial class EconomieModule
 
     private static object PickData(FarmPicks picks) => new { rentable = ChoiceData(picks.Best), simple = ChoiceData(picks.Simplest), entreLesDeux = ChoiceData(picks.Middle) };
 
-    private static object ChoiceData(FarmChoice choice) => new { nom = choice.Name, gilsParHeure = Math.Round(choice.PerHour), effort = choice.Effort, activer = choice.Plan.Id };
+    private static object ChoiceData(FarmChoice choice) => new { nom = choice.Name, gilsParHeure = Math.Round(choice.PerHour), effort = choice.Effort, activer = choice.Plan.Id, etapes = choice.Plan.Steps };
 
     /// <summary>The 3 labelled lines of a section, each with quick steps and its activation command.</summary>
     private static void AddPicks(List<string> lines, FarmPicks picks, bool estimated)

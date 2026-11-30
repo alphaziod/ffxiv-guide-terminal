@@ -13,7 +13,8 @@ from guide_ffxiv.commands import COMMANDS, SPACE_BY_KEY, needs_confirmation, sen
 class FarmCommandTest(unittest.TestCase):
     def test_farm_words_go_to_the_donjon_command_but_farm_gils_and_bare_farm_stay(self):
         self.assertIn("farmdonjon", COMMANDS)
-        self.assertIn("farmdonjon", SPACE_BY_KEY["activites"].tabs)
+        self.assertIn("farmdonjon", SPACE_BY_KEY["farm"].tabs)   # espace Farm dédié : démarrer / en cours
+        self.assertIn("farmgils", SPACE_BY_KEY["farm"].tabs)
         message, _json = cli.module_request(["farm", "doma"])
         self.assertEqual((message["mode"], message["query"]), ("farmdonjon", "doma"))
         message, _json = cli.module_request(["--json", "farm", "stop"])
@@ -57,3 +58,24 @@ class FarmViewTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FarmMenuViewTest(unittest.TestCase):
+    """Sans farm en cours, la page Farm liste les farms avec « Démarrer ce farm » ; farmgils devient un tableau cliquable."""
+
+    def test_menu_and_farmgils_rows_start_a_farm(self):
+        from types import SimpleNamespace
+        from guide_ffxiv import views
+        menu = SimpleNamespace(ok=True, data={"actif": False, "plans": [
+            {"id": "doma", "nom": "Château de Doma", "compteur": "sceaux", "etapes": ["Étape 1"]},
+            {"id": "alea", "nom": "ALÉA", "compteur": "gils", "etapes": []}]}, lines=["Aucun farm en cours."], command="farmdonjon")
+        page = views.farm_menu(menu)
+        rows = page.tables[0].rows
+        self.assertEqual(len(rows), 2)
+        self.assertIn(("farmdonjon", "doma"), [action[1] for action in rows[0].actions])
+        gils = SimpleNamespace(ok=True, data={"sansMetier": {"rentable": {"nom": "ALÉA", "gilsParHeure": 0, "effort": 3, "activer": "alea", "etapes": ["a", "b", "c"]}},
+                                              "avecMetier": [{"metier": "Forgeron", "niveau": 90, "methodes": {
+                                                  "rentable": {"nom": "Lingot", "gilsParHeure": 120000, "effort": 4, "activer": "craft-5057", "etapes": []}}}]},
+                               lines=[], command="farmgils")
+        table = views.farm_gils(gils).tables[0]
+        self.assertEqual([r.actions[0][1] for r in table.rows], [("farmdonjon", "alea"), ("farmdonjon", "craft-5057")])

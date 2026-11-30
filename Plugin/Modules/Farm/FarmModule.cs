@@ -212,13 +212,22 @@ internal sealed partial class FarmModule : IGuideModule
             yield return Loc.T("Cases à régler toi-même : coche « Groupe sans restriction » et décoche « Synchronisation de niveau » (mode niveau 100 complet).");
     }
 
+    /// <summary>Every farm that can be started from the app menu: id, name, counter and quick steps.</summary>
+    private static object[] Menu(ModuleContext context) => [.. FarmPlans.All(context.Data).Select(plan => (object)new
+    {
+        id = plan.Id,
+        nom = Loc.T(plan.Nom),
+        compteur = plan.Compteur == FarmCompteur.Sceaux ? "sceaux" : "gils",
+        etapes = plan.Etapes?.Select(Loc.T).ToArray() ?? [],
+    })];
+
     private GuideReply State(ModuleContext context, string key, string? directory)
     {
         if (FarmStore.Get(key, directory) is not { } session)
         {
             HighlightPlan.Farm = null;
             return new GuideReply(true, [Loc.T("Aucun farm en cours. Lance `farm doma` (Château de Doma) pour mémoriser ton inventaire et ouvrir la mission.")])
-            { Data = new { actif = false } };
+            { Data = new { actif = false, plans = Menu(context) } };
         }
         var (sealItem, cap) = Company(context);
         if (sealItem != session.SealItem || cap != session.Cap)
@@ -231,13 +240,13 @@ internal sealed partial class FarmModule : IGuideModule
     private GuideReply Stop(ModuleContext context, string key, string? directory)
     {
         if (FarmStore.Get(key, directory) is not { } session)
-            return new GuideReply(true, [Loc.T("Aucun farm en cours.")]) { Data = new { actif = false } };
+            return new GuideReply(true, [Loc.T("Aucun farm en cours.")]) { Data = new { actif = false, plans = Menu(context) } };
         var report = Current(context, session);
         FarmStore.Put(key, null, directory);
         HighlightPlan.Farm = null;
         var lines = Summary(context, session, report, stopped: true);
         lines.Add(Loc.T("Barre d’info et surbrillance du farm retirées."));
-        return new GuideReply(true, lines) { Data = new { actif = false, arrete = true, total = Totals(report) } };
+        return new GuideReply(true, lines) { Data = new { actif = false, arrete = true, total = Totals(report), plans = Menu(context) } };
     }
 
     private static (uint SealItem, int? Cap) Company(ModuleContext context)

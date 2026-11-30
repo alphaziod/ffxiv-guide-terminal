@@ -360,12 +360,13 @@ class Space:
 
 SPACES = (
     Space("accueil", "⌂", "Accueil", ()),
-    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "actualites", "evenements", "farm", "farmdonjon")),
+    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "actualites", "evenements", "farm")),
+    Space("farm", "⚑", "Farm", ("farmdonjon", "farmgils")),
     Space("quetes", "✦", "Quêtes", ("autour ici", "journal", "zone ici", "zone toutes --bleues", "zone ici --rouges", "vol", "exploration",
                                     "contenus")),
     Space("combat", "⚔", "Combat", ("chasse", "endgame", "contenus donjons", "contenus defis", "contenus raids",
                                     "contenus donjons sans fond", "reliques")),
-    Space("economie", "¤", "Économie", ("vente", "nettoyage", "liste", "transfo", "gils", "monnaies", "economie", "arbitrage", "farmgils", "ventes")),
+    Space("economie", "¤", "Économie", ("vente", "nettoyage", "liste", "transfo", "gils", "monnaies", "economie", "arbitrage", "ventes")),
     Space("collections", "◆", "Collections", ("collection", "collection montures", "collection mini-familiers", "collection coiffures",
                                               "collection emotes", "collection orchestrions", "collection titres", "collection cadres",
                                               "triple-triade", "hauts-faits", "mirage")),
@@ -385,7 +386,7 @@ TAB_LABELS = {
     "collection coiffures": "Coiffures", "collection emotes": "Emotes", "collection orchestrions": "Orchestrions", "collection titres": "Titres", "collection cadres": "Cadres",
     "economie": "Conversions", "farmgils": "Farm de gils", "perf": "Performances", "ventes": "Mes annonces", "vente": "À vendre", "liste": "Ma liste", "nettoyage": "Nettoyage",
     "perso": "Profil", "cache statut": "Cache", "suivi": "Objectifs", "historique": "Relevés",
-    "autour ici": "Autour de moi", "evenements": "Fêtes en jeu", "farm": "Farm", "farmdonjon": "Farm de donjon", "reset": "Échéances", "actualites": "Actualités",
+    "autour ici": "Autour de moi", "evenements": "Fêtes en jeu", "farm": "Farm", "farmdonjon": "Farms (démarrer / en cours)", "reset": "Échéances", "actualites": "Actualités",
 }
 
 

@@ -785,6 +785,58 @@ def farm_donjon(reply) -> Presentation:
                         buttons=[(_("Arrêter le farm"), ("farmdonjon", "stop"), "note")])
 
 
+def farm_menu(reply) -> Presentation:
+    """`farmdonjon` sans farm en cours : tous les farms qu’on peut lancer, avec leurs étapes ; Entrée → « Démarrer ce farm »."""
+    data = reply.data
+    rows = []
+    for plan in data.get("plans") or []:
+        if not isinstance(plan, dict) or not plan.get("id"):
+            continue
+        name = str(plan.get("nom") or plan["id"])
+        counter = _("Sceaux") if plan.get("compteur") == "sceaux" else _("Gils")
+        steps = [str(step) for step in plan.get("etapes") or []] or [_("Pas d’étapes pour ce farm.")]
+        actions = [(_("Démarrer ce farm"), ("farmdonjon", str(plan["id"])), "open")]
+        rows.append(row([name, counter, plan["id"]], name, steps, actions, [sortable(name), sortable(counter), sortable(plan["id"])]))
+    tables = [Table("plans", _("Farms disponibles ({n})", n=len(rows)), [_("Farm"), _("Compteur"), _("Id")], rows, drop=(2,))]
+    summary = Text(_("Aucun farm en cours. Choisis un farm, Entrée, puis « Démarrer ce farm »."), style="bold #f6c96b")
+    if data.get("arrete"):
+        summary = Text(_("Farm arrêté. Choisis le suivant, Entrée, puis « Démarrer ce farm »."), style="bold #f6c96b")
+    summary.append("\n" + _("Artisanat et récolte : la page « Farm de gils » propose les meilleures recettes et récoltes de tes métiers, chacune avec « Démarrer ce farm »."), style="#8d86a3")
+    return Presentation("table", summary, tables, default="plans", buttons=[(_("Farm de gils : méthodes calculées"), ("farmgils",), "open")])
+
+
+def farm_gils(reply) -> Presentation:
+    """`farmgils` : une ligne par choix (la plus rentable / la plus simple / entre les deux) de chaque section, cliquable pour démarrer."""
+    data = reply.data
+    labels = (("rentable", _("La plus rentable")), ("simple", _("La plus simple")), ("entreLesDeux", _("Entre les deux")))
+    sections = []
+    if isinstance(data.get("sansMetier"), dict):
+        sections.append((_("Sans métier"), data["sansMetier"]))
+    for job in data.get("avecMetier") or []:
+        if isinstance(job, dict) and isinstance(job.get("methodes"), dict):
+            sections.append((_("{metier} niv. {niveau}", metier=job.get("metier"), niveau=job.get("niveau")), job["methodes"]))
+    rows = []
+    for section, picks in sections:
+        for key, label in labels:
+            choice = picks.get(key)
+            if not isinstance(choice, dict) or not choice.get("activer"):
+                continue
+            name = str(choice.get("nom"))
+            per_hour = choice.get("gilsParHeure") or 0
+            steps = [str(step) for step in choice.get("etapes") or []]
+            details = [_("Pour aller vite :")] + [f"  {i}. {step}" for i, step in enumerate(steps, 1)] if steps else [_("Pas d’étapes.")]
+            actions = [(_("Démarrer ce farm"), ("farmdonjon", str(choice["activer"])), "open")]
+            rows.append(row([section, label, name, display(per_hour) if per_hour else _("non chiffré"), f"{min(10, choice.get('effort') or 0)}/10"],
+                            name, details, actions,
+                            [sortable(section), sortable(label), sortable(name), sortable(per_hour), sortable(choice.get("effort") or 0)]))
+    tables = [Table("methodes", _("Méthodes ({n})", n=len(rows)), [_("Section"), _("Choix"), _("Méthode"), _("Gils/h"), _("Effort")], rows, drop=(4, 0))]
+    summary = Text(_("Farm de gils : 3 choix par section. Entrée sur une ligne → étapes et « Démarrer ce farm » (compteur Gils dans la barre du bas)."), style="bold #8fe3a9")
+    locked = data.get("bloquees") or []
+    if locked:
+        summary.append("\n" + _("Pas encore disponibles : {liste}", liste=" ; ".join(str(x) for x in locked[:6])), style="#8d86a3")
+    return Presentation("table", summary, tables, default="methodes")
+
+
 def mission_fiche(reply) -> Presentation:
     """A duty: who can go (size, NPC support), how to unlock it, what it gives, with each value's source."""
     data = reply.data
@@ -1046,6 +1098,8 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return cleanup(reply)
         if mode == "farmdonjon" and isinstance(data, dict) and data.get("actif") and "objets" in data:
             return farm_donjon(reply)
+        if mode == "farmdonjon" and isinstance(data, dict) and not data.get("actif") and "plans" in data:
+            return farm_menu(reply)
         if mode == "mission" and isinstance(data, dict) and data.get("id"):
             return mission_fiche(reply)
         if mode == "autour" and isinstance(data, dict) and "categories" in data:
@@ -1068,7 +1122,8 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return news(reply, lodestone.followed())
         if mode in FICHE_MODES:
             return Presentation("fiche", links=fiche_links(reply, page_argv))
-    presentation = generic(replies)
+    farm_data = replies[0].data if mode == "farmgils" and replies and isinstance(replies[0].data, dict) else None
+    presentation = farm_gils(replies[0]) if farm_data and ("sansMetier" in farm_data or "avecMetier" in farm_data) else generic(replies)
     if mode == "farmgils":
         # Farm session: what it has brought so far, and one ON/OFF switch to start or stop it.
         tracking = getattr(reply, "extra", {}).get("suivi")
