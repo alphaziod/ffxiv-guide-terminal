@@ -45,6 +45,11 @@ class FarmViewTest(unittest.TestCase):
         self.assertEqual(presentation.buttons, [("Arrêter le farm", ("farmdonjon", "stop"), "note")])
         self.assertIn("420", presentation.summary.plain)
 
+    def test_gil_plan_shows_the_gils_earned(self):
+        data = {"actif": True, "compteur": "gils", "donjon": {"nom": "Essai"}, "gils": {"gagnes": 1250}, "totaux": {"objets": 1, "valeur": 400}, "objets": []}
+        reply = tui.Reply(True, ["Farm en cours"], 0.1, data=data, argv=("farmdonjon",))
+        self.assertIn("+1 250", views.present(("farmdonjon",), [reply]).summary.plain)
+
     def test_no_farm_falls_back_to_the_plain_text(self):
         reply = tui.Reply(True, ["Aucun farm en cours."], 0.1, data={"actif": False}, argv=("farmdonjon",))
         self.assertEqual(views.present(("farmdonjon",), [reply]).buttons, [])

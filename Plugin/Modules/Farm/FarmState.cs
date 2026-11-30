@@ -15,10 +15,17 @@ internal readonly record struct FarmStack(uint Item, bool Hq, int Quantity);
 /// <param name="SealItem">Item id of the Grand Company seal (0 = no company), to read how many seals are held.</param>
 /// <param name="Cap">Seal cap of the rank, or null when unknown.</param>
 /// <param name="Lang">Answer language of the request that started it (the bar text follows it).</param>
-internal sealed record FarmSession(uint DutyId, string DutyName, DateTimeOffset Started, string Lang, FarmStack[] Baseline, uint SealItem = 0, int? Cap = null);
+/// <param name="DutyId">ContentFinderCondition of a mission plan, else 0. DutyName is the plan's display name.</param>
+/// <param name="PlanId">Id of the FarmPlan ("" for a duty found by name).</param>
+/// <param name="Counter">What the bar counts.</param>
+/// <param name="GilStart">Gils held at the start (gil counter).</param>
+/// <param name="Targets">Only these items are counted and coloured; empty = every obtained item.</param>
+internal sealed record FarmSession(uint DutyId, string DutyName, DateTimeOffset Started, string Lang, FarmStack[] Baseline, uint SealItem = 0, int? Cap = null,
+    string PlanId = "", FarmCompteur Counter = FarmCompteur.Sceaux, long GilStart = 0, uint[]? Targets = null);
 
 /// <summary>What the player gets for one obtained item. Target: "sceaux" (expert delivery), "vendre" (NPC) or "autre".</summary>
-internal sealed record FarmLine(uint Id, string Name, bool Hq, int Quantity, int Seals, double Vendor, string Target, int Rarity);
+/// <param name="Value">Estimated worth in gils: the best of the NPC price and the (cached) market net price.</param>
+internal sealed record FarmLine(uint Id, string Name, bool Hq, int Quantity, int Seals, double Vendor, string Target, int Rarity, double Value = 0);
 
 internal sealed record FarmReport(IReadOnlyList<FarmLine> Lines)
 {
@@ -27,6 +34,8 @@ internal sealed record FarmReport(IReadOnlyList<FarmLine> Lines)
     internal int SealItems => Lines.Where(line => line.Target == "sceaux").Sum(line => line.Quantity);
     internal int SellItems => Lines.Where(line => line.Target == "vendre").Sum(line => line.Quantity);
     internal double Vendor => Lines.Where(line => line.Target == "vendre").Sum(line => line.Vendor);
+    /// <summary>Estimated worth of everything obtained that can be sold (gil counter).</summary>
+    internal double Worth => Lines.Sum(line => line.Value);
 
     /// <summary>Colours for the game's inventory windows: only what leaves (seals or NPC).</summary>
     internal IReadOnlyDictionary<(uint Item, bool Hq), Highlight> Plan() =>
@@ -48,17 +57,18 @@ internal static class FarmCalc
             .OrderBy(stack => stack.Item).ThenBy(stack => stack.Hq).ToArray();
 
     /// <summary>Obtained since the start: current minus start, per item and quality (never negative). Worn items are left out.</summary>
-    internal static FarmStack[] Gained(IEnumerable<FarmStack> baseline, IEnumerable<FarmStack> current, IReadOnlySet<uint>? worn = null)
+    internal static FarmStack[] Gained(IEnumerable<FarmStack> baseline, IEnumerable<FarmStack> current, IReadOnlySet<uint>? worn = null, IReadOnlyCollection<uint>? only = null)
     {
         var start = baseline.GroupBy(stack => (stack.Item, stack.Hq)).ToDictionary(group => group.Key, group => group.Sum(stack => stack.Quantity));
         return current.GroupBy(stack => (stack.Item, stack.Hq))
             .Select(group => new FarmStack(group.Key.Item, group.Key.Hq, group.Sum(stack => stack.Quantity) - start.GetValueOrDefault(group.Key)))
-            .Where(stack => stack.Quantity > 0 && worn?.Contains(stack.Item) != true)
+            .Where(stack => stack.Quantity > 0 && worn?.Contains(stack.Item) != true && (only is null or { Count: 0 } || only.Contains(stack.Item)))
             .OrderBy(stack => stack.Item).ThenBy(stack => stack.Hq).ToArray();
     }
 
     /// <summary>Values the obtained items: seals when the expert delivery pays, else the NPC price, else nothing.</summary>
-    internal static FarmReport Report(IEnumerable<FarmStack> gained, Func<uint, Item?> items, IReadOnlyDictionary<uint, int> sealsByLevel)
+    internal static FarmReport Report(IEnumerable<FarmStack> gained, Func<uint, Item?> items, IReadOnlyDictionary<uint, int> sealsByLevel,
+        Func<uint, bool, double?>? marketNet = null)
     {
         var lines = new List<FarmLine>();
         foreach (var stack in gained)
@@ -66,19 +76,23 @@ internal static class FarmCalc
             if (items(stack.Item) is not { } row || row.Name.IsEmpty)
                 continue;
             var vendor = row.PriceLow * stack.Quantity * (stack.Hq ? 1.1 : 1);
+            var worth = Math.Max(vendor, (marketNet?.Invoke(row.RowId, stack.Hq) ?? 0) * stack.Quantity);
             if (NettoyageModule.ExpertSeals(row, sealsByLevel) is { } perPiece)
-                lines.Add(new(row.RowId, row.Name.ExtractText(), stack.Hq, stack.Quantity, perPiece * stack.Quantity, vendor, "sceaux", row.Rarity));
+                lines.Add(new(row.RowId, row.Name.ExtractText(), stack.Hq, stack.Quantity, perPiece * stack.Quantity, vendor, "sceaux", row.Rarity, worth));
             // Old fallback: sold to an NPC (never rare items: those are checked by hand).
             else if (row.PriceLow > 0 && row.Rarity < 4 && !row.IsIndisposable)
-                lines.Add(new(row.RowId, row.Name.ExtractText(), stack.Hq, stack.Quantity, 0, vendor, "vendre", row.Rarity));
+                lines.Add(new(row.RowId, row.Name.ExtractText(), stack.Hq, stack.Quantity, 0, vendor, "vendre", row.Rarity, worth));
             else
-                lines.Add(new(row.RowId, row.Name.ExtractText(), stack.Hq, stack.Quantity, 0, 0, "autre", row.Rarity));
+                lines.Add(new(row.RowId, row.Name.ExtractText(), stack.Hq, stack.Quantity, 0, 0, "autre", row.Rarity, worth));
         }
         return new(lines.OrderByDescending(line => line.Seals).ThenByDescending(line => line.Vendor).ThenBy(line => line.Name, StringComparer.Ordinal).ToArray());
     }
 
     /// <summary>"1 240" with a no-break space, the way gils and seals are written elsewhere.</summary>
     internal static string Number(int value) => Gil.Number(value);
+
+    /// <summary>"+1 240" or "-300".</summary>
+    internal static string Signed(long value) => (value < 0 ? "-" : "+") + Gil.Number(Math.Abs(value));
 }
 
 /// <summary>Farms saved per character (key = anonymous character key). In memory when there is no folder (tests).</summary>
@@ -88,6 +102,7 @@ internal static class FarmStore
     private static readonly Dictionary<string, FarmSession> Sessions = [];
     private static readonly HashSet<string> Paused = [];
     private static readonly HashSet<string> Loaded = [];
+    private static readonly Dictionary<(uint Item, bool Hq), double> Net = [];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     internal static FarmSession? Get(string key, string? directory)
@@ -114,6 +129,24 @@ internal static class FarmStore
                 Sessions[key] = session;
             Save(directory);
         }
+    }
+
+    /// <summary>Net market price per unit (tax deducted) of the items seen by the last `farm` answer. The bar only reads this
+    /// cache: it never waits for Universalis (the answer, on its own thread, refreshes it).</summary>
+    internal static void SetPrices(IReadOnlyDictionary<(uint Item, bool Hq), double> net)
+    {
+        lock (Gate)
+        {
+            Net.Clear();
+            foreach (var (item, price) in net)
+                Net[item] = price;
+        }
+    }
+
+    internal static double? Price(uint item, bool hq)
+    {
+        lock (Gate)
+            return Net.TryGetValue((item, hq), out var price) ? price : null;
     }
 
     /// <summary>The display toggled by a click on the bar entry: lives in memory only.</summary>

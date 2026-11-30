@@ -10,34 +10,71 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using Lumina.Excel.Sheets;
+using AgentMap = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap;
+using GameMapType = FFXIVClientStructs.FFXIV.Client.UI.Agent.MapType;
 
 namespace GuideFFXIVTerminal;
 
 internal sealed partial class FarmModule
 {
-    /// <summary>Game thread, start only. Sets the two boxes the duty finder keeps in ContentsFinder (when the duty allows an
-    /// unrestricted party) and opens the finder on the duty (AgentContentsFinder.OpenRegularDuty). Never registers.</summary>
+    /// <summary>Game thread, start only: the opening of the plan, never a click on "Register". Mission: sets the two boxes the
+    /// duty finder keeps in ContentsFinder (when the duty allows an unrestricted party) and opens the finder on the duty
+    /// (AgentContentsFinder.OpenRegularDuty). Recette: AgentRecipeNote.OpenRecipeByRecipeId. Recolte: AgentGatheringNote.
+    /// OpenGatherableByItemId. Carte: AgentMap.SetFlagMapMarker + OpenMap. Each call is made only when its address was found.</summary>
     public unsafe object? ReadGame(GameReadContext context, GuideRequest request)
     {
-        if (Parse(request.Query) != Action.Start || !Choices.TryGetValue(request, out var choice) || choice.Duty is not { } duty)
+        if (Parse(request.Query) != Action.Start || !Choices.TryGetValue(request, out var choice) || choice.Plan is not { } plan)
             return null;
         bool? unrestricted = null, levelSync = null;
         try
         {
-            // Full level 100: unrestricted party on, level sync off. Both are the game's own settings (ContentsFinder).
-            if (duty.Unrestricted && ContentsFinder.Addresses.Instance.Value != 0 && ContentsFinder.Instance() is var finder && finder is not null)
+            var open = plan.Ouverture;
+            switch (open.Type)
             {
-                finder->IsUnrestrictedParty = true;
-                finder->IsLevelSync = false;
-                unrestricted = true;
-                levelSync = false;
+                case FarmOuvertureType.Mission when choice.Duty is { } duty:
+                    // Full level 100: unrestricted party on, level sync off. Both are the game's own settings (ContentsFinder).
+                    if (duty.Unrestricted && ContentsFinder.Addresses.Instance.Value != 0 && ContentsFinder.Instance() is var finder && finder is not null)
+                    {
+                        finder->IsUnrestrictedParty = true;
+                        finder->IsLevelSync = false;
+                        unrestricted = true;
+                        levelSync = false;
+                    }
+                    var finderAgent = AgentContentsFinder.Addresses.OpenRegularDuty.Value == 0 ? null : AgentContentsFinder.Instance();
+                    if (finderAgent is null)
+                        return new FarmSnapshot(false, unrestricted, levelSync, "fonction du jeu introuvable pour cette version");
+                    finderAgent->OpenRegularDuty(duty.Id, false);
+                    break;
+                case FarmOuvertureType.Recette:
+                    if (choice.RecipeId == 0)
+                        return new FarmSnapshot(false, null, null, "aucune recette ne fabrique cet objet");
+                    var recipeAgent = AgentRecipeNote.Addresses.OpenRecipeByRecipeIdInternal.Value == 0 ? null : AgentRecipeNote.Instance();
+                    if (recipeAgent is null)
+                        return new FarmSnapshot(false, null, null, "fonction du jeu introuvable pour cette version");
+                    recipeAgent->OpenRecipeByRecipeId(choice.RecipeId);
+                    break;
+                case FarmOuvertureType.Recolte:
+                    var gatheringAgent = AgentGatheringNote.Addresses.OpenGatherableByItemId.Value == 0 ? null : AgentGatheringNote.Instance();
+                    if (gatheringAgent is null)
+                        return new FarmSnapshot(false, null, null, "fonction du jeu introuvable pour cette version");
+                    gatheringAgent->OpenGatherableByItemId((ushort)open.Id);
+                    break;
+                case FarmOuvertureType.Carte:
+                    var map = AgentMap.Addresses.SetFlagMapMarker.Value == 0 || AgentMap.Addresses.OpenMap.Value == 0 ? null : AgentMap.Instance();
+                    if (map is null)
+                        return new FarmSnapshot(false, null, null, "fonction de carte introuvable pour cette version");
+                    var world = context.Data.MapToWorld(open.Territoire, new System.Numerics.Vector2(open.X, open.Y));
+                    var mapId = context.Data.Sheet<TerritoryType>().GetRowOrDefault(open.Territoire)?.Map.RowId ?? 0;
+                    if (world is not { } point || mapId == 0)
+                        return new FarmSnapshot(false, null, null, "lieu inconnu dans les données du jeu");
+                    map->FlagMarkerCount = 0;
+                    map->SetFlagMapMarker(open.Territoire, mapId, new System.Numerics.Vector3(point.X, 0, point.Y), MapIcons.Flag);
+                    map->AgentInterface.Hide();   // an open map does not refresh
+                    map->OpenMap(mapId, open.Territoire, plan.Nom, GameMapType.FlagMarker);
+                    break;
+                default:
+                    return null;
             }
-            if (AgentContentsFinder.Addresses.OpenRegularDuty.Value == 0)
-                return new FarmSnapshot(false, unrestricted, levelSync, "fonction du jeu introuvable pour cette version");
-            var agent = AgentContentsFinder.Instance();
-            if (agent is null)
-                return new FarmSnapshot(false, unrestricted, levelSync, "fenêtre de mission indisponible");
-            agent->OpenRegularDuty(duty.Id, false);
             return new FarmSnapshot(true, unrestricted, levelSync, null);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -120,8 +157,9 @@ internal sealed class FarmTicker : IDisposable
         foreach (var slot in inventory.GetInventoryItems(GameInventoryType.EquippedItems))
             if (slot.BaseItemId != 0)
                 worn.Add(slot.BaseItemId);
-        var gained = FarmCalc.Gained(session.Baseline, FarmCalc.Held(LiveCharacter.ReadSellableStacks(inventory)), worn);
-        var report = FarmCalc.Report(gained, id => items.GetRowOrDefault(id), sealsByLevel.Value);
+        var gained = FarmCalc.Gained(session.Baseline, FarmCalc.Held(LiveCharacter.ReadSellableStacks(inventory)), worn, session.Targets);
+        var report = FarmCalc.Report(gained, id => items.GetRowOrDefault(id), sealsByLevel.Value, FarmStore.Price);
+        var gils = HeldOf(GameInventoryType.Currency, 1);
         HighlightPlan.Farm = paused ? null : report.Plan();
         entry.Shown = true;
         if (paused)
@@ -129,27 +167,37 @@ internal sealed class FarmTicker : IDisposable
             Show(Loc.T("Farm ⏸"), Loc.F("{0} : affichage en pause. Clique pour le relancer.", session.DutyName));
             return;
         }
-        Show(Loc.F("Sceaux +{0}", FarmCalc.Number(report.Seals)), Tooltip(session, report));
+        Show(session.Counter == FarmCompteur.Gils ? Loc.F("Gils {0}", FarmCalc.Signed(FarmModule.GilsSince(session, gils, report)))
+            : Loc.F("Sceaux +{0}", FarmCalc.Number(report.Seals)), Tooltip(session, report, gils));
     }
 
-    private string Tooltip(FarmSession session, FarmReport report)
+    private string Tooltip(FarmSession session, FarmReport report, long gils)
     {
-        var lines = new List<string>
+        var lines = new List<string> { Loc.F("Farm : {0}", session.DutyName) };
+        if (session.Counter == FarmCompteur.Gils)
         {
-            Loc.F("Farm : {0}", session.DutyName),
-            Loc.F("{0} objet(s) obtenu(s) depuis le départ : {1} à livrer (≈ {2} sceaux), {3} à vendre.", report.Items, report.SealItems, FarmCalc.Number(report.Seals), report.SellItems),
-        };
-        lines.AddRange(report.Lines.Where(line => line.Target == "sceaux").Take(3).Select(line => Loc.F("  {0} ×{1} · {2}", line.Name, line.Quantity, FarmCalc.Number(line.Seals))));
-        if (session.SealItem != 0 && session.Cap is { } cap)
+            lines.Add(Loc.F("Gils gagnés : {0} · objets obtenus : {1} (≈ {2})", FarmCalc.Signed(gils - session.GilStart), report.Items, Gil.Format(report.Worth)));
+            lines.AddRange(report.Lines.OrderByDescending(line => line.Value).Take(3).Select(line => Loc.F("  {0} ×{1} · {2}", line.Name, line.Quantity, Gil.Format(line.Value))));
+        }
+        else
         {
-            var held = 0;
-            foreach (var slot in inventory.GetInventoryItems(GameInventoryType.Currency))
-                if (slot.BaseItemId == session.SealItem)
-                    held = slot.Quantity;
-            lines.Add(Loc.F("Plafond de sceaux restant : {0}", FarmCalc.Number(Math.Max(0, cap - held))));
+            lines.Add(Loc.F("{0} objet(s) obtenu(s) depuis le départ : {1} à livrer (≈ {2} sceaux), {3} à vendre.", report.Items, report.SealItems, FarmCalc.Number(report.Seals), report.SellItems));
+            lines.AddRange(report.Lines.Where(line => line.Target == "sceaux").Take(3).Select(line => Loc.F("  {0} ×{1} · {2}", line.Name, line.Quantity, FarmCalc.Number(line.Seals))));
+            if (session.SealItem != 0 && session.Cap is { } cap)
+                lines.Add(Loc.F("Plafond de sceaux restant : {0}", FarmCalc.Number(Math.Max(0, cap - (int)HeldOf(GameInventoryType.Currency, session.SealItem)))));
         }
         lines.Add(Loc.T("Clic : pause ou reprise de l’affichage."));
         return string.Join('\n', lines);
+    }
+
+    /// <summary>Quantity of an item in a container (gils and seals live in the currency container).</summary>
+    private long HeldOf(GameInventoryType container, uint item)
+    {
+        long held = 0;
+        foreach (var slot in inventory.GetInventoryItems(container))
+            if (slot.BaseItemId == item)
+                held += slot.Quantity;
+        return held;
     }
 
     private void Show(string text, string tooltip)

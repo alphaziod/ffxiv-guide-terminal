@@ -1,9 +1,10 @@
-// `farm DONJON | farm stop | farm etat`: farm a duty's gear and hand it in at the Grand Company expert delivery.
+// `farm PLAN | farm stop | farm etat`: a farm session driven by a FarmPlan (see FarmPlan.cs): dungeon gear for the Grand
+// Company expert delivery ("Sceaux +N") or a gil method ("Gils +N").
 //
-// Start: remembers the bags and armoury as the start point (saved on disk), opens the duty finder on the duty and sets its
-// "unrestricted party / level sync" boxes when the game exposes them (game thread: FarmReader.cs). The player always
-// registers by hand: nothing here ever presses "Register". Obtained items (now - start) are valued like `nettoyage` does
-// and coloured in the inventory and in the Grand Company expert delivery window. The bar entry is in FarmReader.cs.
+// Start: remembers the bags, the armoury and the gils as the start point (saved on disk), does the plan's opening on the game
+// thread (duty finder + its "unrestricted party / level sync" boxes, crafting or gathering log, map flag: FarmReader.cs). The
+// player always starts by hand: nothing here ever presses "Register". Obtained items (now - start) are valued like `nettoyage`
+// does and coloured in the inventory and in the Grand Company expert delivery window. The bar entry is in FarmReader.cs.
 
 using System.Runtime.CompilerServices;
 using Lumina.Excel.Sheets;
@@ -16,13 +17,18 @@ internal sealed record FarmDuty(uint Id, string Name, int Level, uint ContentTyp
 internal sealed partial class FarmModule : IGuideModule
 {
     private const uint DungeonType = 2;
+    private const uint GilItem = 1;
     private static readonly string[] StopWords = ["stop", "arret", "arrete", "arreter", "fin", "off"];
     private static readonly string[] StateWords = ["etat", "statut", "status"];
 
-    /// <summary>Duty chosen in Prepare (background thread) for ReadGame (game thread), keyed by the request object.</summary>
+    /// <summary>Choice made in Prepare (background thread) for ReadGame (game thread), keyed by the request object.</summary>
     private static readonly ConditionalWeakTable<GuideRequest, FarmChoice> Choices = new();
 
-    private sealed record FarmChoice(FarmDuty? Duty, FarmDuty[] Others);
+    /// <param name="Plan">The plan to start (a duty found by name becomes a seal plan).</param>
+    /// <param name="Duty">The duty of a Mission plan.</param>
+    /// <param name="RecipeId">Recipe row of a Recette plan (found in Prepare, off the game thread).</param>
+    /// <param name="Others">Candidates when a duty name is ambiguous.</param>
+    private sealed record FarmChoice(FarmPlan? Plan, FarmDuty? Duty, uint RecipeId, FarmDuty[] Others);
 
     public IReadOnlyCollection<string> Modes => ["farmdonjon"];
 
@@ -41,8 +47,28 @@ internal sealed partial class FarmModule : IGuideModule
     {
         if (Parse(request.Query) != Action.Start)
             return;
-        var found = FindDuties(data, request.Query);
-        Choices.AddOrUpdate(request, Pick(found, request.Query));
+        Choices.AddOrUpdate(request, Resolve(data, request.Query));
+    }
+
+    /// <summary>A plan by id or name, else a duty by name (four languages) turned into a seal plan.</summary>
+    private static FarmChoice Resolve(GameCatalog data, string query)
+    {
+        var plan = FarmPlans.Find(data, query);
+        FarmDuty[] others = [];
+        if (plan is null)
+        {
+            var picked = Pick(FindDuties(data, query));
+            others = picked.Others;
+            if (picked.Duty is { } duty)
+                plan = new FarmPlan("", duty.Name, FarmCompteur.Sceaux, Ouvrir.Mission(duty.Id), null, FarmPlans.Doma.Etapes);
+        }
+        if (plan is null)
+            return new(null, null, 0, others);
+        FarmDuty? mission = null;
+        if (plan.Ouverture.Type == FarmOuvertureType.Mission && data.Sheet<ContentFinderCondition>().GetRowOrDefault(plan.Ouverture.Id) is { } row)
+            mission = new FarmDuty(row.RowId, row.Name.ExtractText(), row.ClassJobLevelRequired, row.ContentType.RowId, row.AllowUndersized);
+        var recipe = plan.Ouverture.Type == FarmOuvertureType.Recette ? FarmPlans.RecipeFor(data, plan.Ouverture.Id) : 0;
+        return new(plan, mission, recipe, []);
     }
 
     /// <summary>Duties whose name (French, English, German or Japanese) contains the query, best first.</summary>
@@ -78,22 +104,24 @@ internal sealed partial class FarmModule : IGuideModule
     }
 
     /// <summary>The duty to farm: the single match, else the only dungeon, else none (the answer lists the candidates).</summary>
-    private static FarmChoice Pick(FarmDuty[] found, string query)
+    private static (FarmDuty? Duty, FarmDuty[] Others) Pick(FarmDuty[] found)
     {
         if (found.Length == 0)
-            return new(null, []);
+            return (null, []);
         if (found.Length == 1)
-            return new(found[0], []);
+            return (found[0], []);
         var dungeons = found.Where(duty => duty.ContentType == DungeonType).ToArray();
-        return dungeons.Length == 1 ? new(dungeons[0], []) : new(null, found);
+        return dungeons.Length == 1 ? (dungeons[0], []) : (null, found);
     }
 
-    internal static FarmDuty? Choose(GameCatalog data, string query) => Pick(FindDuties(data, query), query).Duty;
+    internal static FarmDuty? Choose(GameCatalog data, string query) => Pick(FindDuties(data, query)).Duty;
+
+    /// <summary>The plan `farm QUERY` would start (null when nothing matches), for tests and tooling.</summary>
+    internal static FarmPlan? PlanFor(GameCatalog data, string query) => Resolve(data, query).Plan;
 
     public GuideReply Run(ModuleContext context, GuideRequest request)
     {
-        var character = context.Character;
-        var key = character.CharacterKey;
+        var key = context.Character.CharacterKey;
         if (key.Length == 0)
             return GuideReply.Error(Loc.T("Personnage non lu : attends qu’il soit chargé."));
         var directory = context.StorageDirectory;
@@ -108,11 +136,11 @@ internal sealed partial class FarmModule : IGuideModule
     private GuideReply Start(ModuleContext context, GuideRequest request, string key, string? directory)
     {
         if (!Choices.TryGetValue(request, out var choice))
-            choice = Pick(FindDuties(context.Data, request.Query), request.Query);
-        if (choice.Duty is not { } duty)
+            choice = Resolve(context.Data, request.Query);
+        if (choice.Plan is not { } plan)
         {
             if (choice.Others.Length == 0)
-                return GuideReply.Error(Loc.F("Aucun donjon ne correspond à « {0} » (essaie `farm doma`).", request.Query));
+                return GuideReply.Error(Loc.F("Aucun plan de farm ni donjon ne correspond à « {0} » (essaie `farm doma`).", request.Query));
             var lines = new List<string> { Loc.F("Plusieurs missions correspondent à « {0} » : précise le nom.", request.Query) };
             lines.AddRange(choice.Others.Take(8).Select(other => Loc.F("  - {0} · niv. {1}", other.Name, other.Level)));
             return new GuideReply(false, lines);
@@ -121,36 +149,58 @@ internal sealed partial class FarmModule : IGuideModule
         if (held.Length == 0)
             return GuideReply.Error(Loc.T("Inventaire non lu : attends que le personnage soit chargé."));
 
-        var known = FarmStore.Get(key, context.StorageDirectory);
-        var resumed = known is not null && known.DutyId == duty.Id;
+        var name = choice.Duty?.Name ?? Loc.T(plan.Nom);
+        var known = FarmStore.Get(key, directory);
+        var resumed = known is not null && known.PlanId == plan.Id && known.DutyId == (choice.Duty?.Id ?? 0) && known.DutyName == name;
         var (sealItem, cap) = Company(context);
         var session = resumed ? known! with { SealItem = sealItem, Cap = cap }
-            : new FarmSession(duty.Id, duty.Name, context.Now, Loc.Lang, held, sealItem, cap);
+            : new FarmSession(choice.Duty?.Id ?? 0, name, context.Now, Loc.Lang, held, sealItem, cap, plan.Id, plan.Compteur,
+                context.Character.InventoryCount(GilItem), plan.ObjetsCibles?.ToArray());
         FarmStore.Put(key, session, directory);
 
         var lines2 = new List<string>();
         if (resumed)
-            lines2.Add(Loc.F("Farm déjà en cours sur {0} : point de départ conservé (`farm stop` puis `farm {0}` pour repartir de zéro).", duty.Name));
+            lines2.Add(Loc.F("Farm déjà en cours : {0} — point de départ conservé (`farm stop` puis `farm {1}` pour repartir de zéro).", name, plan.Id.Length > 0 ? plan.Id : request.Query));
         else
-            lines2.Add(Loc.F("Mode farm : {0} — point de départ enregistré ({1} objet(s) dans les sacs et l’arsenal).", duty.Name, held.Sum(stack => stack.Quantity)));
+            lines2.Add(Loc.F("Mode farm : {0} — point de départ enregistré ({1} objet(s) dans les sacs et l’arsenal, {2} gils).", name,
+                held.Sum(stack => stack.Quantity), FarmCalc.Number((int)session.GilStart)));
         var snapshot = context.SnapshotAs<FarmSnapshot>();
-        lines2.AddRange(Setup(duty, snapshot));
-        lines2.Add(Loc.T("Le plugin ne clique jamais sur « S’inscrire » : c’est à toi de lancer la recherche."));
-        lines2.Add(Loc.T("Barre d’info du serveur (en bas à droite) : « Sceaux +N » ; un clic dessus met l’affichage en pause ou le relance. Les objets obtenus se colorent en rouge dans l’inventaire et dans la livraison experte. `farm` = état · `farm stop` = arrêt."));
+        lines2.AddRange(Setup(plan, choice, name, snapshot));
+        var steps = plan.Etapes ?? [];
+        if (steps.Count > 0)
+        {
+            lines2.Add(Loc.T("Pour aller vite :"));
+            lines2.AddRange(steps.Select((step, index) => Loc.F("  {0}. {1}", index + 1, Loc.T(step))));
+        }
+        lines2.Add(Loc.T("Le plugin ne clique jamais à ta place (ni « S’inscrire », ni vente, ni livraison)."));
+        lines2.Add(plan.Compteur == FarmCompteur.Gils
+            ? Loc.T("Barre d’info du serveur (en bas à droite) : « Gils +N » = gils gagnés + valeur estimée des objets obtenus ; un clic dessus met l’affichage en pause ou le relance. `farm` = état · `farm stop` = arrêt.")
+            : Loc.T("Barre d’info du serveur (en bas à droite) : « Sceaux +N » ; un clic dessus met l’affichage en pause ou le relance. Les objets obtenus se colorent en rouge dans l’inventaire et dans la livraison experte. `farm` = état · `farm stop` = arrêt."));
         var report = Current(context, session);
         HighlightPlan.Farm = report.Plan();
-        return new GuideReply(true, lines2) { Data = Data(context, session, report, duty, snapshot) };
+        return new GuideReply(true, lines2) { Data = Data(context, session, report, choice.Duty, snapshot) };
     }
 
-    /// <summary>What was done in the duty finder, and what the player must tick by hand.</summary>
-    private static IEnumerable<string> Setup(FarmDuty duty, FarmSnapshot? snapshot)
+    /// <summary>What was done in the game, and what the player must do by hand.</summary>
+    private static IEnumerable<string> Setup(FarmPlan plan, FarmChoice choice, string name, FarmSnapshot? snapshot)
     {
+        if (plan.Ouverture.Type == FarmOuvertureType.Aucune)
+            yield break;
+        var what = plan.Ouverture.Type switch
+        {
+            FarmOuvertureType.Mission => Loc.F("la fenêtre de mission sur {0}", name),
+            FarmOuvertureType.Recette => Loc.T("le carnet de fabrication sur la recette"),
+            FarmOuvertureType.Recolte => Loc.T("le carnet de récolte sur l’objet"),
+            _ => Loc.T("la carte avec un drapeau sur le lieu"),
+        };
         if (snapshot is null)
-            yield return Loc.F("Fenêtre de mission non ouverte (plugin sans accès au jeu) : ouvre l’outil de recherche de mission sur {0}.", duty.Name);
+            yield return Loc.F("Pas ouvert (plugin sans accès au jeu) : ouvre toi-même {0}.", what);
         else if (snapshot.Opened)
-            yield return Loc.F("Fenêtre de mission ouverte sur {0}.", duty.Name);
+            yield return Loc.F("Ouvert : {0}.", what);
         else
-            yield return Loc.F("Fenêtre de mission non ouverte ({0}) : ouvre-la toi-même sur {1}.", snapshot.Problem ?? Loc.T("raison inconnue"), duty.Name);
+            yield return Loc.F("Pas ouvert ({0}) : ouvre toi-même {1}.", Loc.T(snapshot.Problem ?? "raison inconnue"), what);
+        if (plan.Ouverture.Type != FarmOuvertureType.Mission || choice.Duty is not { } duty)
+            yield break;
         if (!duty.Unrestricted)
         {
             yield return Loc.T("Ce donjon n’accepte pas « Groupe sans restriction » : pas de niveau 100 complet possible ici.");
@@ -198,31 +248,62 @@ internal sealed partial class FarmModule : IGuideModule
         return (19 + company, CompagnieModule.SealStatus(context.Data, character, company, rank).Cap);
     }
 
-    /// <summary>The obtained items since the start, valued; worn items are not counted.</summary>
+    /// <summary>The obtained items since the start, valued; worn items are not counted. For a gil plan the market net prices
+    /// are fetched here (background thread, cached by the market client) and kept for the bar, which never waits for them.</summary>
     private static FarmReport Current(ModuleContext context, FarmSession session)
     {
         var items = context.Data.Sheet<Item>();
-        var gained = FarmCalc.Gained(session.Baseline, FarmCalc.Held(context.Character.Stacks), context.Character.EquippedItems.ToHashSet());
-        return FarmCalc.Report(gained, id => items.GetRowOrDefault(id), NettoyageModule.SealsByLevel(context.Data.Sheet<GCSupplyDutyReward>()));
+        var gained = FarmCalc.Gained(session.Baseline, FarmCalc.Held(context.Character.Stacks), context.Character.EquippedItems.ToHashSet(), session.Targets);
+        if (session.Counter == FarmCompteur.Gils)
+            RefreshPrices(context, items, gained);
+        return FarmCalc.Report(gained, id => items.GetRowOrDefault(id), NettoyageModule.SealsByLevel(context.Data.Sheet<GCSupplyDutyReward>()), FarmStore.Price);
     }
+
+    private static void RefreshPrices(ModuleContext context, Lumina.Excel.ExcelSheet<Item> items, FarmStack[] gained)
+    {
+        var tradable = gained.Select(stack => stack.Item).Where(id => items.GetRowOrDefault(id) is { } row && TradeGuide.IsTradable(row)).Distinct().ToArray();
+        if (context.Market is not { } market || tradable.Length == 0)
+            return;
+        try
+        {
+            var tax = market.TaxRate(context.Character.HomeWorldId).Rate;
+            var net = new Dictionary<(uint Item, bool Hq), double>();
+            foreach (var (item, price) in market.Prices(tradable, context.Character.HomeWorldId))
+                if (price.Reliable && price.SellPrice is { } unit)
+                    net[item] = unit * (1 - tax);
+            FarmStore.SetPrices(net);
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            // Universalis unreachable: the NPC prices are used.
+        }
+    }
+
+    /// <summary>Gils gained since the start: gils held now minus at the start, plus the worth of what was obtained.</summary>
+    internal static long GilsSince(FarmSession session, long gilsNow, FarmReport report) => gilsNow - session.GilStart + (long)Math.Round(report.Worth);
 
     private static object Totals(FarmReport report) => new
     {
         objets = report.Items, sceaux = report.Seals, objetsSceaux = report.SealItems, objetsPnj = report.SellItems, gilsPnj = Math.Round(report.Vendor),
+        valeur = Math.Round(report.Worth),
     };
 
     private static List<string> Summary(ModuleContext context, FarmSession session, FarmReport report, bool stopped)
     {
         var minutes = Math.Max(0, (int)(context.Now - session.Started).TotalMinutes);
-        var lines = new List<string>
+        var lines = new List<string> { Loc.F(stopped ? "Farm terminé : {0} · {1} min." : "Farm en cours : {0} · depuis {1} min.", session.DutyName, minutes) };
+        if (session.Counter == FarmCompteur.Gils)
         {
-            Loc.F(stopped ? "Farm terminé : {0} · {1} min." : "Farm en cours : {0} · depuis {1} min.", session.DutyName, minutes),
-            Loc.F("Obtenu depuis le départ : {0} objet(s) · ≈ {1} sceaux de livraison experte ({2} objet(s)) · {3} objet(s) à vendre au PNJ ≈ {4}.",
-                report.Items, FarmCalc.Number(report.Seals), report.SealItems, report.SellItems, Gil.Format(report.Vendor)),
-        };
+            var now = context.Character.InventoryCount(GilItem);
+            lines.Add(Loc.F("Gils depuis le départ : {0} (poche {1} + objets obtenus ≈ {2}).",
+                FarmCalc.Signed(GilsSince(session, now, report)), FarmCalc.Signed(now - session.GilStart), Gil.Format(report.Worth)));
+        }
+        else
+            lines.Add(Loc.F("Obtenu depuis le départ : {0} objet(s) · ≈ {1} sceaux de livraison experte ({2} objet(s)) · {3} objet(s) à vendre au PNJ ≈ {4}.",
+                report.Items, FarmCalc.Number(report.Seals), report.SealItems, report.SellItems, Gil.Format(report.Vendor)));
         foreach (var line in report.Lines.Take(20))
             lines.Add(line.Target == "sceaux" ? Loc.F("  - {0}{1} ×{2} · ≈ {3} sceaux", line.Name, line.Hq ? " HQ" : "", line.Quantity, FarmCalc.Number(line.Seals))
-                : line.Target == "vendre" ? Loc.F("  - {0}{1} ×{2} · PNJ ≈ {3}", line.Name, line.Hq ? " HQ" : "", line.Quantity, Gil.Format(line.Vendor))
+                : line.Target == "vendre" ? Loc.F("  - {0}{1} ×{2} · ≈ {3}", line.Name, line.Hq ? " HQ" : "", line.Quantity, Gil.Format(line.Value))
                 : Loc.F("  - {0}{1} ×{2} · ni livrable ni vendable (à vérifier)", line.Name, line.Hq ? " HQ" : "", line.Quantity));
         if (report.Lines.Count > 20)
             lines.Add(Loc.F("  … et {0} autres lignes.", report.Lines.Count - 20));
@@ -232,11 +313,10 @@ internal sealed partial class FarmModule : IGuideModule
             lines.Add(Loc.T("Rouge en jeu : à livrer (livraison experte) ou à vendre. Le plugin ne livre et ne vend jamais : clique toi-même, ligne par ligne."));
         return lines;
     }
-
     /// <summary>Seals still allowed by the rank (cap minus held), when the Grand Company module knows both.</summary>
     private static string? CapText(ModuleContext context, FarmSession session, FarmReport report)
     {
-        if (session.SealItem == 0 || session.Cap is not { } cap || context.Character.GrandCompanyId is not { } company
+        if (session.Counter != FarmCompteur.Sceaux || session.SealItem == 0 || session.Cap is not { } cap || context.Character.GrandCompanyId is not { } company
             || context.Character.GrandCompanyRank(company) is not { } rank
             || CompagnieModule.SealStatus(context.Data, context.Character, company, rank).Held is not { } held)
             return null;
@@ -249,16 +329,22 @@ internal sealed partial class FarmModule : IGuideModule
     private static object Data(ModuleContext context, FarmSession session, FarmReport report, FarmDuty? duty, FarmSnapshot? snapshot) => new
     {
         actif = true,
+        plan = session.PlanId,
+        compteur = session.Counter == FarmCompteur.Gils ? "gils" : "sceaux",
         donjon = new { id = session.DutyId, nom = session.DutyName },
         depuisMinutes = Math.Max(0, (int)(context.Now - session.Started).TotalMinutes),
         pause = FarmStore.IsPaused(context.Character.CharacterKey),
         objets = report.Lines.Select(line => new
         {
-            id = line.Id, nom = line.Name, hq = line.Hq, quantite = line.Quantity, sceaux = line.Seals, gilsPnj = Math.Round(line.Vendor), cible = line.Target, rarete = line.Rarity,
+            id = line.Id, nom = line.Name, hq = line.Hq, quantite = line.Quantity, sceaux = line.Seals, gilsPnj = Math.Round(line.Vendor), valeur = Math.Round(line.Value),
+            cible = line.Target, rarete = line.Rarity,
         }).ToArray(),
         totaux = Totals(report),
+        gils = session.Counter == FarmCompteur.Gils
+            ? new { depart = session.GilStart, actuel = (long)context.Character.InventoryCount(GilItem), gagnes = GilsSince(session, context.Character.InventoryCount(GilItem), report) }
+            : null,
         plafond = session.Cap,
-        cases = snapshot is null ? null : new { fenetre = snapshot.Opened, sansRestriction = snapshot.Unrestricted, synchronisation = snapshot.LevelSync },
+        cases = snapshot is null ? null : new { ouvert = snapshot.Opened, sansRestriction = snapshot.Unrestricted, synchronisation = snapshot.LevelSync },
         sansRestrictionPossible = duty?.Unrestricted,
     };
 }

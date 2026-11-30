@@ -47,8 +47,12 @@ internal static class FarmModuleTests
             Key = key,
             Holdings = [new InventoryStack(plain.RowId, 1, false, "sacs"), new InventoryStack(paid[0].RowId, 1, false, "servant")],
         };
+        var doma = FarmModule.PlanFor(catalog, "doma");
+        Expect.That(doma is { Id: "doma", Compteur: FarmCompteur.Sceaux, Ouverture: { Type: FarmOuvertureType.Mission } } && doma.Ouverture.Id == duty.Id && doma.Etapes!.Count > 0,
+            "farm : `farm doma` désigne le plan doma (mission " + duty.Id + ", compteur de sceaux, étapes)");
         var started = Expect.Run(catalog, character, "farmdonjon", "doma");
         Expect.That(started.Ok && started.Lines[0].Contains("Château de Doma") && Expect.Text(started).Contains("S’inscrire"), "farm doma démarre : " + Expect.Text(started));
+        Expect.That(Expect.Text(started).Contains("Pour aller vite") && started.Lines.Any(line => line.Contains("1. ")), "farm doma affiche les étapes");
         Expect.That(FarmStore.Get(key, null)?.DutyId == duty.Id, "farm : le point de départ est enregistré");
         character.Holdings.AddRange([new InventoryStack(paid[0].RowId, 2, false, "arsenal"), new InventoryStack(plain.RowId, 4, false, "sacs")]);
         var state = Expect.Run(catalog, character, "farmdonjon");
@@ -59,5 +63,21 @@ internal static class FarmModuleTests
         var stopped = Expect.Run(catalog, character, "farmdonjon", "stop");
         Expect.That(stopped.Ok && FarmStore.Get(key, null) is null && HighlightPlan.Farm is null, "farm stop arrête le farm et retire les couleurs");
         Expect.That(Expect.Run(catalog, character, "farmdonjon").Lines[0].Contains("Aucun farm"), "farm : sans farm, l’état le dit");
+
+        // Generic plans: a gil plan counts gils earned + the worth of what was obtained, and only its target items.
+        FarmPlans.Register(new FarmPlan("essai-gils", "Essai gils", FarmCompteur.Gils, Ouvrir.Aucune, [plain.RowId], ["Fais une chose.", "Vends le reste."]));
+        Expect.That(FarmModule.PlanFor(catalog, "essai-gils")?.Compteur == FarmCompteur.Gils, "farm : un plan enregistré se retrouve par son id");
+        var gilKey = "farm000000000002";
+        var gilsMan = new TestCharacter { Key = gilKey, Currency = new Dictionary<uint, int> { [1] = 1000 }, Holdings = [new InventoryStack(plain.RowId, 1, false, "sacs")] };
+        var gilStart = Expect.Run(catalog, gilsMan, "farmdonjon", "essai-gils");
+        Expect.That(gilStart.Ok && Expect.Text(gilStart).Contains("1. Fais une chose.") && FarmStore.Get(gilKey, null)?.GilStart == 1000, "farm essai-gils démarre avec les gils de départ : " + Expect.Text(gilStart));
+        gilsMan.Holdings.Add(new InventoryStack(plain.RowId, 3, false, "sacs"));
+        gilsMan.Holdings.Add(new InventoryStack(paid[0].RowId, 1, false, "sacs"));   // not a target item: ignored
+        var gilsMan2 = new TestCharacter { Key = gilKey, Currency = new Dictionary<uint, int> { [1] = 1500 }, Holdings = gilsMan.Holdings };
+        var gilState = Expect.Run(catalog, gilsMan2, "farmdonjon");
+        var worth = Math.Round(plain.PriceLow * 3.0);
+        Expect.That(gilState.Ok && Expect.Text(gilState).Contains("Gils depuis le départ : +" + FarmCalc.Number((int)(500 + worth))),
+            $"farm : gils gagnés = +500 en poche + {worth} d’objets cibles : " + Expect.Text(gilState));
+        Expect.Run(catalog, gilsMan2, "farmdonjon", "stop");
     }
 }
