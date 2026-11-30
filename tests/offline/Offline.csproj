@@ -5,7 +5,7 @@
     <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Plugin/*.cs" Exclude="../../Plugin/Plugin.cs;../../Plugin/LiveCharacter.cs;../../Plugin/GameMap.cs;../../Plugin/ActivityReader.cs;../../Plugin/InventoryHighlighter.cs;../../Plugin/ScanButton.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../Plugin/*.cs" Exclude="../../Plugin/Plugin.cs;../../Plugin/LiveCharacter.cs;../../Plugin/GameMap.cs;../../Plugin/ActivityReader.cs;../../Plugin/InventoryHighlighter.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../Plugin/Activities/*.cs" Link="Activities/%(Filename)%(Extension)" />
     <Compile Include="../../Plugin/Modules/**/*.cs" Exclude="../../Plugin/Modules/**/*Reader.cs" Link="Modules/%(RecursiveDir)%(Filename)%(Extension)" />
     <Reference Include="Dalamud" HintPath="$(DalamudPath)/Dalamud.dll" />

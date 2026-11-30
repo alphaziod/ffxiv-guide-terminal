@@ -20,7 +20,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Thread listener;
     private readonly Perf perf;
     private readonly InventoryHighlighter highlighter;
-    private readonly ScanButton scanButton;
     private readonly IDalamudPluginInterface plugin;
 
     public Plugin(IDalamudPluginInterface pluginInterface, IFramework framework, IClientState client,
@@ -40,8 +39,6 @@ public sealed class Plugin : IDalamudPlugin
         var gameVersion = data.GameData.Repositories.TryGetValue("ffxiv", out var repository) ? repository.Version ?? "" : "";
         bridge = new TerminalBridge(Path.Combine(configDirectory, "terminal"), Identity(pluginInterface, gameVersion));
         plugin = pluginInterface;
-        scanButton = new ScanButton(gui, Path.Combine(configDirectory, "terminal", "requests"));
-        pluginInterface.UiBuilder.Draw += scanButton.Draw;
 
         // A dedicated low-priority thread: the guide never competes with the game for CPU time.
         // It sleeps between polls and only works for the few milliseconds a request takes.
@@ -191,7 +188,6 @@ public sealed class Plugin : IDalamudPlugin
     {
         stopping.Cancel();
         perf.Dispose();
-        plugin.UiBuilder.Draw -= scanButton.Draw;
         highlighter.Dispose();
         try
         {
