@@ -182,26 +182,7 @@ internal static class ArbitrageEngine
                 tooOld = true;
                 continue;
             }
-            var units = 0;
-            double cost = 0, tax = 0;
-            foreach (var listing in world.OrderBy(listing => listing.Unit))
-            {
-                if (units >= maxUnits)
-                    break;
-                // The tax is a separate field of the listing (not in the unit price): counted as extra cost, estimated at 5 % when absent.
-                var unitTax = listing.Tax is { } known ? known / Math.Max(1, listing.Quantity) : listing.Unit * IMarket.DefaultTax;
-                var unitCost = listing.Unit + unitTax;
-                if ((netUnit - unitCost) / unitCost < settings.MinMargin)
-                    break;
-                var take = Math.Min(listing.Quantity, maxUnits - units);
-                if (settings.Budget > 0 && cost + take * unitCost > settings.Budget)
-                    take = (int)Math.Floor((settings.Budget - cost) / unitCost);
-                if (take <= 0)
-                    break;
-                units += take;
-                cost += take * unitCost;
-                tax += take * unitTax;
-            }
+            var (units, cost, tax) = BestWholeLots(world, netUnit, maxUnits, settings);
             if (units == 0)
                 continue;
             var profit = units * netUnit - cost;
@@ -212,6 +193,65 @@ internal static class ArbitrageEngine
             return tooOld ? new Evaluation(null, Loc.T("données d’achat trop anciennes"), MarketAnalysis.StaleKind)
                 : new Evaluation(null, Loc.T("aucune annonce moins chère avec une marge suffisante"), "aucune annonce moins chère avec une marge suffisante");
         return new Evaluation(best, null);
+    }
+
+    /// <summary>
+    /// The most profitable set of WHOLE listings of one world (the game sells a listing entire, never part of it), within the unit
+    /// cap and the budget. Exact 0/1 knapsack on the unit count (at most 999): for each total, the cheapest set reaching it, then the
+    /// total with the best profit that fits the budget. Only listings that keep the minimum margin are candidates.
+    /// </summary>
+    internal static (int Units, double Cost, double Tax) BestWholeLots(IEnumerable<MarketListing> listings, double netUnit, int maxUnits, ArbitrageSettings settings)
+    {
+        var lots = new List<(int Quantity, double Cost, double Tax)>();
+        foreach (var listing in listings.OrderBy(listing => listing.Unit))
+        {
+            if (listing.Quantity <= 0 || listing.Quantity > maxUnits)
+                continue;
+            // The tax is a separate field of the listing (not in the unit price): counted as extra cost, estimated at 5 % when absent.
+            var unitTax = listing.Tax is { } known ? known / Math.Max(1, listing.Quantity) : listing.Unit * IMarket.DefaultTax;
+            var unitCost = listing.Unit + unitTax;
+            if ((netUnit - unitCost) / unitCost < settings.MinMargin)
+                continue;
+            var lotCost = listing.Quantity * unitCost;
+            if (settings.Budget > 0 && lotCost > settings.Budget)
+                continue;
+            lots.Add((listing.Quantity, lotCost, listing.Quantity * unitTax));
+            if (lots.Count == 40)   // the cheapest 40 are plenty; keeps the search tiny
+                break;
+        }
+        if (lots.Count == 0)
+            return (0, 0, 0);
+
+        var cheapest = new double[maxUnits + 1];
+        var taxOf = new double[maxUnits + 1];
+        Array.Fill(cheapest, double.PositiveInfinity);
+        cheapest[0] = 0;
+        foreach (var lot in lots)
+            for (var total = maxUnits; total >= lot.Quantity; total--)
+            {
+                var candidate = cheapest[total - lot.Quantity] + lot.Cost;
+                if (candidate < cheapest[total])
+                {
+                    cheapest[total] = candidate;
+                    taxOf[total] = taxOf[total - lot.Quantity] + lot.Tax;
+                }
+            }
+
+        var best = (Units: 0, Cost: 0.0, Tax: 0.0);
+        var bestProfit = 0.0;
+        for (var total = 1; total <= maxUnits; total++)
+        {
+            var cost = cheapest[total];
+            if (double.IsPositiveInfinity(cost) || (settings.Budget > 0 && cost > settings.Budget))
+                continue;
+            var profit = total * netUnit - cost;
+            if (profit > bestProfit)
+            {
+                bestProfit = profit;
+                best = (total, cost, taxOf[total]);
+            }
+        }
+        return best;
     }
 
     private static Opportunity Build(uint itemId, bool hq, uint worldId, string world, int units, double cost, double tax, double reference, double netUnit,
