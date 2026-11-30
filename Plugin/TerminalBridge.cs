@@ -98,9 +98,18 @@ internal sealed class TerminalBridge : IDisposable
             var temporary = output + ".tmp";
             // Some game texts contain control characters that would break the terminal output.
             reply = reply with { Lines = reply.Lines.Select(Clean).ToArray() };
-            File.WriteAllText(temporary, JsonSerializer.Serialize(reply, Json));
-            File.Move(temporary, output, overwrite: true);
+            // Handled from now on: whatever happens while writing, this request is never computed (or its action run) a second time.
             answered[name] = now;
+            try
+            {
+                File.WriteAllText(temporary, JsonSerializer.Serialize(reply, Json));
+                File.Move(temporary, output, overwrite: true);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                log(error);
+                TryDelete(temporary);
+            }
             TryDelete(request);
             return;
         }

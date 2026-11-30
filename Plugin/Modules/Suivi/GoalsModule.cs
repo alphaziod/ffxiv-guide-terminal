@@ -46,6 +46,8 @@ internal sealed class GoalsModule : IGuideModule
 
     public GuideReply Run(ModuleContext context, GuideRequest request)
     {
+        if (context.Character.CharacterKey.Length == 0)
+            return GuideReply.Error(Loc.T("Personnage non lu : attends qu’il soit chargé."));
         var words = request.Query.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         var action = words.Count > 0 ? QuestGraph.Normalize(words[0]) : "liste";
         var goals = Load(context);

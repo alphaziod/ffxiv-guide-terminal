@@ -119,7 +119,7 @@ internal static class StaticCache
             State.Cancelled = false;
             State.Steps.Clear();
             State.BytesWritten = 0;
-            State.MemoryBefore = Process.GetCurrentProcess().WorkingSet64;
+            State.MemoryBefore = WorkingSet();
             State.Cancel = new CancellationTokenSource();
         }
         var stop = State.Cancel.Token;
@@ -131,6 +131,27 @@ internal static class StaticCache
         };
         thread.Start();
         return null;
+    }
+
+    internal static long WorkingSet()
+    {
+        using var process = Process.GetCurrentProcess();
+        return process.WorkingSet64;
+    }
+
+    /// <summary>Waits (briefly) until no job is running; true when the job has stopped.</summary>
+    internal static bool WaitStopped(TimeSpan timeout)
+    {
+        var end = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < end)
+        {
+            lock (State.Gate)
+                if (!State.Running)
+                    return true;
+            Thread.Sleep(20);
+        }
+        lock (State.Gate)
+            return !State.Running;
     }
 
     internal static bool CancelRunning()
@@ -235,7 +256,7 @@ internal static class StaticCache
                 State.Running = false;
                 State.Finished = DateTimeOffset.UtcNow;
                 State.Current = "";
-                State.MemoryAfter = Process.GetCurrentProcess().WorkingSet64;
+                State.MemoryAfter = WorkingSet();
             }
         }
     }
@@ -303,6 +324,28 @@ internal static class StaticCache
 
     /// <summary>Fingerprint of every sheet used by a part: hash of its header and of its French and English pages.</summary>
     internal static Dictionary<string, string> Fingerprints(GameCatalog data)
+    {
+        // Hashing every sheet is heavy and the files cannot change while the game runs: keep it per game version.
+        var version = GameVersion(data);
+        lock (FingerprintGate)
+        {
+            if (fingerprintVersion == version && fingerprintCache is not null)
+                return new Dictionary<string, string>(fingerprintCache);
+        }
+        var computed = ComputeFingerprints(data);
+        lock (FingerprintGate)
+        {
+            fingerprintVersion = version;
+            fingerprintCache = computed;
+        }
+        return new Dictionary<string, string>(computed);
+    }
+
+    private static readonly object FingerprintGate = new();
+    private static string? fingerprintVersion;
+    private static Dictionary<string, string>? fingerprintCache;
+
+    private static Dictionary<string, string> ComputeFingerprints(GameCatalog data)
     {
         var result = new Dictionary<string, string>();
         foreach (var sheet in Parts.SelectMany(part => part.Sheets).Distinct())

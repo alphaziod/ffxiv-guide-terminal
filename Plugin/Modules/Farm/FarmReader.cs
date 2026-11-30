@@ -21,17 +21,46 @@ internal sealed partial class FarmModule
     /// duty finder keeps in ContentsFinder (when the duty allows an unrestricted party) and opens the finder on the duty
     /// (AgentContentsFinder.OpenRegularDuty). Recette: AgentRecipeNote.OpenRecipeByRecipeId. Recolte: AgentGatheringNote.
     /// OpenGatherableByItemId. Carte: AgentMap.SetFlagMapMarker + OpenMap. Each call is made only when its address was found.</summary>
+    /// <summary>Why a window must not be opened right now (in a duty, changing zone, in a cutscene), or null.</summary>
+    internal static unsafe string? OpenBlocker()
+    {
+        var conditions = FFXIVClientStructs.FFXIV.Client.Game.Conditions.Instance();
+        if (conditions == null)
+            return null;
+        if (conditions->BoundByDuty || conditions->BoundByDuty56)
+            return "en instance";
+        if (conditions->BetweenAreas || conditions->BetweenAreas51)
+            return "changement de zone";
+        if (conditions->OccupiedInCutSceneEvent || conditions->WatchingCutscene || conditions->WatchingCutscene78)
+            return "en cinématique";
+        return null;
+    }
+
     public unsafe object? ReadGame(GameReadContext context, GuideRequest request)
     {
-        if (Parse(request.Query) != Action.Start || !Choices.TryGetValue(request, out var choice) || choice.Plan is not { } plan)
+        if (Parse(request.Query) == Action.Stop)
             return null;
+        // The gear sets are read here, on the game thread: the pieces they hold are never counted as spare.
+        IReadOnlySet<uint>? gearset = null;
+        try
+        {
+            gearset = NettoyageModule.ReadGearsetItems();
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // Gear sets unreadable: nothing is held back (the farm only lists what is delivered by hand).
+        }
+        if (Parse(request.Query) != Action.Start)
+            return new FarmSnapshot(false, null, null, null, gearset);
+        if (!Choices.TryGetValue(request, out var choice) || choice.Plan is not { } plan)
+            return new FarmSnapshot(false, null, null, null, gearset);
         // Garde-fous (bug du 30/11 : la relecture de l'app relançait `farm doma` toutes les 10 s → fenêtre de mission rouverte en
         // boucle, en instance aussi) : rien ne s'ouvre si ce farm tourne déjà, ni en instance, ni pendant un changement de zone.
-        if (FarmStore.Get(context.CharacterKey, context.StorageDirectory) is { } running && running.PlanId == plan.Id)
-            return null;
-        var conditions = FFXIVClientStructs.FFXIV.Client.Game.Conditions.Instance();
-        if (conditions != null && (conditions->BoundByDuty || conditions->BoundByDuty56 || conditions->BetweenAreas || conditions->BetweenAreas51))
-            return null;
+        if (FarmStore.Get(context.CharacterKey, context.StorageDirectory) is { } running && running.PlanId == plan.Id
+            && running.DutyId == (choice.Duty?.Id ?? 0))
+            return new FarmSnapshot(false, null, null, "déjà en cours", gearset);
+        if (OpenBlocker() is { } blocked)
+            return new FarmSnapshot(false, null, null, blocked, gearset);
         bool? unrestricted = null, levelSync = null;
         try
         {
@@ -49,44 +78,44 @@ internal sealed partial class FarmModule
                     }
                     var finderAgent = AgentContentsFinder.Addresses.OpenRegularDuty.Value == 0 ? null : AgentContentsFinder.Instance();
                     if (finderAgent is null)
-                        return new FarmSnapshot(false, unrestricted, levelSync, "fonction du jeu introuvable pour cette version");
+                        return new FarmSnapshot(false, unrestricted, levelSync, "fonction du jeu introuvable pour cette version", gearset);
                     finderAgent->OpenRegularDuty(duty.Id, false);
                     break;
                 case FarmOuvertureType.Recette:
                     if (choice.RecipeId == 0)
-                        return new FarmSnapshot(false, null, null, "aucune recette ne fabrique cet objet");
+                        return new FarmSnapshot(false, null, null, "aucune recette ne fabrique cet objet", gearset);
                     var recipeAgent = AgentRecipeNote.Addresses.OpenRecipeByRecipeIdInternal.Value == 0 ? null : AgentRecipeNote.Instance();
                     if (recipeAgent is null)
-                        return new FarmSnapshot(false, null, null, "fonction du jeu introuvable pour cette version");
+                        return new FarmSnapshot(false, null, null, "fonction du jeu introuvable pour cette version", gearset);
                     recipeAgent->OpenRecipeByRecipeId(choice.RecipeId);
                     break;
                 case FarmOuvertureType.Recolte:
                     var gatheringAgent = AgentGatheringNote.Addresses.OpenGatherableByItemId.Value == 0 ? null : AgentGatheringNote.Instance();
                     if (gatheringAgent is null)
-                        return new FarmSnapshot(false, null, null, "fonction du jeu introuvable pour cette version");
+                        return new FarmSnapshot(false, null, null, "fonction du jeu introuvable pour cette version", gearset);
                     gatheringAgent->OpenGatherableByItemId((ushort)open.Id);
                     break;
                 case FarmOuvertureType.Carte:
                     var map = AgentMap.Addresses.SetFlagMapMarker.Value == 0 || AgentMap.Addresses.OpenMap.Value == 0 ? null : AgentMap.Instance();
                     if (map is null)
-                        return new FarmSnapshot(false, null, null, "fonction de carte introuvable pour cette version");
+                        return new FarmSnapshot(false, null, null, "fonction de carte introuvable pour cette version", gearset);
                     var world = context.Data.MapToWorld(open.Territoire, new System.Numerics.Vector2(open.X, open.Y));
                     var mapId = context.Data.Sheet<TerritoryType>().GetRowOrDefault(open.Territoire)?.Map.RowId ?? 0;
                     if (world is not { } point || mapId == 0)
-                        return new FarmSnapshot(false, null, null, "lieu inconnu dans les données du jeu");
+                        return new FarmSnapshot(false, null, null, "lieu inconnu dans les données du jeu", gearset);
                     map->FlagMarkerCount = 0;
                     map->SetFlagMapMarker(open.Territoire, mapId, new System.Numerics.Vector3(point.X, 0, point.Y), MapIcons.Flag);
                     map->AgentInterface.Hide();   // an open map does not refresh
                     map->OpenMap(mapId, open.Territoire, plan.Nom, GameMapType.FlagMarker);
                     break;
                 default:
-                    return null;
+                    return new FarmSnapshot(false, null, null, null, gearset);
             }
-            return new FarmSnapshot(true, unrestricted, levelSync, null);
+            return new FarmSnapshot(true, unrestricted, levelSync, null, gearset);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            return new FarmSnapshot(false, unrestricted, levelSync, error.GetType().Name);
+            return new FarmSnapshot(false, unrestricted, levelSync, error.GetType().Name, gearset);
         }
     }
 }
@@ -113,6 +142,7 @@ internal sealed class FarmTicker : IDisposable
     private volatile bool dirty;
     private string key = "";
     private bool warned;
+    private string? lastSignature;
 
     internal FarmTicker(IFramework framework, IDtrBar dtr, IGameInventory inventory, IClientState client, IPlayerState player,
         IPluginLog log, GameCatalog catalog, string directory)
@@ -149,11 +179,15 @@ internal sealed class FarmTicker : IDisposable
     private void Refresh()
     {
         key = client.IsLoggedIn ? ActivityReader.Key(player.ContentId) : "";
-        var session = key.Length == 0 ? null : FarmStore.Get(key, directory);
+        HighlightPlan.Connected = key;
+        var now = DateTimeOffset.UtcNow;
+        // An expired session (6 h without a change of the tracked inventory, or a new game day) is removed here and now.
+        var session = key.Length == 0 ? null : FarmStore.GetActive(key, directory, now, out _);
         if (session is null)
         {
             Remove();
             HighlightPlan.Farm = null;
+            lastSignature = null;
             return;
         }
         Loc.Lang = session.Lang;
@@ -164,14 +198,29 @@ internal sealed class FarmTicker : IDisposable
         foreach (var slot in inventory.GetInventoryItems(GameInventoryType.EquippedItems))
             if (slot.BaseItemId != 0)
                 worn.Add(slot.BaseItemId);
+        HashSet<uint>? gearset = null;
+        try
+        {
+            gearset = NettoyageModule.ReadGearsetItems();
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            // Gear sets unreadable this time: nothing held back.
+        }
         var gained = FarmCalc.Candidates(session, FarmCalc.Held(LiveCharacter.ReadSellableStacks(inventory)), worn, id => items.GetRowOrDefault(id),
-            sealsByLevel.Value, FarmCalc.DutyLevel(catalog, session));
+            sealsByLevel.Value, FarmCalc.DutyLevel(catalog, session), gearset);
         var report = FarmCalc.Report(gained, id => items.GetRowOrDefault(id), sealsByLevel.Value, FarmStore.Price);
         var seals = session.SealItem == 0 ? 0 : HeldOf(GameInventoryType.Currency, session.SealItem);
-        if (session.SealStart < 0 && session.SealItem != 0)   // session d'avant ce calcul : on part du solde actuel
-            FarmStore.Put(key, session = session with { SealStart = seals }, directory);
-        var earned = session.SealStart < 0 ? 0 : seals - session.SealStart;
         var gils = HeldOf(GameInventoryType.Currency, 1);
+        // Seals earned = the rises of the balance only (spending seals never lowers it).
+        session = FarmStore.Update(key, directory, current => FarmCalc.AdvanceSeals(current, seals)) ?? session;
+        // Tracked inventory changed: the idle clock restarts.
+        var signature = key + "|" + string.Join(',', report.Lines.Select(line => $"{line.Id}{(line.Hq ? "h" : "")}x{line.Quantity}")) + "|" + seals
+            + (session.Counter == FarmCompteur.Gils ? "|" + gils : "");
+        if (lastSignature is not null && signature != lastSignature)
+            session = FarmStore.Update(key, directory, current => current with { LastChanged = now }) ?? session;
+        lastSignature = signature;
+        var earned = session.SealEarned;
         HighlightPlan.Farm = paused ? null : report.Plan();
         entry.Shown = true;
         if (paused)
@@ -193,8 +242,8 @@ internal sealed class FarmTicker : IDisposable
         }
         else
         {
-            if (session.SealItem != 0 && session.SealStart >= 0)
-                lines.Add(Loc.F("Sceaux gagnés depuis le départ (livraisons comprises) : {0}", FarmCalc.Signed(HeldOf(GameInventoryType.Currency, session.SealItem) - session.SealStart)));
+            if (session.SealItem != 0)
+                lines.Add(Loc.F("Sceaux gagnés pendant le farm : {0}", FarmCalc.Signed(session.SealEarned)));
             lines.Add(Loc.F("Encore à livrer : {0} pièce(s) ≈ {1} sceaux (tout le set livrable du donjon, sacs et arsenal) · {2} à vendre au PNJ.", report.SealItems, FarmCalc.Number(report.Seals), report.SellItems));
             lines.AddRange(report.Lines.Where(line => line.Target == "sceaux").Take(3).Select(line => Loc.F("  {0} ×{1} · {2}", line.Name, line.Quantity, FarmCalc.Number(line.Seals))));
             if (session.SealItem != 0 && session.Cap is { } cap)

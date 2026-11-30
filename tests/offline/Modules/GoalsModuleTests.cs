@@ -20,6 +20,9 @@ internal static class GoalsModuleTests
             var now = new DateTimeOffset(2026, 11, 28, 14, 30, 0, TimeSpan.Zero);
             GuideReply Suivi(string query) => Expect.Run(catalog, player, "suivi", query, now: now, storage: folder);
 
+            var unreadGoal = Expect.Run(catalog, new TestCharacter { Key = "" }, "suivi", "ajoute gils 5", now: now, storage: folder);
+            Expect.That(!unreadGoal.Ok && Expect.Text(unreadGoal).Contains("Personnage non lu") && !File.Exists(Path.Combine(folder, "suivi", "inconnu.json")),
+                "suivi : personnage non lu, rien n'est écrit sous « inconnu »");
             Expect.That(Suivi("").Lines[0].StartsWith("Aucun objectif"), "sans objectif, la réponse explique comment en ajouter");
             Expect.That(Suivi("ajoute gils 1000000").Ok, "objectif de gils ajouté");
             Expect.That(Suivi("ajoute niveau faucheur 100").Ok, "objectif de niveau ajouté (nom du job en français)");

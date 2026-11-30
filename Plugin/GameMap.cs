@@ -21,6 +21,14 @@ internal sealed unsafe class GameMap(IFramework framework) : IMapDisplay
     {
         if (pins.Count == 0)
             return "Aucun point à marquer.";
+        // Same guard as the farm: nothing is opened or written in a duty, during a zone change or a cutscene.
+        if (FarmModule.OpenBlocker() is { } blocked)
+            return blocked switch
+            {
+                "en instance" => "Carte non ouverte : tu es en instance. Réessaie une fois sorti.",
+                "changement de zone" => "Carte non ouverte : changement de zone en cours. Réessaie dans un instant.",
+                _ => "Carte non ouverte : cinématique en cours. Réessaie à la fin.",
+            };
         if (AgentMap.Addresses.SetFlagMapMarker.Value == 0 || AgentMap.Addresses.OpenMap.Value == 0)
             return "Les fonctions de carte du jeu sont introuvables pour cette version. Mets Dalamud à jour.";
         var agent = AgentMap.Instance();
