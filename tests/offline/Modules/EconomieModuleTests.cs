@@ -122,7 +122,10 @@ internal static class EconomieModuleTests
         // Whole listings only: 25 + 99 units with max 114 (38 per day × 3 days) is never cut to 114.
         var busy = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 38, 7), new() { [homeId] = Now.AddHours(-1) });
         var lots = ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 600, 25, 750), Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings).Result;
-        Expect.That(lots is { Units: 25 } && Math.Abs(lots.Cost - 25 * 630) < 1e-6, $"le lot de 99 dépasse la quantité restante (114 − 25) : sauté, jamais coupé : {lots}");
+        Expect.That(lots is { Units: 99 } && Math.Abs(lots.Cost - 99 * 640) < 1e-6, $"25 + 99 dépasse 114 : la meilleure combinaison de lots entiers est le lot de 99 seul, jamais 114 coupé : {lots}");
+        // Best combination, not first fit: 10 + 30 + 60 all fit 114 units but not the 60 000 budget → 30 + 60 (90 units).
+        var combo = ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 600, 10, 300), Listing(dcWorld, "Louisoix", 601, 30, 901.5), Listing(dcWorld, "Louisoix", 602, 60, 1806)], buyUploads, settings with { Budget = 60000 }).Result;
+        Expect.That(combo is { Units: 90 }, $"meilleure combinaison de lots entiers sous le budget (30 + 60) : {combo}");
         var whole = ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings).Result;
         Expect.That(whole is { Units: 99 } && Math.Abs(whole.Cost - 99 * 640) < 1e-6, $"une annonce de 99 est achetée entière : {whole}");
         Expect.That(ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 600, 25, 750), Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings with { Budget = 20000 }).Result is { Units: 25 },
