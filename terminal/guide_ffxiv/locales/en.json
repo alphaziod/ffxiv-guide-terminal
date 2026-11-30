@@ -294,6 +294,7 @@
  "Farme l’équipement d’un donjon (ex. Château de Doma) pour la livraison experte : ouvre la mission, compte les sceaux obtenus. farm DONJON · farm stop · farm etat": "Farms a dungeon's gear (e.g. Doma Castle) for the expert delivery: opens the duty, counts the seals obtained. farm DUNGEON · farm stop · farm etat",
  "Farms (démarrer / en cours)": "Farms (start / running)",
  "Farms disponibles ({n})": "Available farms ({n})",
+ "Farms illimités ({n})": "Unlimited farms ({n})",
  "Favori": "Favorite",
  "Favori ajouté à l’accueil.": "Favorite added to the home.",
  "Favori retiré.": "Favorite removed.",

@@ -27,6 +27,10 @@ internal static class FarmModuleTests
             "farm : « craft-<objet> » ouvre la recette de cet objet et le cible : " + craft);
         Expect.That(FarmPlans.Find(catalog, "recolte-5106")?.Ouverture.Type == FarmOuvertureType.Recolte, "farm : « recolte-<objet> » ouvre le carnet de récolte");
         Expect.That(FarmPlans.Find(catalog, "craft-999999999") is null, "farm : un objet inexistant ne donne pas de plan");
+        // Menu Farm : seulement l'illimité (Doma, ALÉA, butin sans synchro, arbitrage, craft/récolte), pas les activités limitées.
+        Expect.That(FarmPlans.Find(catalog, "doma")!.Illimite && alea!.Illimite && craft!.Illimite, "farm : Doma, ALÉA et craft sont illimités");
+        Expect.That(FarmPlans.Find(catalog, "roulettes") is { Illimite: false } && FarmPlans.Find(catalog, "mandats") is { Illimite: false },
+            "farm : missions aléatoires et mandats (limités) ne sont pas dans le menu illimité");
 
         // Obtained = current - start (never negative, per item and quality, worn items left out).
         FarmStack[] start = [new(100, false, 3), new(200, false, 1), new(300, true, 2)];

@@ -52,8 +52,9 @@ internal static class Ouvrir
 /// <param name="Ouverture">What to open at the start.</param>
 /// <param name="ObjetsCibles">Items to colour and count; null or empty = every obtained item that sells or can be delivered.</param>
 /// <param name="Etapes">"To go fast" sentences, French (catalogue keys), printed by `farm &lt;id&gt;`.</param>
+/// <param name="Illimite">Farmable en boucle, sans limite quotidienne / hebdomadaire / d'allocation : seuls ceux-là sont dans le menu Farm.</param>
 internal sealed record FarmPlan(string Id, string Nom, FarmCompteur Compteur, FarmOuverture Ouverture,
-    IReadOnlyList<uint>? ObjetsCibles = null, IReadOnlyList<string>? Etapes = null);
+    IReadOnlyList<uint>? ObjetsCibles = null, IReadOnlyList<string>? Etapes = null, bool Illimite = false);
 
 /// <summary>Source of plans found by reflection (parameterless constructor).</summary>
 internal interface IFarmPlanProvider
@@ -72,7 +73,7 @@ internal static class FarmPlans
         "Lance la recherche toi-même dans la fenêtre ouverte : le plugin ne clique jamais sur « S’inscrire ».",
         "À chaque passage, ramasse tout l’équipement : les pièces vertes et bleues se livrent en livraison experte.",
         "Sacs pleins : va chez le sergent de ta Grande Compagnie et livre les objets surlignés en rouge, une ligne après l’autre.",
-    ]);
+    ], Illimite: true);
 
     internal static void Register(FarmPlan plan)
     {

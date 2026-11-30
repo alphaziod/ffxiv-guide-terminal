@@ -294,6 +294,7 @@
  "Farme l’équipement d’un donjon (ex. Château de Doma) pour la livraison experte : ouvre la mission, compte les sceaux obtenus. farm DONJON · farm stop · farm etat": "ダンジョン（例：ドマ城）の装備を高難度納品用に周回：コンテンツを開き、獲得シールを集計します。farm ダンジョン名 · farm stop · farm etat",
  "Farms (démarrer / en cours)": "ファーム（開始／進行中）",
  "Farms disponibles ({n})": "開始できるファーム ({n})",
+ "Farms illimités ({n})": "無制限ファーム ({n})",
  "Favori": "お気に入り",
  "Favori ajouté à l’accueil.": "ホームにお気に入りを追加しました。",
  "Favori retiré.": "お気に入りから外しました。",

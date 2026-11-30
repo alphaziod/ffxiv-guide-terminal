@@ -18,6 +18,9 @@ internal sealed partial class FarmGilsPlanProvider : IFarmPlanProvider
         ("arbitrage", "Arbitrage entre mondes"), ("butin-desync", "Butin de donjons sans synchronisation"), ("cartes-desync", "Cartes sans synchronisation"),
     ];
 
+    // Sans limite de temps ni d'allocation : on peut les enchaîner en boucle (les autres ont une limite quotidienne / hebdomadaire).
+    private static readonly HashSet<string> Unlimited = ["alea", "butin-desync", "arbitrage"];
+
     public IEnumerable<FarmPlan> Plans(GameCatalog data) => Fixed.Select(f => Convert(FarmGilsPlans.For(f.Id, Loc.T(f.Name))));
 
     internal static FarmPlan Convert(FarmGilsPlan p) => new(p.Id, p.Name, FarmCompteur.Gils, p.Open.Kind switch
@@ -27,7 +30,8 @@ internal sealed partial class FarmGilsPlanProvider : IFarmPlanProvider
         FarmOpenKind.Recolte => Ouvrir.Recolte(p.Open.Id),
         FarmOpenKind.Carte => Ouvrir.Carte(p.Open.Territory, (float)p.Open.X, (float)p.Open.Y),
         _ => Ouvrir.Aucune,
-    }, p.TargetItems, p.Steps);
+    }, p.TargetItems, p.Steps,
+        Illimite: Unlimited.Contains(p.Id) || p.Id.StartsWith("craft-", StringComparison.Ordinal) || p.Id.StartsWith("recolte-", StringComparison.Ordinal));
 
     [GeneratedRegex(@"^\s*(craft|recolte)-(\d+)\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex Computed();

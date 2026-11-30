@@ -790,14 +790,14 @@ def farm_menu(reply) -> Presentation:
     data = reply.data
     rows = []
     for plan in data.get("plans") or []:
-        if not isinstance(plan, dict) or not plan.get("id"):
-            continue
+        if not isinstance(plan, dict) or not plan.get("id") or plan.get("illimite") is False:
+            continue   # le menu Farm ne montre que ce qui se farme en boucle (pas les activités quotidiennes / hebdomadaires)
         name = str(plan.get("nom") or plan["id"])
         counter = _("Sceaux") if plan.get("compteur") == "sceaux" else _("Gils")
         steps = [str(step) for step in plan.get("etapes") or []] or [_("Pas d’étapes pour ce farm.")]
         actions = [(_("Démarrer ce farm"), ("farmdonjon", str(plan["id"])), "open")]
         rows.append(row([name, counter, plan["id"]], name, steps, actions, [sortable(name), sortable(counter), sortable(plan["id"])]))
-    tables = [Table("plans", _("Farms disponibles ({n})", n=len(rows)), [_("Farm"), _("Compteur"), _("Id")], rows, drop=(2,))]
+    tables = [Table("plans", _("Farms illimités ({n})", n=len(rows)), [_("Farm"), _("Compteur"), _("Id")], rows, drop=(2,))]
     summary = Text(_("Aucun farm en cours. Choisis un farm, Entrée, puis « Démarrer ce farm »."), style="bold #f6c96b")
     if data.get("arrete"):
         summary = Text(_("Farm arrêté. Choisis le suivant, Entrée, puis « Démarrer ce farm »."), style="bold #f6c96b")

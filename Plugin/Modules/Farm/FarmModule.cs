@@ -213,11 +213,12 @@ internal sealed partial class FarmModule : IGuideModule
     }
 
     /// <summary>Every farm that can be started from the app menu: id, name, counter and quick steps.</summary>
-    private static object[] Menu(ModuleContext context) => [.. FarmPlans.All(context.Data).Select(plan => (object)new
+    private static object[] Menu(ModuleContext context) => [.. FarmPlans.All(context.Data).Where(plan => plan.Illimite).Select(plan => (object)new
     {
         id = plan.Id,
         nom = Loc.T(plan.Nom),
         compteur = plan.Compteur == FarmCompteur.Sceaux ? "sceaux" : "gils",
+        illimite = plan.Illimite,
         etapes = plan.Etapes?.Select(Loc.T).ToArray() ?? [],
     })];
 
