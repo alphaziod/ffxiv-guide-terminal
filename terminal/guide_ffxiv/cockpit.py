@@ -1115,6 +1115,10 @@ class Cockpit(App):
         if page.argv == ("nettoyage",) and page is self.page and self.alive:
             # After each manual sale the list must follow: re-read while the page stays open.
             self.set_timer(15, lambda: self.page is page and not page.loading and self.load(page))
+        if page.argv[:1] == ("farmdonjon",) and page is self.page and self.alive and page.replies \
+                and isinstance(page.replies[0].data, dict) and page.replies[0].data.get("actif"):
+            # Farm en cours : les objets obtenus se relisent tout seuls pendant que la page reste ouverte.
+            self.set_timer(10, lambda: self.page is page and not page.loading and self.load(page))
         if page.argv[:1] == ("cache",) and page.replies and isinstance(page.replies[0].data, dict):
             job = page.replies[0].data.get("job") or {}
             if job.get("enCours") and page is self.page:
@@ -1544,7 +1548,7 @@ class Cockpit(App):
         self.notify((reply.lines[0] if reply.lines else _("Note enregistrée.")) if reply.ok
                     else _("Échec : {reason}", reason=reply.lines[0] if reply.lines else _("pas de réponse")),
                     severity="information" if reply.ok else "error", timeout=5)
-        if reply.ok and self.page.kind == "result" and self.page.argv and (self.page.argv[0] in CHECKLIST_MODES or self.page.argv[:1] in (("liste",), ("nettoyage",), ("farmgils",))):
+        if reply.ok and self.page.kind == "result" and self.page.argv and (self.page.argv[0] in CHECKLIST_MODES or self.page.argv[:1] in (("liste",), ("nettoyage",), ("farmgils",), ("farmdonjon",))):
             self.load(self.page)
 
     # ----------------------------------------------------------------- fiches and text

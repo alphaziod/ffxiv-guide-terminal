@@ -24,7 +24,6 @@ internal sealed partial class CompagnieModule : IGuideModule
         if (company is < 1 or > 3)
             return GuideReply.Error(Loc.T("Ce personnage n’a rejoint aucune Grande Compagnie (le Maelstrom, l’ordre des Deux Vipères et les Immortels recrutent à partir de la quête de niveau 20)."));
         var companyName = data.Sheet<GrandCompany>().GetRowOrDefault(company)?.Name.ExtractText() ?? Loc.F("Grande Compagnie #{0}", company);
-        var ranks = data.Sheet<GrandCompanyRank>();
         var rank = character.GrandCompanyRank(company);
         var lines = new List<string>();
         if (rank is not { } current)
@@ -33,12 +32,7 @@ internal sealed partial class CompagnieModule : IGuideModule
             return GuideReply.Output([.. lines]);
         }
 
-        var snapshot = character.Activities;
-        var seals = snapshot?.Currencies.GetValueOrDefault(19 + company);
-        var tableCap = ranks.GetRowOrDefault((uint)current)?.MaxSeals;
-        // The cap read in game wins over the sheet value.
-        var detectedCap = snapshot?.GrandCompanySealCap is > 0 ? snapshot.GrandCompanySealCap : null;
-        var cap = detectedCap ?? (tableCap is > 0 ? (int?)tableCap : null);
+        var (seals, cap, detectedCap) = SealStatus(data, character, company, current);
         lines.Add(Loc.F("{0} — grade {1} ({2}) · détecté.", companyName, current, RankName(data, company, (uint)current)));
         var sealName = SystemeText.ItemName(data, 19 + company);
         lines.Add(seals is { } held
@@ -59,6 +53,17 @@ internal sealed partial class CompagnieModule : IGuideModule
                 promotion, escadron = squadron, achats = purchases,
             },
         };
+    }
+
+    /// <summary>Seals held and the rank's cap. The cap read in game wins over the sheet value (second flag: it was read in game).
+    /// Shared with the `farm` mode, which shows how many seals still fit.</summary>
+    internal static (int? Held, int? Cap, int? DetectedCap) SealStatus(GameCatalog data, ICharacter character, uint company, int rank)
+    {
+        var snapshot = character.Activities;
+        var held = snapshot?.Currencies.GetValueOrDefault(19 + company);
+        var tableCap = data.Sheet<GrandCompanyRank>().GetRowOrDefault((uint)rank)?.MaxSeals;
+        var detectedCap = snapshot?.GrandCompanySealCap is > 0 ? snapshot.GrandCompanySealCap : null;
+        return (held, detectedCap ?? (tableCap is > 0 ? (int?)tableCap : null), detectedCap);
     }
 
     /// <summary>French rank title. The sheet keeps one text per gender: both are shown when they differ.</summary>

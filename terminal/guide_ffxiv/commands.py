@@ -115,6 +115,9 @@ COMMANDS = {command.name: command for command in (
     core("hebdo", "Activités", "Échéances", "Hebdomadaires", "Khloé, livraisons, mémoquartz et autres activités"),
     core("reset", "Activités", "Échéances", "Remises à zéro", "Prochaines remises à zéro à l’heure locale"),
     core("farm", "Activités", "Répétables", "Farm illimité", "Contenus sans remise à zéro"),
+    module("farmdonjon", "Activités", "Répétables", "Farm de donjon",
+           "Farme l’équipement d’un donjon (ex. Château de Doma) pour la livraison experte : ouvre la mission, compte les sceaux obtenus. farm DONJON · farm stop · farm etat",
+           "DONJON OU stop"),
     core("activite", "Activités", "Répétables", "Fiche activité", "Consulter ou noter une activité", "NOM", required=True,
          options=(Option("fait", "Noter faite", dest="note", constant="fait", group="note"),
                   Option("annule", "Retirer les notes", dest="note", constant="annule", group="note"),
@@ -318,6 +321,10 @@ def sensitive(argv: tuple[str, ...] | list[str]) -> str:
                 else _("Ouvre la carte du jeu et remplace les marqueurs de Guide FFXIV."))
     if mode == "cache" and first in {"construire", "actualiser", "reconstruire", "annuler", "stop", "arreter"}:
         return _("Modifie le cache statique local ou sa construction.")
+    if mode == "farmdonjon" and first not in {"", "etat", "statut", "status"}:
+        if first in {"stop", "arret", "arrete", "arreter", "fin", "off"}:
+            return _("Arrête le mode farm : retire le point de départ, la barre d’info et les couleurs du farm.")
+        return _("Mémorise ton inventaire, ouvre la fenêtre de mission et règle les cases du jeu (le plugin ne clique jamais sur « S’inscrire »).")
     if mode == "suivi" and first not in {"", "liste", "list"}:
         return _("Modifie les objectifs locaux du personnage.")
     if mode == "activite" and (any(word in {"--fait", "--annule", "--plus-un"} for word in words)
@@ -327,7 +334,7 @@ def sensitive(argv: tuple[str, ...] | list[str]) -> str:
 
 
 def completions() -> list[str]:
-    values = {view.key for view in VIEWS} | {command for command, _text in UI_COMMANDS} | {"farm gils"}
+    values = {view.key for view in VIEWS} | {command for command, _text in UI_COMMANDS} | {"farm gils", "farm doma", "farm stop"}
     values.update(f"{cmd.name} {option.flag}" for cmd in COMMANDS.values() for option in cmd.options)
     values.update(f"{cmd.name} {option.flag} {choice}" for cmd in COMMANDS.values()
                   for option in cmd.options for choice in option.choices)
@@ -353,7 +360,7 @@ class Space:
 
 SPACES = (
     Space("accueil", "⌂", "Accueil", ()),
-    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "actualites", "evenements", "farm")),
+    Space("activites", "✓", "Activités", ("quotidien", "hebdo", "priorites", "reset", "actualites", "evenements", "farm", "farmdonjon")),
     Space("quetes", "✦", "Quêtes", ("autour ici", "journal", "zone ici", "zone toutes --bleues", "zone ici --rouges", "vol", "exploration",
                                     "contenus")),
     Space("combat", "⚔", "Combat", ("chasse", "endgame", "contenus donjons", "contenus defis", "contenus raids",
@@ -378,7 +385,7 @@ TAB_LABELS = {
     "collection coiffures": "Coiffures", "collection emotes": "Emotes", "collection orchestrions": "Orchestrions", "collection titres": "Titres", "collection cadres": "Cadres",
     "economie": "Conversions", "farmgils": "Farm de gils", "perf": "Performances", "ventes": "Mes annonces", "vente": "À vendre", "liste": "Ma liste", "nettoyage": "Nettoyage",
     "perso": "Profil", "cache statut": "Cache", "suivi": "Objectifs", "historique": "Relevés",
-    "autour ici": "Autour de moi", "evenements": "Fêtes en jeu", "farm": "Farm", "reset": "Échéances", "actualites": "Actualités",
+    "autour ici": "Autour de moi", "evenements": "Fêtes en jeu", "farm": "Farm", "farmdonjon": "Farm de donjon", "reset": "Échéances", "actualites": "Actualités",
 }
 
 

@@ -51,6 +51,15 @@ internal sealed partial class NettoyageModule : IGuideModule
 
     public IReadOnlyCollection<string> Modes => ["nettoyage"];
 
+    /// <summary>Seals of one expert delivery per item level (GCSupplyDutyReward).</summary>
+    internal static Dictionary<uint, int> SealsByLevel(Lumina.Excel.ExcelSheet<GCSupplyDutyReward> sheet) =>
+        sheet.ToDictionary(row => row.RowId, row => (int)row.SealsExpertDelivery);
+
+    /// <summary>Seals paid for one piece by the Grand Company expert delivery: green or blue gear only, null when it does not pay.
+    /// Shared with the `farm` mode so both always agree.</summary>
+    internal static int? ExpertSeals(Item row, IReadOnlyDictionary<uint, int> sealsByLevel) =>
+        row.EquipSlotCategory.RowId > 0 && row.Rarity is 2 or 3 && sealsByLevel.TryGetValue(row.LevelItem.RowId, out var perItem) && perItem > 0 ? perItem : null;
+
     internal sealed record Proposal(uint Id, string Name, bool Hq, int Quantity, int Slots, string[] Places, string Group,
         string Reason, double VendorTotal, double? MarketNet)
     {
@@ -77,7 +86,7 @@ internal sealed partial class NettoyageModule : IGuideModule
             .FirstOrDefault(row => row.Name.ExtractText() == "Teinture").RowId;
         var topLevel = character.JobLevels.Values.DefaultIfEmpty(0).Max();
         var (dresser, armoire, dresserNote) = GlamourStorage(context, snapshot?.Mirage);
-        var sealsByLevel = data.Sheet<GCSupplyDutyReward>().ToDictionary(row => row.RowId, row => (int)row.SealsExpertDelivery);
+        var sealsByLevel = SealsByLevel(data.Sheet<GCSupplyDutyReward>());
         var mountFarm = settings.Profil == "montures";
         var jobs = data.Sheet<ClassJob>();
 
@@ -126,7 +135,7 @@ internal sealed partial class NettoyageModule : IGuideModule
             var isGear = row.EquipSlotCategory.RowId > 0;
             var name = row.Name.ExtractText();
 
-            var seals = isGear && row.Rarity is 2 or 3 && sealsByLevel.TryGetValue(row.LevelItem.RowId, out var perItem) && perItem > 0 ? perItem : (int?)null;
+            var seals = ExpertSeals(row, sealsByLevel);
             var recycling = row.Desynth > 0 && row.ClassJobRepair.RowId > 0 && jobs.GetRowOrDefault(row.ClassJobRepair.RowId) is { } repair
                 ? Loc.F("désynthèse ({0})", repair.Name.ExtractText()) : row.AetherialReduce > 0 ? Loc.T("réduction éthérée") : null;
 

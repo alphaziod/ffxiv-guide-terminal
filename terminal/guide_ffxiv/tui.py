@@ -203,6 +203,8 @@ def plan_for(text: str, claude_ready: bool = False) -> Plan:
         words[0] = normalize(words[0])
         if words[0] == "farm" and len(words) > 1 and normalize(words[1]) == "gils":
             words = ["farmgils"] + words[2:]
+        elif words[0] == "farm" and len(words) > 1:
+            words = ["farmdonjon"] + words[1:]
         return Plan(" ".join(words), [words])
     key = normalize(text)
     # Long questions are better answered by Claude, which can combine several guide commands.

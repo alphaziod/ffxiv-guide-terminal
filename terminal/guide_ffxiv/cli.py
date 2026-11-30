@@ -88,6 +88,8 @@ def module_request(argv):
     mode, rest = argv[0], argv[1:]
     if mode == "farm" and rest[:1] == ["gils"]:
         mode, rest = "farmgils", rest[1:]
+    elif mode == "farm":   # farm doma · farm stop · farm etat
+        mode = "farmdonjon"
     command = COMMANDS[mode]
     declared = {option.key: option for option in command.options}
     index = 0
@@ -133,7 +135,7 @@ def main():
             print(f"ffxiv-guide {command.usage}\n\n{command.help}")
             sys.exit(0)
         return local_command(first, "--json" in argv, argv)
-    if (command and command.kind == "module") or (first == "farm" and argv[argv.index("farm") + 1:][:1] == ["gils"]):
+    if (command and command.kind == "module") or (first == "farm" and [word for word in argv[argv.index("farm") + 1:] if word != "--json"]):
         message, as_json = module_request(argv)
         return exchange(message, as_json, message["mode"])
     if "--coord" in sys.argv:
@@ -233,6 +235,8 @@ def assistant_read_only(message):
     words = re.findall(r"[^\W_]+", normalize(message["query"]))
     if mode == "carte" or (mode == "chasse" and (message.get("options") or {}).get("liste") != "true") \
             or (mode == "activite" and message.get("cible")):
+        return False
+    if mode == "farmdonjon" and words[:1] not in ([], ["etat"], ["statut"], ["status"]):
         return False
     if mode == "suivi" and words[:1] not in ([], ["liste"], ["list"]):
         return False

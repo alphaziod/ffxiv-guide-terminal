@@ -751,6 +751,35 @@ def cleanup(reply) -> Presentation:
     return Presentation("table", summary, tables, default="vendre", buttons=buttons)
 
 
+def farm_donjon(reply) -> Presentation:
+    """`farm` (mode farm d’un donjon) : objets obtenus depuis le départ, sceaux de livraison experte, bouton d’arrêt."""
+    data = reply.data
+    totals = data.get("totaux") or {}
+    rows = []
+    for item in data.get("objets") or []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("nom")) + (" HQ" if item.get("hq") else "")
+        target = {"sceaux": _("Livraison experte"), "vendre": _("PNJ")}.get(item.get("cible"), _("À vérifier"))
+        actions = [(_("Fiche de l’objet"), ("objet", str(item.get("id"))), "open"), (_("Prix par monde"), ("prix", str(item.get("id"))), "open")]
+        rows.append(row([name, item.get("quantite"), display(item.get("sceaux")) if item.get("sceaux") else "—",
+                         display(item.get("gilsPnj")) if item.get("cible") == "vendre" else "—", target],
+                        name, [_("Objet obtenu depuis le départ du farm. Rouge en jeu : à livrer ou à vendre.")], actions,
+                        [sortable(name), sortable(item.get("quantite") or 0), sortable(item.get("sceaux") or 0),
+                         sortable(item.get("gilsPnj") or 0), sortable(target)]))
+    tables = [Table("objets", _("Objets obtenus ({n})", n=len(rows)), [_("Objet"), _("Qté"), _("Sceaux"), _("PNJ"), _("Cible")], rows, drop=(4, 3))]
+    donjon = (data.get("donjon") or {}).get("nom") or "—"
+    summary = Text(_("Farm : {donjon}", donjon=donjon), style="bold #f6c96b")
+    summary.append(_("  ·  {n} objet(s)  ·  ≈ {sceaux} sceaux", n=totals.get("objets", 0), sceaux=display(totals.get("sceaux", 0))), style="bold #6fb6ff")
+    if totals.get("objetsPnj"):
+        summary.append(_("  ·  {n} à vendre au PNJ ≈ {gils} gils", n=totals["objetsPnj"], gils=display(totals.get("gilsPnj", 0))), style="#8d86a3")
+    notes = [line for line in reply.lines[1:] if not line.startswith("  ") and not line.startswith("Obtenu")]
+    if notes:
+        summary.append("\n" + "\n".join(notes), style="#8d86a3")
+    return Presentation("table", summary, tables, default="objets",
+                        buttons=[(_("Arrêter le farm"), ("farmdonjon", "stop"), "note")])
+
+
 def mission_fiche(reply) -> Presentation:
     """A duty: who can go (size, NPC support), how to unlock it, what it gives, with each value's source."""
     data = reply.data
@@ -1010,6 +1039,8 @@ def present(page_argv, replies, claude: bool = False, raw: bool = False) -> Pres
             return equipment(reply)
         if mode == "nettoyage" and isinstance(data, dict) and data.get("simulation"):
             return cleanup(reply)
+        if mode == "farmdonjon" and isinstance(data, dict) and data.get("actif") and "objets" in data:
+            return farm_donjon(reply)
         if mode == "mission" and isinstance(data, dict) and data.get("id"):
             return mission_fiche(reply)
         if mode == "autour" and isinstance(data, dict) and "categories" in data:

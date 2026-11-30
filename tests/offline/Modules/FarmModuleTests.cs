@@ -1,0 +1,63 @@
+// `farm`: duty search by name (four languages), "obtained = now - start", seal total, start / state / stop without the game.
+
+using GuideFFXIVTerminal;
+using Lumina.Excel.Sheets;
+
+internal static class FarmModuleTests
+{
+    internal static void Run(GameCatalog catalog)
+    {
+        // Search: "doma" finds Doma Castle (ContentFinderCondition), in French, English and with the accents dropped.
+        var found = FarmModule.FindDuties(catalog, "doma");
+        Expect.That(found.Length > 0, "farm : « doma » trouve au moins une mission");
+        var duty = FarmModule.Choose(catalog, "doma");
+        Expect.That(duty is not null && duty.Name.EndsWith("Château de Doma", StringComparison.Ordinal) && duty.ContentType == 2,
+            "farm : « doma » désigne le donjon Château de Doma : " + string.Join(" | ", found.Select(d => $"{d.Name}#{d.Id}")));
+        Expect.That(FarmModule.Choose(catalog, "doma castle")?.Id == duty!.Id && FarmModule.Choose(catalog, "CHATEAU de doma")?.Id == duty.Id,
+            "farm : le nom anglais et le nom sans accents trouvent la même mission");
+        var row = catalog.Sheet<ContentFinderCondition>().GetRow(duty.Id);
+        Expect.That(row.Name.ExtractText() == duty.Name, "farm : l’identifiant est bien celui de la feuille ContentFinderCondition");
+        Expect.That(FarmModule.FindDuties(catalog, "zzzzqqq").Length == 0, "farm : un nom inconnu ne trouve rien");
+
+        // Obtained = current - start (never negative, per item and quality, worn items left out).
+        FarmStack[] start = [new(100, false, 3), new(200, false, 1), new(300, true, 2)];
+        FarmStack[] now = [new(100, false, 5), new(200, false, 1), new(300, true, 1), new(300, false, 2), new(400, false, 1)];
+        var gained = FarmCalc.Gained(start, now);
+        Expect.That(gained.SequenceEqual([new(100, false, 2), new(300, false, 2), new(400, false, 1)]),
+            "farm : obtenus = actuel − départ : " + string.Join(" ", gained));
+        Expect.That(FarmCalc.Gained(start, now, new HashSet<uint> { 400 }).All(stack => stack.Item != 400), "farm : un objet porté n’est pas compté");
+
+        // Seals on an example: the same rule as `nettoyage` (green or blue gear that the expert delivery pays).
+        var items = catalog.Sheet<Item>();
+        var byLevel = NettoyageModule.SealsByLevel(catalog.Sheet<GCSupplyDutyReward>());
+        var paid = items.Where(item => !item.Name.IsEmpty && NettoyageModule.ExpertSeals(item, byLevel) is > 0).Take(2).ToArray();
+        var plain = items.First(item => !item.Name.IsEmpty && item.EquipSlotCategory.RowId == 0 && item.PriceLow > 0 && item.Rarity < 4 && !item.IsIndisposable);
+        var report = FarmCalc.Report([new(paid[0].RowId, false, 2), new(paid[1].RowId, true, 1), new(plain.RowId, false, 3)], id => items.GetRowOrDefault(id), byLevel);
+        var expected = NettoyageModule.ExpertSeals(paid[0], byLevel)!.Value * 2 + NettoyageModule.ExpertSeals(paid[1], byLevel)!.Value;
+        Expect.That(report.Seals == expected && report.SealItems == 3 && report.SellItems == 3 && report.Items == 6,
+            $"farm : total de sceaux {report.Seals} attendu {expected} ; objets {report.Items}");
+        var plan = report.Plan();
+        Expect.That(plan.Count == 3 && plan[(paid[0].RowId, false)] == Highlight.Seals && plan[(plain.RowId, false)] == Highlight.Sell,
+            "farm : surbrillance rouge des objets à livrer ou à vendre");
+
+        // Module: start, state, stop (in memory: no folder).
+        const string key = "farm000000000001";
+        var character = new TestCharacter
+        {
+            Key = key,
+            Holdings = [new InventoryStack(plain.RowId, 1, false, "sacs"), new InventoryStack(paid[0].RowId, 1, false, "servant")],
+        };
+        var started = Expect.Run(catalog, character, "farmdonjon", "doma");
+        Expect.That(started.Ok && started.Lines[0].Contains("Château de Doma") && Expect.Text(started).Contains("S’inscrire"), "farm doma démarre : " + Expect.Text(started));
+        Expect.That(FarmStore.Get(key, null)?.DutyId == duty.Id, "farm : le point de départ est enregistré");
+        character.Holdings.AddRange([new InventoryStack(paid[0].RowId, 2, false, "arsenal"), new InventoryStack(plain.RowId, 4, false, "sacs")]);
+        var state = Expect.Run(catalog, character, "farmdonjon");
+        var twice = FarmCalc.Number(NettoyageModule.ExpertSeals(paid[0], byLevel)!.Value * 2);
+        Expect.That(state.Ok && Expect.Text(state).Contains($"{twice} sceaux")
+                    && HighlightPlan.Farm?.ContainsKey((paid[0].RowId, false)) == true && HighlightPlan.Farm.ContainsKey((plain.RowId, false)),
+            "farm : l’état compte les objets obtenus depuis le départ : " + Expect.Text(state));
+        var stopped = Expect.Run(catalog, character, "farmdonjon", "stop");
+        Expect.That(stopped.Ok && FarmStore.Get(key, null) is null && HighlightPlan.Farm is null, "farm stop arrête le farm et retire les couleurs");
+        Expect.That(Expect.Run(catalog, character, "farmdonjon").Lines[0].Contains("Aucun farm"), "farm : sans farm, l’état le dit");
+    }
+}

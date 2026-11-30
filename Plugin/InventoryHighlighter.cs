@@ -31,7 +31,7 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         ["InventoryGrid0E", "InventoryGrid1E", "InventoryGrid2E", "InventoryGrid3E", "InventoryGrid0", "InventoryGrid1", "InventoryGrid2", "InventoryGrid3", "InventoryGrid"];
     private static readonly string[] OtherNames = ["ArmouryBoard", "InventoryBuddy", "InventoryBuddy2"];
 
-    private static IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? Plan => HighlightPlan.Current;
+    private static IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? Plan => HighlightPlan.Effective;
 
     private readonly IAddonLifecycle lifecycle;
     private readonly IGameInventory inventory;
@@ -198,7 +198,7 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         return icon;
     }
 
-    private static void Tint(AtkResNode* node, Highlight colour)
+    internal static void Tint(AtkResNode* node, Highlight colour)
     {
         (short r, short g, short b) = colour switch
         {
