@@ -266,7 +266,7 @@ def variants(name, rows, group="", *, form=False):
 
 
 VIEWS = (
-    *(View((cmd.name,), cmd.label, form=cmd.required) for cmd in COMMANDS.values() if cmd.name != "carte"),
+    *(View((cmd.name,), cmd.label_fr, form=cmd.required) for cmd in COMMANDS.values() if cmd.name != "carte"),
     *variants("zone", (("ici", "Zone actuelle"), ("toutes", "Bilan par zone et extension"),
                        ("toutes --bleues", "Quêtes bleues globales"), ("ici --rouges", "Quêtes bloquées ici"))),
     *variants("vol", (("ici", "Vents de la zone actuelle"),)),
