@@ -233,20 +233,55 @@ internal static class EconomieModuleTests
         // farmgils
         var everything = catalog.Graph.Quests.Keys.ToHashSet();
         var farmer = new TestCharacter { Levels = new() { [24] = 100, [16] = 100, [8] = 100 }, Expansion = 5, Company = 2, HomeWorld = homeId, CompletedQuests = everything, Snapshot = new ActivitySnapshot() };
-        string[] Methods(GuideReply reply) => reply.Lines.Where(line => line.StartsWith("  [")).ToArray();
+        string[] Labels = ["La plus rentable :", "La plus simple :", "Entre les deux :"];
+        string[] Methods(GuideReply reply) => reply.Lines.Where(line => Labels.Any(label => line.StartsWith("  " + label, StringComparison.Ordinal))).ToArray();
         var all = Expect.Run(catalog, farmer, "farmgils", "", market: fake, now: Now);
-        Expect.That(all.Ok && Methods(all).Length > 5 && all.Lines.Any(line => line.Contains("Arbitrage entre mondes")) && all.Lines.Any(line => line.Contains("Fabrication d’objets")) && all.Data is not null,
-            "farmgils liste les pistes : " + Expect.Text(all));
-        Expect.That(Methods(all).All(line => line.Contains("investissement :") && line.Contains("difficulté") && line.Contains("rendement") && line.Contains("prérequis") &&
-            (line.Contains("· garanti ·") || line.Contains("· marché ·") || line.Contains("· hasard ·"))), "chaque piste donne nature, investissement, difficulté, rendement, prérequis");
+        Expect.That(all.Ok && Methods(all).Length >= 3 && all.Lines.Contains("== Sans métier ==") && all.Lines.Contains("== Avec métier ==") && all.Data is not null,
+            "farmgils : sections sans métier et avec métier : " + Expect.Text(all));
+        var firstSection = all.Lines.SkipWhile(line => line != "== Sans métier ==").Skip(1).TakeWhile(line => !line.StartsWith("==", StringComparison.Ordinal)).ToArray();
+        Expect.That(Labels.All(label => firstSection.Count(line => line.StartsWith("  " + label, StringComparison.Ordinal)) == 1), "sans métier : exactement 3 étiquettes : " + Expect.Text(all));
+        Expect.That(Methods(all).All(line => line.Contains("effort")) && all.Lines.Count(line => line.StartsWith("      Activer : ffxiv-guide farm ")) == all.Lines.Count(line => line == "      Pour aller vite :"),
+            "chaque méthode donne l’effort, les étapes et la commande d’activation");
+        var stepsPerMethod = all.Lines.SkipWhile(line => line != "      Pour aller vite :").Skip(1).TakeWhile(line => line.StartsWith("        ", StringComparison.Ordinal)).Count();
+        Expect.That(stepsPerMethod is >= 3 and <= 5, "3 à 5 étapes : " + stepsPerMethod);
         var noCraft = Expect.Run(catalog, farmer, "farmgils", "", Options(("sans-craft", "true")), fake, now: Now);
-        Expect.That(noCraft.Ok && !noCraft.Lines.Any(line => line.Contains("Fabrication d’objets")) && noCraft.Lines.Any(line => line.Contains("Arbitrage entre mondes")), "--sans-craft retire l’artisanat");
+        Expect.That(noCraft.Ok && !noCraft.Lines.Any(line => line.StartsWith("-- " + catalog.Sheet<ClassJob>().GetRow(8).Name.ExtractText(), StringComparison.Ordinal)) && all.Lines.Any(line => line.StartsWith("-- " + catalog.Sheet<ClassJob>().GetRow(8).Name.ExtractText(), StringComparison.Ordinal)), "--sans-craft retire les artisans");
         var noLuck = Expect.Run(catalog, farmer, "farmgils", "", Options(("sans-luck", "true")), fake, now: Now);
-        Expect.That(noLuck.Ok && Methods(noLuck).Length > 0 && Methods(noLuck).All(line => !line.Contains("· hasard ·")), "--sans-luck retire le hasard");
+        Expect.That(noLuck.Ok && Methods(noLuck).Length > 0 && Methods(noLuck).All(line => !line.Contains("[") || !line.Contains("· hasard ·")) && !noLuck.Lines.Any(line => line.Contains("· hasard ·")), "--sans-luck retire le hasard");
         var soloOnly = Expect.Run(catalog, farmer, "farmgils", "", Options(("solo", "true")), fake, now: Now);
-        Expect.That(soloOnly.Ok && !soloOnly.Lines.Any(line => line.Contains("Cartes au trésor et donjons")) && Methods(soloOnly).Length < Methods(all).Length, "--solo retire ce qui demande un groupe");
+        Expect.That(soloOnly.Ok && !soloOnly.Lines.Any(line => line.Contains("Cartes au trésor et donjons")), "--solo retire ce qui demande un groupe");
         var desync = Expect.Run(catalog, farmer, "farmgils", "", Options(("desync", "true")), fake, now: Now);
-        Expect.That(desync.Ok && Methods(desync).Length == 2 && Methods(desync).All(line => line.Contains("désynchronisé")), "--desync ne garde que le désynchronisé : " + Expect.Text(desync));
+        Expect.That(desync.Ok && Methods(desync).Length == 3 && Methods(desync).All(line => line.Contains("désynchronisé")) && !desync.Lines.Contains("== Avec métier =="), "--desync ne garde que le désynchronisé : " + Expect.Text(desync));
+
+        // 3 labels: deterministic rule
+        FarmChoice Choice(string name, double perHour, int effort) => new(name, perHour, effort, 1, "", "", "", FarmGilsPlans.For("x-" + name, name));
+        var picked = FarmGilsRules.Pick([Choice("a", 1000, 8), Choice("b", 100, 1), Choice("c", 500, 2), Choice("d", 400, 4)])!;
+        Expect.That(picked.Best.Name == "a" && picked.Simplest.Name == "b" && picked.Middle.Name == "c", "règle des étiquettes : rentable=a, simple=b, entre les deux=c (500/2 > 400/4)");
+        Expect.That(FarmGilsRules.Pick([Choice("b", 200, 2), Choice("a", 200, 2)]) is { Best.Name: "a", Simplest.Name: "a" }, "égalité : tri par nom, résultat stable");
+        Expect.That(FarmGilsRules.Pick([]) is null, "aucune méthode : pas d’étiquette");
+
+        // avec métier: a crafter above the threshold is priced, one below is ignored
+        var jobMarket = new FakeMarketData();
+        var jobRecipes = catalog.Sheet<Recipe>().Where(recipe => recipe.CraftType.RowId == 0 && recipe.ItemResult.RowId > 0 && recipe.SecretRecipeBook.RowId == 0 && !recipe.IsExpert
+            && recipe.RecipeLevelTable.ValueNullable is { ClassJobLevel: > 75 and <= 90 } && TradeGuide.IsTradable(catalog.Sheet<Item>().GetRow(recipe.ItemResult.RowId))).GroupBy(recipe => recipe.ItemResult.RowId).Select(group => group.First()).Take(6).ToArray();
+        for (var index = 0; index < jobRecipes.Length; index++)
+        {
+            var recipe = jobRecipes[index];
+            jobMarket.Aggregated[(recipe.ItemResult.RowId, false)] = new(recipe.ItemResult.RowId, false, 9000 + index * 1000, 9000 + index * 1000, 9000, 4 + index, null, null, 0, Now);
+            foreach (var ingredient in recipe.Ingredient.Where(entry => entry.RowId is > 0 and < uint.MaxValue))
+                jobMarket.Aggregated[(ingredient.RowId, false)] = new(ingredient.RowId, false, 50, 50, 50, 20, 50, 50, 20, Now);
+        }
+        var crafter = new TestCharacter { Levels = new() { [8] = 90, [9] = 30 }, Expansion = 5, Company = 2, HomeWorld = homeId, CompletedQuests = everything, Snapshot = new ActivitySnapshot() };
+        var withJob = Expect.Run(catalog, crafter, "farmgils", "", market: jobMarket, now: Now);
+        var jobSection = withJob.Lines.SkipWhile(line => line != "== Avec métier ==").ToArray();
+        Expect.That(jobRecipes.Length >= 3 && withJob.Ok && jobSection.Any(line => line.StartsWith("-- ", StringComparison.Ordinal) && line.Contains("niv. 90")), "artisan niv. 90 : sous-section : " + Expect.Text(withJob));
+        var craftLines = jobSection.TakeWhile(line => !line.StartsWith("Métiers ignorés", StringComparison.Ordinal)).ToArray();
+        Expect.That(Labels.All(label => craftLines.Count(line => line.StartsWith("  " + label, StringComparison.Ordinal)) == 1) && craftLines.Any(line => line.Contains("(estimé)")) && craftLines.Any(line => line.Contains("Activer : ffxiv-guide farm craft-")),
+            "artisan : 3 étiquettes, « estimé », id craft-… : " + string.Join("\n", craftLines));
+        Expect.That(jobSection.Any(line => line.StartsWith("Métiers ignorés (niveau sous 50)", StringComparison.Ordinal) && line.Contains("niv. 30")) && jobSection.Count(line => line.StartsWith("-- ", StringComparison.Ordinal)) == 1,
+            "artisan niv. 30 ignoré et signalé : " + string.Join("\n", jobSection));
+        Expect.That(jobMarket.Requests <= 6, "appels Universalis bornés : " + jobMarket.Requests);
+
         Expect.That(!Expect.Run(catalog, new TestCharacter { HomeWorld = homeId }, "farmgils", "", market: fake).Ok, "farmgils exige la lecture des activités");
 
         // economie: unlock conditions and real quantities

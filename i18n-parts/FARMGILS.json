@@ -1,0 +1,540 @@
+{
+ "plugin": {
+  "Ouvre le carnet de fabrication ({0}) et cherche « {1} ».": {
+   "en": "Open the crafting log ({0}) and search for \"{1}\".",
+   "de": "Öffne das Handwerksnotizbuch ({0}) und suche „{1}“.",
+   "ja": "製作手帳（{0}）を開き、「{1}」を検索する。"
+  },
+  "Achète les ingrédients ({0}) chez le PNJ ou au tableau des ventes, pour ≈ {1} fabrications.": {
+   "en": "Buy the ingredients ({0}) from the NPC or the market board, for about {1} crafts.",
+   "de": "Kaufe die Zutaten ({0}) beim NPC oder auf dem Marktbrett, für etwa {1} Herstellungen.",
+   "ja": "素材（{0}）をNPCかマーケットボードで買う。約{1}回分。"
+  },
+  "Fabrique en série en qualité normale ; évite de lancer une longue macro pour un gain de qualité inutile.": {
+   "en": "Craft in bulk at normal quality; do not run a long macro for useless quality.",
+   "de": "Stelle in Serie in normaler Qualität her; keine lange Makro für unnötige Qualität.",
+   "ja": "通常品質で量産する。無駄な品質のために長いマクロは使わない。"
+  },
+  "Mets en vente un peu sous le plus bas prix, par petits lots, et évite de casser le marché.": {
+   "en": "List slightly under the lowest price, in small batches, and avoid crashing the market.",
+   "de": "Biete knapp unter dem niedrigsten Preis an, in kleinen Mengen, und drücke den Markt nicht.",
+   "ja": "最安値より少し安く、少量ずつ出品し、相場を崩さない。"
+  },
+  "Passe en {0} et vérifie le niveau requis pour « {1} ».": {
+   "en": "Switch to {0} and check the level required for \"{1}\".",
+   "de": "Wechsle zu {0} und prüfe die nötige Stufe für „{1}“.",
+   "ja": "{0}に切り替え、「{1}」に必要なレベルを確認する。"
+  },
+  "Trouve un point de récolte : `ffxiv-guide objet {0}` donne les lieux.": {
+   "en": "Find a gathering point: `ffxiv-guide objet {0}` gives the locations.",
+   "de": "Finde einen Sammelpunkt: `ffxiv-guide objet {0}` nennt die Orte.",
+   "ja": "採集ポイントを探す：`ffxiv-guide objet {0}` で場所が分かる。"
+  },
+  "Ce point est chronométré : sois sur place à l’heure d’apparition, sinon passe au suivant.": {
+   "en": "This point is timed: be there at spawn time, otherwise move on.",
+   "de": "Dieser Punkt ist zeitgebunden: sei zur Erscheinungszeit da, sonst zieh weiter.",
+   "ja": "このポイントは時間限定。出現時刻に着くか、無理なら次へ。"
+  },
+  "Point normal sans horaire : enchaîne les nœuds proches sans te déplacer loin.": {
+   "en": "Normal point without schedule: chain nearby nodes without travelling far.",
+   "de": "Normaler Punkt ohne Zeitplan: reihe nahe Punkte aneinander, ohne weit zu reisen.",
+   "ja": "時間制限のない通常ポイント：近くのポイントを順に回り、遠出しない。"
+  },
+  "Vends par lots au tableau des ventes en dessous du plus bas prix ; ne vends pas plus que la demande du jour.": {
+   "en": "Sell in batches on the market board under the lowest price; do not sell more than the daily demand.",
+   "de": "Verkaufe in Mengen auf dem Marktbrett unter dem niedrigsten Preis; nicht mehr als die Tagesnachfrage.",
+   "ja": "最安値より下でまとめて出品する。1日の需要を超えて売らない。"
+  },
+  "Prends les contrats de chasse du jour chez le PNJ de ta compagnie.": {
+   "en": "Take the day's hunt bills from your company's NPC.",
+   "de": "Nimm die Tages-Jagdlisten beim NPC deiner Gesellschaft.",
+   "ja": "所属グランドカンパニーのNPCから本日の討伐手帳を受け取る。"
+  },
+  "Va dans les zones indiquées et tue seulement les cibles du contrat.": {
+   "en": "Go to the listed zones and kill only the bill's targets.",
+   "de": "Gehe in die genannten Gebiete und töte nur die Ziele der Liste.",
+   "ja": "指定エリアへ行き、手帳の対象だけを倒す。"
+  },
+  "Rends les contrats terminés d’un coup pour la récompense.": {
+   "en": "Hand in finished bills at once for the reward.",
+   "de": "Gib erledigte Listen auf einmal für die Belohnung ab.",
+   "ja": "完了した手帳をまとめて提出して報酬を受け取る。"
+  },
+  "Évite de commencer un contrat dont la zone est trop loin.": {
+   "en": "Avoid starting a bill whose zone is too far.",
+   "de": "Beginne keine Liste, deren Gebiet zu weit entfernt ist.",
+   "ja": "遠すぎるエリアの手帳は始めない。"
+  },
+  "Ouvre l’approvisionnement de ta compagnie et choisis l’objet demandé.": {
+   "en": "Open your company's provisioning and pick the requested item.",
+   "de": "Öffne die Versorgung deiner Gesellschaft und wähle den gewünschten Gegenstand.",
+   "ja": "グランドカンパニーの補給任務を開き、要求アイテムを選ぶ。"
+  },
+  "Fabrique ou récolte seulement ce qui est demandé.": {
+   "en": "Craft or gather only what is requested.",
+   "de": "Stelle nur das Verlangte her oder sammle es.",
+   "ja": "要求されたものだけを製作・採集する。"
+  },
+  "Livre l’objet au PNJ d’approvisionnement.": {
+   "en": "Deliver the item to the provisioning NPC.",
+   "de": "Gib den Gegenstand beim Versorgungs-NPC ab.",
+   "ja": "補給担当NPCにアイテムを納品する。"
+  },
+  "Évite de livrer de la qualité normale si le PNJ demande de la haute qualité.": {
+   "en": "Avoid handing in normal quality if the NPC wants high quality.",
+   "de": "Gib keine normale Qualität ab, wenn der NPC hohe Qualität verlangt.",
+   "ja": "高品質を求められたら通常品質を納品しない。"
+  },
+  "Récolte une carte au trésor avec ton récolteur.": {
+   "en": "Gather a treasure map with your gatherer.",
+   "de": "Sammle eine Schatzkarte mit deinem Sammler.",
+   "ja": "採集職でお宝の地図を手に入れる。"
+  },
+  "Lis-la à l’endroit indiqué par la carte.": {
+   "en": "Read it at the place the map shows.",
+   "de": "Lies sie an dem Ort, den die Karte zeigt.",
+   "ja": "地図が示す場所で読む。"
+  },
+  "Creuse sur place et ouvre le coffre.": {
+   "en": "Dig on the spot and open the chest.",
+   "de": "Grabe vor Ort und öffne die Truhe.",
+   "ja": "その場所で掘り、宝箱を開ける。"
+  },
+  "Évite de la lire sans avoir de quoi la finir : elle est liée à son lieu.": {
+   "en": "Avoid reading it if you cannot finish it: it is tied to its place.",
+   "de": "Lies sie nicht, wenn du sie nicht beenden kannst: Sie ist an ihren Ort gebunden.",
+   "ja": "最後までできないなら読まない。場所に紐づいている。"
+  },
+  "Ouvre la cloche de ta maison et choisis les tâches des servants.": {
+   "en": "Open your house's bell and choose the retainers' tasks.",
+   "de": "Öffne die Klingel deines Hauses und wähle die Aufgaben der Gehilfen.",
+   "ja": "自宅のベルを開き、リテイナーのベンチャーを選ぶ。"
+  },
+  "Lance des tâches longues avant de t’absenter.": {
+   "en": "Start long tasks before leaving.",
+   "de": "Starte lange Aufgaben, bevor du dich entfernst.",
+   "ja": "離れる前に長いベンチャーを出しておく。"
+  },
+  "Récupère le butin au retour et vends-le.": {
+   "en": "Collect the loot on return and sell it.",
+   "de": "Hole die Beute bei der Rückkehr ab und verkaufe sie.",
+   "ja": "戻ったら戦利品を回収して売る。"
+  },
+  "Évite de laisser des servants inactifs.": {
+   "en": "Avoid leaving retainers idle.",
+   "de": "Lass keine Gehilfen untätig.",
+   "ja": "リテイナーを遊ばせない。"
+  },
+  "Prends les mandats du jour chez le PNJ de mandats.": {
+   "en": "Take the day's leves from the leve NPC.",
+   "de": "Nimm die Tages-Mandate beim Mandats-NPC.",
+   "ja": "本日の依頼をリーヴNPCから受ける。"
+  },
+  "Fabrique ou récolte les objets demandés.": {
+   "en": "Craft or gather the requested items.",
+   "de": "Stelle die verlangten Gegenstände her oder sammle sie.",
+   "ja": "要求アイテムを製作・採集する。"
+  },
+  "Rends les mandats d’un coup.": {
+   "en": "Hand in the leves at once.",
+   "de": "Gib die Mandate auf einmal ab.",
+   "ja": "リーヴをまとめて納品する。"
+  },
+  "Évite les mandats dont les objets sont trop chers à produire.": {
+   "en": "Avoid leves whose items cost too much to produce.",
+   "de": "Meide Mandate, deren Gegenstände zu teuer herzustellen sind.",
+   "ja": "製作費が高すぎるリーヴは避ける。"
+  },
+  "Prends les livraisons de la compagnie.": {
+   "en": "Take the company deliveries.",
+   "de": "Nimm die Lieferungen der Gesellschaft.",
+   "ja": "カンパニーの納品依頼を受ける。"
+  },
+  "Prépare les objets demandés en une seule session.": {
+   "en": "Prepare the requested items in a single session.",
+   "de": "Bereite die verlangten Gegenstände in einer Sitzung vor.",
+   "ja": "要求アイテムを1回で準備する。"
+  },
+  "Livre-les d’un coup.": {
+   "en": "Deliver them at once.",
+   "de": "Gib sie auf einmal ab.",
+   "ja": "まとめて納品する。"
+  },
+  "Évite de fabriquer à perte : compare avec `transfo`.": {
+   "en": "Avoid crafting at a loss: compare with `transfo`.",
+   "de": "Stelle nicht mit Verlust her: vergleiche mit `transfo`.",
+   "ja": "赤字で作らない：`transfo` で比較する。"
+  },
+  "Ouvre le journal de chasse élite de ta compagnie.": {
+   "en": "Open your company's elite hunt log.",
+   "de": "Öffne das Elite-Jagdbuch deiner Gesellschaft.",
+   "ja": "グランドカンパニーのエリート手配書を開く。"
+  },
+  "Rejoins le groupe à l’endroit de l’apparition.": {
+   "en": "Join the group at the spawn spot.",
+   "de": "Schließe dich der Gruppe am Erscheinungsort an.",
+   "ja": "出現場所でパーティに合流する。"
+  },
+  "Tue la cible et récupère la récompense.": {
+   "en": "Kill the target and collect the reward.",
+   "de": "Töte das Ziel und hole die Belohnung.",
+   "ja": "対象を倒して報酬を受け取る。"
+  },
+  "Évite d’y aller seul : la cible demande un groupe.": {
+   "en": "Avoid going alone: the target needs a group.",
+   "de": "Geh nicht allein: Das Ziel braucht eine Gruppe.",
+   "ja": "一人で行かない：対象はパーティ向け。"
+  },
+  "Ouvre le journal des défis.": {
+   "en": "Open the challenge log.",
+   "de": "Öffne das Herausforderungsbuch.",
+   "ja": "チャレンジログを開く。"
+  },
+  "Choisis les défis réalisables en une session.": {
+   "en": "Pick the challenges you can finish in one session.",
+   "de": "Wähle Herausforderungen, die in einer Sitzung machbar sind.",
+   "ja": "1回で終えられるチャレンジを選ぶ。"
+  },
+  "Réclame la récompense après chaque défi.": {
+   "en": "Claim the reward after each challenge.",
+   "de": "Hole die Belohnung nach jeder Herausforderung ab.",
+   "ja": "チャレンジごとに報酬を受け取る。"
+  },
+  "Évite les défis qui demandent un groupe complet.": {
+   "en": "Avoid challenges that need a full group.",
+   "de": "Meide Herausforderungen, die eine volle Gruppe brauchen.",
+   "ja": "フルパーティ必須のチャレンジは避ける。"
+  },
+  "Ouvre le menu de l’escadron.": {
+   "en": "Open the squadron menu.",
+   "de": "Öffne das Truppenmenü.",
+   "ja": "部隊メニューを開く。"
+  },
+  "Lance la mission prioritaire.": {
+   "en": "Start the priority mission.",
+   "de": "Starte die Prioritätsmission.",
+   "ja": "優先任務を開始する。"
+  },
+  "Récupère la récompense à la fin.": {
+   "en": "Collect the reward at the end.",
+   "de": "Hole die Belohnung am Ende ab.",
+   "ja": "終了時に報酬を受け取る。"
+  },
+  "Évite de la relancer avant la fin du temps imparti.": {
+   "en": "Avoid restarting it before the time limit ends.",
+   "de": "Starte sie nicht neu, bevor die Zeit abgelaufen ist.",
+   "ja": "制限時間が終わる前に再開しない。"
+  },
+  "Ouvre l’outil de mission et choisis la recherche de rôle.": {
+   "en": "Open the duty finder and pick the role search.",
+   "de": "Öffne den Inhaltssucher und wähle die Rollensuche.",
+   "ja": "コンテンツファインダーを開き、ロール募集を選ぶ。"
+  },
+  "Rejoins avec le rôle le plus demandé.": {
+   "en": "Join with the most wanted role.",
+   "de": "Tritt mit der gefragtesten Rolle bei.",
+   "ja": "需要の高いロールで参加する。"
+  },
+  "Termine la mission pour la récompense.": {
+   "en": "Finish the duty for the reward.",
+   "de": "Beende die Mission für die Belohnung.",
+   "ja": "報酬のためコンテンツを最後まで終える。"
+  },
+  "Évite de quitter en cours : le bonus est perdu.": {
+   "en": "Avoid leaving midway: the bonus is lost.",
+   "de": "Verlasse sie nicht vorzeitig: Der Bonus geht verloren.",
+   "ja": "途中で抜けない：ボーナスを失う。"
+  },
+  "Prends la carte au trésor de ton inventaire.": {
+   "en": "Take the treasure map from your inventory.",
+   "de": "Nimm die Schatzkarte aus deinem Inventar.",
+   "ja": "所持しているお宝の地図を取り出す。"
+  },
+  "Rends-toi à l’endroit lu sur la carte, en groupe si possible.": {
+   "en": "Go to the place read on the map, with a group if possible.",
+   "de": "Gehe zum Ort der Karte, wenn möglich in der Gruppe.",
+   "ja": "地図の場所へ、できればパーティで行く。"
+  },
+  "Ouvre le coffre ou le donjon de trésor.": {
+   "en": "Open the chest or the treasure dungeon.",
+   "de": "Öffne die Truhe oder den Schatzdungeon.",
+   "ja": "宝箱または宝物庫を開く。"
+  },
+  "Évite d’y aller seul si la carte demande un groupe.": {
+   "en": "Avoid going alone if the map needs a group.",
+   "de": "Geh nicht allein, wenn die Karte eine Gruppe verlangt.",
+   "ja": "地図がパーティ向けなら一人で行かない。"
+  },
+  "Ouvre l’outil de mission, onglet ALÉA.": {
+   "en": "Open the duty finder, tab for the daily extra roulette.",
+   "de": "Öffne den Inhaltssucher, Reiter der zusätzlichen Tagesroulette.",
+   "ja": "コンテンツファインダーの追加ルーレットのタブを開く。"
+  },
+  "Lance l’ALÉA du jour avec le rôle demandé.": {
+   "en": "Start today's roulette with the requested role.",
+   "de": "Starte die heutige Roulette mit der verlangten Rolle.",
+   "ja": "本日のルーレットを指定ロールで開始する。"
+  },
+  "Termine la mission pour la récompense et le bonus.": {
+   "en": "Finish the duty for the reward and the bonus.",
+   "de": "Beende die Mission für Belohnung und Bonus.",
+   "ja": "報酬とボーナスのためコンテンツを最後まで終える。"
+  },
+  "Évite de quitter avant la fin.": {
+   "en": "Avoid leaving before the end.",
+   "de": "Verlasse sie nicht vor dem Ende.",
+   "ja": "終了前に抜けない。"
+  },
+  "Ouvre l’outil de mission, onglet missions aléatoires.": {
+   "en": "Open the duty finder, random duties tab.",
+   "de": "Öffne den Inhaltssucher, Reiter Zufallsinhalte.",
+   "ja": "コンテンツファインダーのランダムタブを開く。"
+  },
+  "Prends d’abord les roulettes du jour pas encore faites.": {
+   "en": "Take first the day's roulettes not yet done.",
+   "de": "Nimm zuerst die heutigen Roulettes, die noch fehlen.",
+   "ja": "まず本日未達成のルーレットを選ぶ。"
+  },
+  "Termine chaque mission pour toucher le bonus.": {
+   "en": "Finish each duty to get the bonus.",
+   "de": "Beende jede Mission, um den Bonus zu erhalten.",
+   "ja": "各コンテンツを終えてボーナスを得る。"
+  },
+  "Lance `ffxiv-guide arbitrage --budget MONTANT`.": {
+   "en": "Run `ffxiv-guide arbitrage --budget AMOUNT`.",
+   "de": "Starte `ffxiv-guide arbitrage --budget BETRAG`.",
+   "ja": "`ffxiv-guide arbitrage --budget 金額` を実行する。"
+  },
+  "Achète l’objet sur le monde le moins cher.": {
+   "en": "Buy the item on the cheapest world.",
+   "de": "Kaufe den Gegenstand auf der günstigsten Welt.",
+   "ja": "最安のワールドでアイテムを買う。"
+  },
+  "Reviens sur ton monde et revends-le.": {
+   "en": "Come back to your world and resell it.",
+   "de": "Kehre auf deine Welt zurück und verkaufe ihn weiter.",
+   "ja": "自分のワールドに戻って転売する。"
+  },
+  "Évite les objets sans ventes régulières.": {
+   "en": "Avoid items without regular sales.",
+   "de": "Meide Gegenstände ohne regelmäßige Verkäufe.",
+   "ja": "定期的に売れないアイテムは避ける。"
+  },
+  "Choisis un ancien donjon avec `ffxiv-guide butin BOSS`.": {
+   "en": "Pick an old dungeon with `ffxiv-guide butin BOSS`.",
+   "de": "Wähle einen alten Dungeon mit `ffxiv-guide butin BOSS`.",
+   "ja": "`ffxiv-guide butin BOSS` で古いダンジョンを選ぶ。"
+  },
+  "Entre en désynchronisé.": {
+   "en": "Enter unsynced.",
+   "de": "Betritt ihn desynchronisiert.",
+   "ja": "コンテンツ解除で入る。"
+  },
+  "Ramasse le butin vendable à chaque boss.": {
+   "en": "Pick up the sellable loot at each boss.",
+   "de": "Sammle bei jedem Boss die verkäufliche Beute ein.",
+   "ja": "各ボスで売れる戦利品を拾う。"
+  },
+  "Évite les objets sans demande : vérifie avec `liquidite`.": {
+   "en": "Avoid items nobody wants: check with `liquidite`.",
+   "de": "Meide Gegenstände ohne Nachfrage: prüfe mit `liquidite`.",
+   "ja": "需要のないアイテムは避ける：`liquidite` で確認する。"
+  },
+  "Prends des cartes au trésor de ton inventaire.": {
+   "en": "Take treasure maps from your inventory.",
+   "de": "Nimm Schatzkarten aus deinem Inventar.",
+   "ja": "所持しているお宝の地図を取り出す。"
+  },
+  "Entre en désynchronisé dans le donjon de trésor.": {
+   "en": "Enter the treasure dungeon unsynced.",
+   "de": "Betritt den Schatzdungeon desynchronisiert.",
+   "ja": "宝物庫にコンテンツ解除で入る。"
+  },
+  "Ouvre les coffres et ramasse le butin.": {
+   "en": "Open the chests and pick up the loot.",
+   "de": "Öffne die Truhen und sammle die Beute ein.",
+   "ja": "宝箱を開けて戦利品を拾う。"
+  },
+  "Évite d’y aller sans groupe.": {
+   "en": "Avoid going without a group.",
+   "de": "Geh nicht ohne Gruppe.",
+   "ja": "パーティなしでは行かない。"
+  },
+  "Ouvre l’activité depuis `ffxiv-guide activite`.": {
+   "en": "Open the activity from `ffxiv-guide activite`.",
+   "de": "Öffne die Aktivität mit `ffxiv-guide activite`.",
+   "ja": "`ffxiv-guide activite` から活動を開く。"
+  },
+  "Suis les étapes indiquées par la méthode.": {
+   "en": "Follow the steps given by the method.",
+   "de": "Folge den Schritten der Methode.",
+   "ja": "方法に示された手順に従う。"
+  },
+  "Récupère la récompense, puis vends le butin.": {
+   "en": "Collect the reward, then sell the loot.",
+   "de": "Hole die Belohnung ab und verkaufe die Beute.",
+   "ja": "報酬を受け取り、戦利品を売る。"
+  },
+  "≈ {0} fabrications/h · {1} ingrédient(s){2}": {
+   "en": "≈ {0} crafts/h · {1} ingredient(s){2}",
+   "de": "≈ {0} Herstellungen/h · {1} Zutat(en){2}",
+   "ja": "約{0}回/時 · 素材{1}種{2}"
+  },
+  " dont {0} sous-recette(s)": {
+   "en": " including {0} sub-recipe(s)",
+   "de": " davon {0} Unterrezept(e)",
+   "ja": "（うち中間素材{0}種）"
+  },
+  "marge ≈ {0} par fabrication (vente {1} − ingrédients {2}, taxe {3} %) · {4} vente(s)/jour": {
+   "en": "margin ≈ {0} per craft (sale {1} − ingredients {2}, tax {3} %) · {4} sale(s)/day",
+   "de": "Marge ≈ {0} pro Herstellung (Verkauf {1} − Zutaten {2}, Steuer {3} %) · {4} Verkauf/Tag",
+   "ja": "利益 約{0}/回（売値{1} − 素材{2}、税{3}%）· 1日{4}件売れる"
+  },
+  "niv. {0} · ingrédients : {1}": {
+   "en": "lvl {0} · ingredients: {1}",
+   "de": "Stufe {0} · Zutaten: {1}",
+   "ja": "Lv{0} · 素材：{1}"
+  },
+  "≈ {0} récoltés/h, point chronométré": {
+   "en": "≈ {0} gathered/h, timed point",
+   "de": "≈ {0} gesammelt/h, zeitgebundener Punkt",
+   "ja": "約{0}個/時、時間限定ポイント"
+  },
+  "≈ {0} récoltés/h, point normal sans horaire": {
+   "en": "≈ {0} gathered/h, normal point without schedule",
+   "de": "≈ {0} gesammelt/h, normaler Punkt ohne Zeitplan",
+   "ja": "約{0}個/時、時間制限のない通常ポイント"
+  },
+  "{0} l’unité × {1} vente(s)/jour (taxe {2} %)": {
+   "en": "{0} each × {1} sale(s)/day (tax {2} %)",
+   "de": "{0} pro Stück × {1} Verkauf/Tag (Steuer {2} %)",
+   "ja": "単価{0} × 1日{1}件（税{2}%）"
+  },
+  "niv. {0}": {
+   "en": "lvl {0}",
+   "de": "Stufe {0}",
+   "ja": "Lv{0}"
+  },
+  "== Avec métier ==": {
+   "en": "== With a profession ==",
+   "de": "== Mit Beruf ==",
+   "ja": "== ジョブあり =="
+  },
+  "  marché non consulté (Universalis indisponible dans cette session ou monde inconnu) : pas de chiffres pour les métiers.": {
+   "en": "  market not consulted (Universalis unavailable in this session or unknown world): no figures for professions.",
+   "de": "  Markt nicht abgefragt (Universalis in dieser Sitzung nicht verfügbar oder Welt unbekannt): keine Zahlen für Berufe.",
+   "ja": "  マーケット未参照（この環境でUniversalisが使えないかワールド不明）：ジョブの数値なし。"
+  },
+  "{0} niv. {1}": {
+   "en": "{0} lvl {1}",
+   "de": "{0} Stufe {1}",
+   "ja": "{0} Lv{1}"
+  },
+  "-- {0} niv. {1} --": {
+   "en": "-- {0} lvl {1} --",
+   "de": "-- {0} Stufe {1} --",
+   "ja": "-- {0} Lv{1} --"
+  },
+  "  Universalis n’a pas répondu : aucun chiffre pour ce métier.": {
+   "en": "  Universalis did not answer: no figures for this profession.",
+   "de": "  Universalis hat nicht geantwortet: keine Zahlen für diesen Beruf.",
+   "ja": "  Universalisの応答なし：このジョブの数値はありません。"
+  },
+  "  aucune méthode rentable trouvée avec les prix du moment.": {
+   "en": "  no profitable method found with current prices.",
+   "de": "  Keine rentable Methode mit den aktuellen Preisen gefunden.",
+   "ja": "  現在の価格で儲かる方法は見つかりませんでした。"
+  },
+  "Métiers ignorés (niveau sous {0}) : {1}.": {
+   "en": "Professions ignored (level under {0}): {1}.",
+   "de": "Ignorierte Berufe (Stufe unter {0}): {1}.",
+   "ja": "無視したジョブ（Lv{0}未満）：{1}。"
+  },
+  "  aucun artisan ni récolteur de niveau {0} ou plus.": {
+   "en": "  no crafter or gatherer of level {0} or more.",
+   "de": "  Kein Handwerker oder Sammler ab Stufe {0}.",
+   "ja": "  Lv{0}以上の製作職・採集職はいません。"
+  },
+  "Prix et ventes par jour : Universalis sur ton monde, estimés (ils bougent) ; gils/h = marge × ventes réalistes sur 1 h de travail par jour.": {
+   "en": "Prices and sales per day: Universalis on your world, estimated (they move); gils/h = margin × realistic sales over 1 hour of work per day.",
+   "de": "Preise und Verkäufe pro Tag: Universalis auf deiner Welt, geschätzt (sie ändern sich); Gil/h = Marge × realistische Verkäufe bei 1 Stunde Arbeit pro Tag.",
+   "ja": "価格と1日の売上：自ワールドのUniversalis、推定（変動します）。ギル/時 = 利益 × 1日1時間作業での現実的な販売数。"
+  },
+  "La plus rentable": {
+   "en": "The most profitable",
+   "de": "Am rentabelsten",
+   "ja": "最も儲かる"
+  },
+  "La plus simple": {
+   "en": "The simplest",
+   "de": "Am einfachsten",
+   "ja": "最も簡単"
+  },
+  "Entre les deux": {
+   "en": "In between",
+   "de": "Dazwischen",
+   "ja": "中間"
+  },
+  "≈ {0} gils/h{1}": {
+   "en": "≈ {0} gils/h{1}",
+   "de": "≈ {0} Gil/h{1}",
+   "ja": "約{0}ギル/時{1}"
+  },
+  " (estimé)": {
+   "en": " (estimated)",
+   "de": " (geschätzt)",
+   "ja": "（推定）"
+  },
+  "non chiffré": {
+   "en": "not quantified",
+   "de": "nicht beziffert",
+   "ja": "数値なし"
+  },
+  "  {0} : {1} · {2} · {3} · effort {4}/10 · {5}": {
+   "en": "  {0}: {1} · {2} · {3} · effort {4}/10 · {5}",
+   "de": "  {0}: {1} · {2} · {3} · Aufwand {4}/10 · {5}",
+   "ja": "  {0}：{1} · {2} · {3} · 手間{4}/10 · {5}"
+  },
+  "      Pour aller vite :": {
+   "en": "      Quick steps:",
+   "de": "      Schnell erledigt:",
+   "ja": "      手早く進めるには："
+  },
+  "        {0}. {1}": {
+   "en": "        {0}. {1}",
+   "de": "        {0}. {1}",
+   "ja": "        {0}. {1}"
+  },
+  "      Activer : {0}": {
+   "en": "      Activate: {0}",
+   "de": "      Aktivieren: {0}",
+   "ja": "      有効化：{0}"
+  },
+  "Gils · 3 méthodes par section : la plus rentable (meilleurs gils/h estimés), la plus simple (moins d’étapes et de prérequis), entre les deux (meilleur gils/h par point d’effort){0}.": {
+   "en": "Gils · 3 methods per section: the most profitable (best estimated gils/h), the simplest (fewest steps and prerequisites), in between (best gils/h per effort point){0}.",
+   "de": "Gil · 3 Methoden pro Abschnitt: die rentabelste (beste geschätzte Gil/h), die einfachste (wenigste Schritte und Voraussetzungen), dazwischen (beste Gil/h pro Aufwandspunkt){0}.",
+   "ja": "ギル · 各セクション3方法：最も儲かる（推定ギル/時が最大）、最も簡単（手順と条件が最少）、中間（手間1点あたりのギル/時が最大）{0}。"
+  },
+  " · filtres : {0}": {
+   "en": " · filters: {0}",
+   "de": " · Filter: {0}",
+   "ja": " · フィルター：{0}"
+  },
+  "== Sans métier ==": {
+   "en": "== Without a profession ==",
+   "de": "== Ohne Beruf ==",
+   "ja": "== ジョブなし =="
+  },
+  "difficulté {0}": {
+   "en": "difficulty {0}",
+   "de": "Schwierigkeit {0}",
+   "ja": "難易度 {0}"
+  },
+  "[{0}] {1} · investissement : {2} · rendement {3} · prérequis : {4} ({5}) · {6}": {
+   "en": "[{0}] {1} · investment: {2} · yield {3} · prerequisite: {4} ({5}) · {6}",
+   "de": "[{0}] {1} · Investition: {2} · Ertrag {3} · Voraussetzung: {4} ({5}) · {6}",
+   "ja": "[{0}] {1} · 投資：{2} · 収益 {3} · 条件：{4}（{5}）· {6}"
+  }
+ },
+ "terminal": {}
+}
