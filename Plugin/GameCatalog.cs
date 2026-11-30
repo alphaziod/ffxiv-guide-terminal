@@ -8,6 +8,8 @@ using Lumina;
 using Lumina.Data;
 using Lumina.Excel;
 using Lumina.Excel.Sheets;
+using Lumina.Text.Payloads;
+using Lumina.Text.ReadOnly;
 
 namespace GuideFFXIVTerminal;
 
@@ -225,6 +227,78 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
     internal string? ClassJobAbbreviation(uint id) =>
         game.GetExcelSheet<ClassJob>(Language.English)?.GetRowOrDefault(id)?.Abbreviation.ExtractText();
 
+    /// <summary>
+    /// Text of a game string with its item/NPC references (noun and sheet macros) replaced by the name in the answer
+    /// language; ExtractText alone drops them and leaves a hole ("Obtenir  en participant…").
+    /// </summary>
+    internal string ResolveText(ReadOnlySeString text)
+    {
+        var result = new System.Text.StringBuilder();
+        foreach (var payload in text)
+        {
+            if (payload.Type == ReadOnlySePayloadType.Macro && payload.MacroCode is MacroCode.JaNoun or MacroCode.EnNoun or MacroCode.DeNoun or MacroCode.FrNoun or MacroCode.ChNoun or MacroCode.Sheet
+                && payload.TryGetExpression(out var sheetExpression, out var second, out var third, out var fourth)
+                && sheetExpression.TryGetString(out var sheetName))
+            {
+                var plainSheet = payload.MacroCode == MacroCode.Sheet;
+                var rowExpression = plainSheet ? second : third;
+                if (!rowExpression.TryGetUInt(out var rowId))
+                {
+                    result.Append(Loc.T("(objet inconnu)"));
+                    continue;
+                }
+                var article = plainSheet || !second.TryGetUInt(out var articleType) ? 2u : articleType;
+                var count = plainSheet || !fourth.TryGetUInt(out var amount) ? 1u : amount;
+                var name = NounName(sheetName.ExtractText(), rowId, article, count);
+                result.Append(name ?? Loc.F("(objet n° {0})", rowId));
+                continue;
+            }
+            var envelope = new byte[payload.EnvelopeByteLength];
+            payload.WriteEnvelopeTo(envelope);
+            result.Append(new ReadOnlySeString(envelope).ExtractText());
+        }
+        return result.ToString();
+    }
+
+    /// <summary>Name of an item, key item or NPC with its article (articleType 0 definite, 1 indefinite, 2 none), or null when unknown.</summary>
+    private string? NounName(string sheetName, uint rowId, uint articleType, uint count)
+    {
+        (string Singular, string Plural, string Name, bool Vowel, sbyte Gender)? noun = sheetName switch
+        {
+            "EventItem" => Sheet<EventItem>().GetRowOrDefault(rowId) is { } row ? (row.Singular.ExtractText(), row.Plural.ExtractText(), row.Name.ExtractText(), row.StartsWithVowel != 0, row.Article) : null,
+            "Item" => Sheet<Item>().GetRowOrDefault(rowId) is { } row ? (row.Singular.ExtractText(), row.Plural.ExtractText(), row.Name.ExtractText(), row.StartsWithVowel != 0, row.Article) : null,
+            "BNpcName" => Sheet<BNpcName>().GetRowOrDefault(rowId) is { } row ? (row.Singular.ExtractText(), row.Plural.ExtractText(), "", row.StartsWithVowel != 0, row.Article) : null,
+            "ENpcResident" => Sheet<ENpcResident>().GetRowOrDefault(rowId) is { } row ? (row.Singular.ExtractText(), row.Plural.ExtractText(), "", row.StartsWithVowel != 0, row.Article) : null,
+            _ => null,
+        };
+        if (noun is not { } found)
+            return null;
+        var plural = count > 1 && found.Plural.Length > 0;
+        var word = plural ? found.Plural : found.Singular;
+        if (word.Length == 0)
+            word = found.Name;
+        if (word.Length == 0)
+            return null;
+        switch (language)
+        {
+            case Language.French when articleType < 2:
+                return (plural, articleType) switch
+                {
+                    (true, 1) => "des " + word,
+                    (true, _) => "les " + word,
+                    (_, 1) => (found.Gender == 1 ? "une " : "un ") + word,
+                    _ => found.Vowel ? "l'" + word : (found.Gender == 1 ? "la " : "le ") + word,
+                };
+            case Language.English when articleType < 2:
+                return articleType == 1 ? (plural ? word : (found.Vowel ? "an " : "a ") + word) : "the " + word;
+            case Language.German:
+                // Singular carries declension tags such as "dubios[a] Notiz": the dictionary form (Name) avoids half-resolved text.
+                return found.Name.Length > 0 ? found.Name : word;
+            default:
+                return word;
+        }
+    }
+
     internal IEnumerable<string> ActiveObjectives(Quest quest, byte sequence)
     {
         var id = quest.Id.ExtractText();
@@ -256,7 +330,7 @@ internal sealed class GameCatalog(GameData game, string? supplementalPath = null
             var key = row.ReadStringColumn(0).ExtractText();
             var split = key.LastIndexOf("_TODO_", StringComparison.Ordinal);
             if (split >= 0 && int.TryParse(key.AsSpan(split + 6), NumberStyles.None, CultureInfo.InvariantCulture, out var slot))
-                textBySlot.TryAdd(slot, row.ReadStringColumn(1).ExtractText().Trim());
+                textBySlot.TryAdd(slot, ResolveText(row.ReadStringColumn(1)).Trim());
         }
         foreach (var (step, slot) in steps.Where(entry => entry.Step.ToDoCompleteSeq == next))
         {

@@ -556,6 +556,10 @@ var arcadion = catalog.Sheet<Quest>().GetRow(70825);
 var atThree = catalog.ActiveObjectives(arcadion, 3).ToArray();
 Check(atThree.Length == 1 && atThree[0].Contains("Solution Neuf") && atThree[0].Contains("Y 20.2"),
     "objectif du journal de la séquence en cours : " + string.Join(" | ", atThree));
+// Object named by a macro in the objective: quest 66740 ("Obtenir un morceau de papier décomposé en participant à l'ALÉA…").
+var paper = string.Join(" | ", catalog.ActiveObjectives(catalog.Sheet<Quest>().GetRow(66740), 2));
+Check(paper.StartsWith("Obtenir un morceau de papier décomposé en participant", StringComparison.Ordinal) && !paper.Contains("  "),
+    "objectif de quête avec objet résolu : " + paper);
 var atOne = catalog.ActiveObjectives(arcadion, 1).ToArray();
 Check(atOne.Length == 1 && atOne[0].Contains("Trois Queues"), "objectif de la séquence 1 : " + string.Join(" | ", atOne));
 // Languages of the Party Finder: answers AND game names follow the request; French again afterwards.

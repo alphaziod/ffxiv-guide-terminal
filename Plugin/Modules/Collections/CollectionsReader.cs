@@ -16,6 +16,14 @@ internal sealed partial class CollectionModule
     public object? ReadGame(GameReadContext context, GuideRequest request) => CollectionsReader.ReadCollections(context, null);
 }
 
+internal sealed partial class TripleTriadModule
+{
+    public void Prepare(GameCatalog data, GuideRequest request) => _ = CollectionCatalog.For(data);
+
+    /// <summary>Same read as `collection`, limited to the cards (Run reads the "cartes" entry).</summary>
+    public object? ReadGame(GameReadContext context, GuideRequest request) => CollectionsReader.ReadCollections(context, "cartes");
+}
+
 internal static class CollectionsReader
 {
     /// <summary>One part of one collection (game thread). Null ids: not readable with this game version.</summary>
