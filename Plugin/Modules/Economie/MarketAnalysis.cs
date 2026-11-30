@@ -188,16 +188,19 @@ internal static class ArbitrageEngine
             {
                 if (units >= maxUnits)
                     break;
+                if (listing.Quantity <= 0)
+                    continue;
                 // The tax is a separate field of the listing (not in the unit price): counted as extra cost, estimated at 5 % when absent.
                 var unitTax = listing.Tax is { } known ? known / Math.Max(1, listing.Quantity) : listing.Unit * IMarket.DefaultTax;
                 var unitCost = listing.Unit + unitTax;
                 if ((netUnit - unitCost) / unitCost < settings.MinMargin)
                     break;
-                var take = Math.Min(listing.Quantity, maxUnits - units);
+                // A listing is bought whole, never split: one over the remaining quantity or budget is skipped, the next ones are still tried.
+                var take = listing.Quantity;
+                if (take > maxUnits - units)
+                    continue;
                 if (settings.Budget > 0 && cost + take * unitCost > settings.Budget)
-                    take = (int)Math.Floor((settings.Budget - cost) / unitCost);
-                if (take <= 0)
-                    break;
+                    continue;
                 units += take;
                 cost += take * unitCost;
                 tax += take * unitTax;

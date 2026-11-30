@@ -108,17 +108,25 @@ internal static class EconomieModuleTests
         var home = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 3, 7), new() { [homeId] = Now.AddHours(-1) });
         var settings = new ArbitrageSettings(homeId, 0.05, 0.15, 0, Now);
         var buyUploads = new Dictionary<uint, DateTimeOffset> { [dcWorld] = Now.AddHours(-2), [farWorld] = Now.AddHours(-3) };
-        MarketListing[] offers = [Listing(dcWorld, "Louisoix", 600, 50, 1500), Listing(farWorld, "Odin", 550, 20, null)];
+        MarketListing[] offers = [Listing(dcWorld, "Louisoix", 600, 9, 270), Listing(farWorld, "Odin", 550, 9, null)];
         var good = ArbitrageEngine.Evaluate(100, false, home, offers, buyUploads, settings).Result;
         // 3 units/day × 3 days = 9 units. Odin: 550 + 5 % estimated tax = 577.5 per unit; resale min(median 1000, cheapest 1100) × 0.95 = 950.
         Expect.That(good is not null && good.BuyWorld == "Odin" && good.Units == 9 && Math.Abs(good.Cost - 9 * 577.5) < 1e-6 && Math.Abs(good.Revenue - 9 * 950) < 1e-6
             && Math.Abs(good.Profit - 9 * (950 - 577.5)) < 1e-6 && Math.Abs(good.Margin - (950 - 577.5) / 577.5) < 1e-9, $"bénéfice net d’un arbitrage : {good}");
         var louisoix = ArbitrageEngine.Evaluate(100, false, home, [offers[0]], buyUploads, settings).Result;
-        // Louisoix: tax 1 500 on 50 units = 30 per unit (field of the listing) → 630 per unit.
+        // Louisoix: tax 270 on 9 units = 30 per unit (field of the listing) → 630 per unit.
         Expect.That(louisoix is not null && Math.Abs(louisoix.Cost - 9 * 630) < 1e-6 && Math.Abs(louisoix.BuyTax - 270) < 1e-6 && Math.Abs(louisoix.Profit - (9 * 950 - 9 * 630)) < 1e-6,
             $"la taxe d’achat de l’annonce est comptée : {louisoix}");
         Expect.That(ArbitrageEngine.Evaluate(100, false, home, [offers[0]], buyUploads, settings with { SellTax = 0.03 }).Result!.Revenue > louisoix!.Revenue, "une taxe de vente plus basse augmente le revenu");
-        Expect.That(ArbitrageEngine.Evaluate(100, false, home, [offers[0]], buyUploads, settings with { Budget = 1300 }).Result is { Units: 2 }, "le budget limite les quantités (1 300 → 2 × 630)");
+        Expect.That(ArbitrageEngine.Evaluate(100, false, home, [Listing(dcWorld, "Louisoix", 600, 2, 60), Listing(dcWorld, "Louisoix", 600, 7, 210)], buyUploads, settings with { Budget = 1300 }).Result is { Units: 2 }, "le budget saute le lot qu’il ne couvre pas (1 300 → lot de 2 × 630, lot de 7 sauté)");
+        // Whole listings only: 25 + 99 units with max 114 (38 per day × 3 days) is never cut to 114.
+        var busy = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 38, 7), new() { [homeId] = Now.AddHours(-1) });
+        var lots = ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 600, 25, 750), Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings).Result;
+        Expect.That(lots is { Units: 25 } && Math.Abs(lots.Cost - 25 * 630) < 1e-6, $"le lot de 99 dépasse la quantité restante (114 − 25) : sauté, jamais coupé : {lots}");
+        var whole = ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings).Result;
+        Expect.That(whole is { Units: 99 } && Math.Abs(whole.Cost - 99 * 640) < 1e-6, $"une annonce de 99 est achetée entière : {whole}");
+        Expect.That(ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 600, 25, 750), Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings with { Budget = 20000 }).Result is { Units: 25 },
+            "budget insuffisant pour le lot de 99 : lot sauté, lot de 25 gardé");
         Expect.That(ArbitrageEngine.Evaluate(100, false, home, [Listing(dcWorld, "Louisoix", 900, 50, null)], buyUploads, settings).Rejection!.Contains("marge"), "marge insuffisante : rejeté");
         Expect.That(ArbitrageEngine.Evaluate(100, false, home, [Listing(dcWorld, "Louisoix", 600, 50, 0, hq: true)], buyUploads, settings).Rejection is not null, "la qualité HQ n’est pas mélangée à la NQ");
         var noSales = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 5_000_000, 1, null)], [], new() { [homeId] = Now });
@@ -132,7 +140,7 @@ internal static class EconomieModuleTests
         var aging = ArbitrageEngine.Evaluate(100, false, home, offers, new Dictionary<uint, DateTimeOffset> { [dcWorld] = Now.AddHours(-10), [farWorld] = Now.AddHours(-10) }, settings).Result!;
         Expect.That(aging.RiskNotes.Any(note => note.Contains("anciennes")) && aging.RiskNotes.Count > good!.RiskNotes.Count, "des relevés de plus de 6 h augmentent le risque");
         var wide = BookOf(100, "Cerberus", [], RegularSales("Cerberus", 1000, 3, 7).Select((sale, index) => sale with { Unit = index % 2 == 0 ? 400 : 1600 }), new() { [homeId] = Now });
-        Expect.That(ArbitrageEngine.Evaluate(100, false, wide, [Listing(dcWorld, "Louisoix", 100, 50, 0)], buyUploads, settings).Result!.RiskNotes.Any(note => note.Contains("dispers")), "la dispersion des prix est un risque");
+        Expect.That(ArbitrageEngine.Evaluate(100, false, wide, [Listing(dcWorld, "Louisoix", 100, 9, 0)], buyUploads, settings).Result!.RiskNotes.Any(note => note.Contains("dispers")), "la dispersion des prix est un risque");
 
         // ── commands over the fake market ─────────────────────────────────────────────────────────────────
         var pool = ArbitragePool.Ids(catalog);
@@ -148,8 +156,8 @@ internal static class EconomieModuleTests
         void Stock(uint id, IEnumerable<MarketSale> sales, DateTimeOffset buyUpload)
         {
             fake.Book[(scope.HomeName, id)] = BookOf(id, scope.HomeName, [Listing(homeId, scope.HomeName, 1100, 10, 550)], sales, new() { [homeId] = Now.AddHours(-1) });
-            fake.Book[(scope.DcName, id)] = BookOf(id, scope.DcName, [Listing(dcWorld, scope.DisplayName(dcWorld), 600, 50, 1500)], [], new() { [dcWorld] = buyUpload });
-            fake.Book[(scope.RegionName!, id)] = BookOf(id, scope.RegionName!, [Listing(farWorld, scope.DisplayName(farWorld), 550, 20, null)], [], new() { [farWorld] = buyUpload });
+            fake.Book[(scope.DcName, id)] = BookOf(id, scope.DcName, [Listing(dcWorld, scope.DisplayName(dcWorld), 600, 9, 270)], [], new() { [dcWorld] = buyUpload });
+            fake.Book[(scope.RegionName!, id)] = BookOf(id, scope.RegionName!, [Listing(farWorld, scope.DisplayName(farWorld), 550, 9, null)], [], new() { [farWorld] = buyUpload });
             fake.Sales[(scope.HomeName, id)] = BookOf(id, scope.HomeName, [], sales, new() { [homeId] = Now.AddHours(-1) });
         }
         Stock(a, RegularSales(scope.HomeName, 1000, 3, 7), Now.AddHours(-2));      // reliable

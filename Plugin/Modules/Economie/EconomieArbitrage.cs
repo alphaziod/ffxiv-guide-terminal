@@ -137,7 +137,7 @@ internal sealed partial class EconomieModule
             }
             verified.Add(new Verified(item, hq, first, Evaluate));
         }
-        return new Scan(pool.Length, prices.Count, verified, rejections, market.FailedRequests > failedBefore);
+        return new Scan(pool.Length, prices.Keys.Select(key => key.Item).Distinct().Count(), verified, rejections, market.FailedRequests > failedBefore);
     }
 
     private static double? Percent(string? text)
