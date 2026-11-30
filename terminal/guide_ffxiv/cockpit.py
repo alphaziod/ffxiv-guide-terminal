@@ -1117,7 +1117,11 @@ class Cockpit(App):
             self.set_timer(15, lambda: self.page is page and not page.loading and self.load(page))
         if page.argv[:1] == ("farmdonjon",) and page is self.page and self.alive and page.replies \
                 and isinstance(page.replies[0].data, dict) and page.replies[0].data.get("actif"):
-            # Farm en cours : les objets obtenus se relisent tout seuls pendant que la page reste ouverte.
+            # Farm en cours : les objets obtenus se relisent tout seuls pendant que la page reste ouverte. La relecture lit
+            # seulement l'ÉTAT (`farmdonjon etat`) : relancer la commande d'origine (`farmdonjon doma`) redémarrait le farm et
+            # rouvrait la fenêtre de mission du jeu toutes les 10 s (bug du 30/11).
+            if page.argv[1:2] and page.argv[1] not in ("etat", "statut", "status"):
+                page.argv = ("farmdonjon", "etat")
             self.set_timer(10, lambda: self.page is page and not page.loading and self.load(page))
         if page.argv[:1] == ("cache",) and page.replies and isinstance(page.replies[0].data, dict):
             job = page.replies[0].data.get("job") or {}

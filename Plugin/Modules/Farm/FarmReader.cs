@@ -25,6 +25,13 @@ internal sealed partial class FarmModule
     {
         if (Parse(request.Query) != Action.Start || !Choices.TryGetValue(request, out var choice) || choice.Plan is not { } plan)
             return null;
+        // Garde-fous (bug du 30/11 : la relecture de l'app relançait `farm doma` toutes les 10 s → fenêtre de mission rouverte en
+        // boucle, en instance aussi) : rien ne s'ouvre si ce farm tourne déjà, ni en instance, ni pendant un changement de zone.
+        if (FarmStore.Get(context.CharacterKey, context.StorageDirectory) is { } running && running.PlanId == plan.Id)
+            return null;
+        var conditions = FFXIVClientStructs.FFXIV.Client.Game.Conditions.Instance();
+        if (conditions != null && (conditions->BoundByDuty || conditions->BoundByDuty56 || conditions->BetweenAreas || conditions->BetweenAreas51))
+            return null;
         bool? unrestricted = null, levelSync = null;
         try
         {
