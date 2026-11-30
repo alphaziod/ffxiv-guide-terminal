@@ -125,15 +125,18 @@ internal sealed partial class EconomieModule
         ["alea"] = new("marché", "aucun", 2, false, true, false, false),
     };
 
-    /// <summary>Methods that are not tracked activities; none has a figure the plugin could compute without guessing.</summary>
-    private static readonly (string Name, FarmTraits Traits, string How, string Yield)[] ExtraMethods =
+    /// <summary>Methods that are not tracked activities; none has a figure the plugin could compute without guessing. Crafting and gathering have their own sections.</summary>
+    private static readonly (string Id, string Name, FarmTraits Traits, string How, string Yield)[] ExtraMethods =
     [
-        ("Arbitrage entre mondes", new("marché", "capital de départ (budget à choisir)", 2, false, true, false, false), "`ffxiv-guide arbitrage --budget MONTANT`", "chiffré par `arbitrage`, selon les prix du moment"),
-        ("Revente de matériaux de récolte", new("marché", "récolteur niveau requis", 2, false, true, false, false), "`ffxiv-guide prix NOM` pour comparer, `liquidite NOM` pour la demande", "non chiffré : dépend de l’objet et de la demande"),
-        ("Fabrication d’objets très demandés", new("marché", "matériaux (achetés ou récoltés)", 3, true, true, false, false), "`ffxiv-guide transfo NOM`", "chiffré par `transfo` selon les prix du moment"),
-        ("Butin de donjons et de raids anciens en désynchronisé", new("hasard", "aucun", 2, false, true, true, true), "`ffxiv-guide butin BOSS` puis `liquidite NOM` pour vérifier la demande", "non chiffré : butin aléatoire"),
-        ("Cartes au trésor et donjons de trésor déchiffrés en désynchronisé", new("hasard", "cartes au trésor", 3, false, false, true, true), "`ffxiv-guide activite cartes-possedees`", "non chiffré : butin aléatoire"),
+        ("arbitrage", "Arbitrage entre mondes", new("marché", "capital de départ (budget à choisir)", 2, false, true, false, false), "`ffxiv-guide arbitrage --budget MONTANT`", "chiffré par `arbitrage`, selon les prix du moment"),
+        ("butin-desync", "Butin de donjons et de raids anciens en désynchronisé", new("hasard", "aucun", 2, false, true, true, true), "`ffxiv-guide butin BOSS` puis `liquidite NOM` pour vérifier la demande", "non chiffré : butin aléatoire"),
+        ("cartes-desync", "Cartes au trésor et donjons de trésor déchiffrés en désynchronisé", new("hasard", "cartes au trésor", 3, false, false, true, true), "`ffxiv-guide activite cartes-possedees`", "non chiffré : butin aléatoire"),
     ];
+
+    /// <summary>Effort of a method without a trade: difficulty, plus one for an investment, one for needing a group, one for luck.</summary>
+    private static int Effort(FarmTraits traits) => traits.Difficulty + (traits.Investment == "aucun" ? 0 : 1) + (traits.Solo ? 0 : 1) + (traits.Luck ? 1 : 0);
+
+    private static int Tier(FarmTraits traits) => traits.Nature == "garanti" ? 0 : traits.Nature == "marché" ? 1 : 2;
 
     private GuideReply FarmGils(ModuleContext context, GuideRequest request)
     {
@@ -149,7 +152,7 @@ internal sealed partial class EconomieModule
         var guide = new ActivityGuide(context.Data, context.Character, context.ActivityLog, context.Now, context.Zone);
         var catalog = ActivityCatalog.All(context.Data).Where(activity => activity.Goals.Contains("gils")).ToArray();
 
-        var methods = new List<(string Name, FarmTraits Traits, string State, string Evidence, string Prerequisite, string Yield, string How, double PerHour)>();
+        var methods = new List<(string Id, string Name, FarmTraits Traits, string State, string Evidence, string Prerequisite, string Yield, string How, double PerHour)>();
         var locked = new List<string>();
         var roulettes = new List<Activity>();
         foreach (var activity in catalog)
@@ -176,40 +179,48 @@ internal sealed partial class EconomieModule
                 yield = fixedGain.PerHour > 0 ? Loc.F("≈ {0}/h — hypothèse : {1}", Gil.Format(fixedGain.PerHour), fixedGain.Hypothesis) : fixedGain.Text.Split(" : ", 2).Last();
             }
             var prerequisite = status.Unlock is { } unlock ? unlock : status.Eligibility ?? Loc.T("aucun prérequis lu");
-            methods.Add((activity.Name, traits, ActivityCatalog.Label(status.State), ActivityCatalog.Label(status.Evidence), prerequisite, yield, activity.HowTo, perHour));
+            methods.Add((activity.Key, activity.Name, traits, ActivityCatalog.Label(status.State), ActivityCatalog.Label(status.Evidence), prerequisite, yield, activity.HowTo, perHour));
         }
         if (roulettes.Count > 0)
-            methods.Add((Loc.F("Missions aléatoires ({0} disponibles)", roulettes.Count), new FarmTraits("garanti", "aucun", 2, false, false, false, false), "à faire", "calculé",
+            methods.Add(("roulettes", Loc.F("Missions aléatoires ({0} disponibles)", roulettes.Count), new FarmTraits("garanti", "aucun", 2, false, false, false, false), "à faire", "calculé",
                 Loc.T("déblocage vérifié pour chaque roulette"), Loc.T("bonus de gils fixe par roulette et par jour (montant non publié par le client)"), Loc.T("Outil de mission, onglet missions aléatoires."), 0));
         foreach (var extra in ExtraMethods)
-            methods.Add((Loc.T(extra.Name), extra.Traits, "à lancer", "calculé", Loc.T("niveau de job et déblocage non vérifiés ici"), Loc.T(extra.Yield), Loc.T(extra.How), 0));
+            methods.Add((extra.Id, Loc.T(extra.Name), extra.Traits, "à lancer", "calculé", Loc.T("niveau de job et déblocage non vérifiés ici"), Loc.T(extra.Yield), Loc.T(extra.How), 0));
 
-        var kept = methods.Where(method => !(noCraft && method.Traits.Craft) && !(solo && !method.Traits.Solo) && !(noLuck && method.Traits.Luck) && !(desync && !method.Traits.Desync))
-            .OrderBy(method => method.Traits.Nature == "garanti" ? 0 : method.Traits.Nature == "marché" ? 1 : 2).ThenByDescending(method => method.PerHour).ThenBy(method => method.Traits.Difficulty).ToArray();
+        var kept = methods.Where(method => !method.Traits.Craft && !method.Traits.Investment.Contains("récolteur") && !(solo && !method.Traits.Solo) && !(noLuck && method.Traits.Luck) && !(desync && !method.Traits.Desync)).ToArray();
         var filters = string.Join(" ", new[] { noCraft ? "--sans-craft" : null, solo ? "--solo" : null, noLuck ? "--sans-luck" : null, desync ? "--desync" : null }.OfType<string>());
         var lines = new List<string>
         {
-            Loc.F("Gils · {0} piste(s){1} sur {2} (garanti = montant fixe du jeu, marché = dépend des prix, hasard = butin aléatoire).", kept.Length, filters.Length > 0 ? Loc.F(" avec {0}", filters) : "", methods.Count),
+            Loc.F("Gils · 3 méthodes par section : la plus rentable (meilleurs gils/h estimés), la plus simple (moins d’étapes et de prérequis), entre les deux (meilleur gils/h par point d’effort){0}.", filters.Length > 0 ? Loc.F(" · filtres : {0}", filters) : ""),
+            Loc.T("== Sans métier =="),
         };
-        foreach (var method in kept.Take(25))
-            lines.Add(Loc.F("  [{0}] {1} · {2} · investissement : {3} · difficulté {4} · rendement {5} · prérequis : {6} ({7}) · {8}", Loc.T(method.State), method.Name, Loc.T(method.Traits.Nature), Loc.T(method.Traits.Investment), Difficulty(method.Traits.Difficulty), method.Yield, method.Prerequisite, Loc.T(method.Evidence), method.How));
-        if (kept.Length > 25)
-            lines.Add(Loc.F("  … {0} autres pistes.", kept.Length - 25));
-        if (kept.Length == 0)
+        var choices = kept.Select(method => new FarmChoice(method.Name, method.PerHour, Effort(method.Traits), Tier(method.Traits),
+            Loc.F("difficulté {0}", Difficulty(method.Traits.Difficulty)),
+            Loc.F("[{0}] {1} · investissement : {2} · rendement {3} · prérequis : {4} ({5}) · {6}", Loc.T(method.State), Loc.T(method.Traits.Nature), Loc.T(method.Traits.Investment), method.Yield, method.Prerequisite, Loc.T(method.Evidence), method.How),
+            "", FarmGilsPlans.For(method.Id, method.Name))).ToList();
+        var picks = FarmGilsRules.Pick(choices);
+        if (picks is null)
             lines.Add(Loc.T("  aucune piste ne correspond à ces filtres."));
+        else
+            AddPicks(lines, picks, false);
         if (locked.Count > 0)
             lines.Add(Loc.F("Pas encore disponibles ({0}) : {1}{2}", locked.Count, string.Join(" ; ", locked.Take(6)), locked.Count > 6 ? " …" : ""));
         lines.Add(Loc.T("Rendements estimés : seuls les montants fixes du jeu sont chiffrés ; pour le reste, `economie` et `arbitrage` donnent les chiffres du moment."));
+
+        List<object> jobData = [];
+        if (!desync)
+        {
+            var (jobLines, data, _) = JobSections(context, !noCraft);
+            lines.AddRange(jobLines);
+            jobData = data;
+        }
         return new GuideReply(true, lines)
         {
             Data = new
             {
                 filtres = new { sansCraft = noCraft, solo, sansLuck = noLuck, desync },
-                pistes = kept.Select(method => new
-                {
-                    nom = method.Name, nature = method.Traits.Nature, etat = method.State, investissement = method.Traits.Investment, difficulte = method.Traits.Difficulty,
-                    rendement = method.Yield, gilsParHeure = Math.Round(method.PerHour), prerequis = method.Prerequisite, fiabilite = method.Evidence,
-                }),
+                sansMetier = picks is null ? null : PickData(picks),
+                avecMetier = jobData,
                 bloquees = locked,
             },
         };
