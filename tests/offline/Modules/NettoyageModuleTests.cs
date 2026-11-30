@@ -169,6 +169,43 @@ internal static class NettoyageModuleTests
             Holdings = [new InventoryStack(oldGear.RowId, 1, false, "arsenal")] };
         var blindData = JsonSerializer.SerializeToElement(Expect.Run(catalog, blind, "nettoyage", market: market).Data);
         Expect.That(blindData.GetProperty("proteges").GetArrayLength() == 1 && blindData.GetProperty("verifier").GetArrayLength() == 0, "sets non lus : équipement protégé");
+
+        // Point 4: an NPC sale is never decided on one cheap listing. No recent sale (not reliable) or a cheap listing next to
+        // a much higher recent sale: the item goes to "check", never to the NPC list.
+        var shaky = new FixedMarket(new()
+        {
+            [(cheap.RowId, false)] = new MarketPrice(cheap.RowId, false, 1, null, null, 0.2, null, null, 0, DateTimeOffset.UtcNow),
+            [(valuable.RowId, false)] = new MarketPrice(valuable.RowId, false, 1, 1, valuable.PriceLow + 5_000, 5, null, null, 0, DateTimeOffset.UtcNow),
+        });
+        var shakyOwner = new TestCharacter { Key = "nett000000000007", ModuleData = new NettoyageSnapshot(new HashSet<uint>()),
+            Holdings = [new InventoryStack(cheap.RowId, 3, false, "sacs"), new InventoryStack(valuable.RowId, 3, false, "sacs")] };
+        var shakyData = JsonSerializer.SerializeToElement(Expect.Run(catalog, shakyOwner, "nettoyage", market: shaky).Data);
+        bool Has(JsonElement element, string group, uint id) => element.GetProperty(group).EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == id);
+        Expect.That(!Has(shakyData, "vendre", cheap.RowId) && Has(shakyData, "verifier", cheap.RowId), "annonce isolée sans vente : à vérifier, jamais au PNJ");
+        Expect.That(!Has(shakyData, "vendre", valuable.RowId) && !shakyData.GetProperty("vendre").EnumerateArray().Any(), "annonce bradée mais vente récente élevée : jamais au PNJ");
+        Expect.That(new MarketPrice(1, false, 1, 1, 9_000, 5, null, null, 0, null).DecisionPrice == 9_000 && new MarketPrice(1, false, 500, 400, null, 5, null, null, 0, null).DecisionPrice == 500,
+            "prix de décision : max(annonce, vente récente)");
+
+        // Point 5: seals are bounded by the room under the rank cap, and need a Grand Company.
+        var sealsByLevel = NettoyageModule.SealsByLevel(catalog.Sheet<GCSupplyDutyReward>());
+        var expert = items.First(row => Plain(row) && row.EquipSlotCategory.RowId > 0 && row.LevelEquip is > 10 and < 60 && NettoyageModule.ExpertSeals(row, sealsByLevel) is not null);
+        var perPiece = NettoyageModule.ExpertSeals(expert, sealsByLevel)!.Value;
+        var expertMarket = new FixedMarket(new() { [(expert.RowId, false)] = Price(expert, 1) });
+        JsonElement SealRun(string key, uint company, int held, int cap)
+        {
+            var owner = new TestCharacter { Key = key, Levels = new Dictionary<uint, int> { [24] = 100 }, Company = company, CompanyRank = 7,
+                Snapshot = new ActivitySnapshot { Currencies = new Dictionary<uint, int> { [20] = held }, GrandCompanySealCap = cap },
+                ModuleData = new NettoyageSnapshot(new HashSet<uint>()), Holdings = [new InventoryStack(expert.RowId, 1, false, "arsenal")] };
+            Expect.Run(catalog, owner, "nettoyage", "regle meilleur-ilvl non");
+            return JsonSerializer.SerializeToElement(Expect.Run(catalog, owner, "nettoyage", market: expertMarket).Data);
+        }
+        Expect.That(Has(SealRun("nett000000000008", 1, 1_000, 45_000), "sceaux", expert.RowId), "sceaux : de la place sous le plafond, livraison experte proposée");
+        Expect.That(!Has(SealRun("nett000000000009", 1, 45_000, 45_000), "sceaux", expert.RowId), "sceaux : plafond atteint, plus de livraison experte");
+        Expect.That(!Has(SealRun("nett00000000000a", 1, 45_000 - perPiece + 1, 45_000), "sceaux", expert.RowId), "sceaux : la pièce dépasserait le plafond, refusée");
+        var overCap = SealRun("nett00000000000b", 1, 45_000, 45_000);
+        Expect.That(Has(overCap, "vendre", expert.RowId) || Has(overCap, "verifier", expert.RowId), "au-delà du plafond : PNJ ou à vérifier");
+        var noCompanyRun = SealRun("nett00000000000c", 0, 0, 0);
+        Expect.That(noCompanyRun.GetProperty("sceaux").GetArrayLength() == 0, "sans compagnie : aucun groupe sceaux");
         Console.WriteLine("Nettoyage (simulation) : vérifications OK.");
     }
 }

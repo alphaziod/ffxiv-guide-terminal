@@ -26,6 +26,22 @@ internal sealed class AlertsModule : IGuideModule
         return new GuideReply(true, lines) { Data = alerts };
     }
 
+    // The notifier shows an id once: a new episode number per currency makes a cap reached again alert again.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<uint, int> Episodes = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<uint, bool> Armed = new();
+
+    private static int Episode(uint item)
+    {
+        Armed[item] = true;
+        return Episodes.GetOrAdd(item, 0);
+    }
+
+    private static void Rearm(uint item)
+    {
+        if (Armed.TryRemove(item, out _))
+            Episodes.AddOrUpdate(item, 1, (_, value) => value + 1);
+    }
+
     internal static List<Alert> Collect(ModuleContext context)
     {
         var alerts = new List<Alert>();
@@ -47,15 +63,30 @@ internal sealed class AlertsModule : IGuideModule
             }
         }
 
-        // Currencies close to their cap (cap = the item's stack size in the sheets).
+        // Currencies close to their cap (cap = the item's stack size, or the rank cap for Grand Company seals).
         foreach (var (itemId, amount) in activities.Currencies)
         {
-            if (itemId == 1 || data.Sheet<Item>().GetRowOrDefault(itemId) is not { } item || item.StackSize <= 1 || amount < 0.9 * item.StackSize)
+            if (itemId == 1 || data.Sheet<Item>().GetRowOrDefault(itemId) is not { } item)
                 continue;
-            var full = amount >= item.StackSize;
-            alerts.Add(new($"plafond:{itemId}:{(full ? "plein" : "90")}", "plafond", item.Name.ExtractText(),
-                full ? Loc.F("{0}/{1} — au plafond : les gains suivants sont perdus, à dépenser.", Gil.Number(amount), Gil.Number(item.StackSize))
-                    : Loc.F("{0}/{1} — presque au plafond, à dépenser.", Gil.Number(amount), Gil.Number(item.StackSize))));
+            var cap = (double)item.StackSize;
+            if (itemId is >= 20 and <= 22)
+            {
+                // Seals: the cap is the one of the rank in that company; a company the player is not in has no alert.
+                var company = itemId - 19;
+                if (context.Character.GrandCompanyId != company || context.Character.GrandCompanyRank(company) is not { } rank
+                    || CompagnieModule.SealStatus(data, context.Character, company, rank).Cap is not { } sealCap)
+                    continue;
+                cap = sealCap;
+            }
+            if (cap <= 1 || amount < 0.9 * cap)
+            {
+                Rearm(itemId);   // back under the threshold: the next time it fills up is a new alert
+                continue;
+            }
+            var full = amount >= cap;
+            alerts.Add(new($"plafond:{itemId}:{(full ? "plein" : "90")}:{Episode(itemId)}", "plafond", item.Name.ExtractText(),
+                full ? Loc.F("{0}/{1} — au plafond : les gains suivants sont perdus, à dépenser.", Gil.Number(amount), Gil.Number(cap))
+                    : Loc.F("{0}/{1} — presque au plafond, à dépenser.", Gil.Number(amount), Gil.Number(cap))));
         }
         if (activities.WeeklyTomestones is { } weekly && activities.WeeklyTomestoneLimit is > 0 and var limit
             && ResetClock.Period(ResetKind.Weekly, now) is { } week && week.End - now < TimeSpan.FromHours(24) && weekly < limit)

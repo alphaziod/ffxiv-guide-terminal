@@ -60,6 +60,9 @@ internal sealed partial class NettoyageModule : IGuideModule
     internal static int? ExpertSeals(Item row, IReadOnlyDictionary<uint, int> sealsByLevel) =>
         row.EquipSlotCategory.RowId > 0 && row.Rarity is 2 or 3 && sealsByLevel.TryGetValue(row.LevelItem.RowId, out var perItem) && perItem > 0 ? perItem : null;
 
+    /// <summary>Sales per day below which a market price is too thin to decide an NPC sale.</summary>
+    internal const double MinimumDecisionVelocity = 0.1;
+
     internal sealed record Proposal(uint Id, string Name, bool Hq, int Quantity, int Slots, string[] Places, string Group,
         string Reason, double VendorTotal, double? MarketNet)
     {
@@ -120,6 +123,12 @@ internal sealed partial class NettoyageModule : IGuideModule
             marketNote = Loc.T("Universalis injoignable : aucun prix du marché, donc rien n’est proposé à la vente pour les objets échangeables");
         }
 
+        // Seals still accepted by the Grand Company (cap of the rank - held). Unknown company, rank, cap or count: no seal proposal.
+        var sealRoom = 0;
+        if (character.GrandCompanyId is { } sealCompany and >= 1 and <= 3 && character.GrandCompanyRank(sealCompany) is { } sealRank
+            && CompagnieModule.SealStatus(data, character, sealCompany, sealRank) is { Held: { } sealsHeld, Cap: { } sealsCap })
+            sealRoom = Math.Max(0, sealsCap - sealsHeld);
+
         var proposals = new List<Proposal>();
         foreach (var group in groups)
         {
@@ -150,10 +159,17 @@ internal sealed partial class NettoyageModule : IGuideModule
             }
 
             // Gear that would leave the inventory: Grand Company expert delivery first when it pays in seals.
-            Proposal Leave(string target, string reason, int sellSlots = -1, int sellQuantity = -1) =>
-                Rule(settings, "sceaux") && seals is { } paid
-                    ? Make("sceaux", Loc.F("livraison experte ≈ {0} sceaux par pièce (PNJ : {1}) — {2}", paid, Gil.Format(row.PriceLow * (group.Key.Hq ? 1.1 : 1)), reason), sellSlots, sellQuantity)
-                    : Make(target, reason, sellSlots, sellQuantity);
+            // Seals are bounded by the room left under the rank cap: beyond it the NPC (or the hand check) takes over.
+            Proposal Leave(string target, string reason, int sellSlots = -1, int sellQuantity = -1)
+            {
+                var leaving = sellQuantity < 0 ? quantity : sellQuantity;
+                if (Rule(settings, "sceaux") && seals is { } paid && paid * leaving <= sealRoom)
+                {
+                    sealRoom -= paid * leaving;
+                    return Make("sceaux", Loc.F("livraison experte ≈ {0} sceaux par pièce (PNJ : {1}) — {2}", paid, Gil.Format(row.PriceLow * (group.Key.Hq ? 1.1 : 1)), reason), sellSlots, sellQuantity);
+                }
+                return Make(target, reason, sellSlots, sellQuantity);
+            }
 
             // ── absolute protections ──
             string? protection =
@@ -257,8 +273,15 @@ internal sealed partial class NettoyageModule : IGuideModule
             }
             // Low value: the NPC pays at least as much as the market (or the item cannot be sold on the market).
             // Untradable things (tickets, event items, consumables…) may be useful: always checked by hand.
+            // Selling to the NPC is decided on a reliable price only (recent sales, enough velocity), never on one cheap listing.
+            var decisionNet = price?.DecisionPrice is { } decisionUnit ? decisionUnit * quantity * (1 - tax) : (double?)null;
             if (Rule(settings, "faible-valeur") && !isGear && net is { } market && market <= vendor)
-                proposals.Add(Make("vendre", Loc.F("faible valeur : PNJ {0}, marché ≈ {1}", Gil.Format(vendor), Gil.Format(market))));
+            {
+                if (price!.Reliable && price.WorldVelocity >= MinimumDecisionVelocity && decisionNet is { } sure && sure <= vendor)
+                    proposals.Add(Make("vendre", Loc.F("faible valeur : PNJ {0}, marché ≈ {1}", Gil.Format(vendor), Gil.Format(sure))));
+                else
+                    proposals.Add(Make("verifier", Loc.F("prix du marché peu fiable (≈ {0}, annonce isolée ou presque aucune vente) · PNJ {1} — à vérifier avant de vendre", Gil.Format(market), Gil.Format(vendor))));
+            }
             else if (Rule(settings, "faible-valeur") && !isGear && !TradeGuide.IsTradable(row))
                 proposals.Add(Make("verifier", Loc.F("pas vendable au tableau des ventes (peut être utile : billet, consommable, objet d’événement) · PNJ {0}", Gil.Format(vendor))));
         }

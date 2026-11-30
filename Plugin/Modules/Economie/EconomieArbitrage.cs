@@ -251,6 +251,9 @@ internal sealed partial class EconomieModule
     /// <summary>No single item may take more than this share of the budget (diversification).</summary>
     private const double MaxShare = 0.4;
 
+    /// <summary>Re-checked after the budget re-pricing: fewer units mean another resale time and another risk.</summary>
+    internal static bool KeepAfterBudget(Opportunity opportunity) => opportunity.Risk != "élevé" && opportunity.Units > 0;
+
     private GuideReply Investment(ModuleContext context, GuideRequest request)
     {
         var (market, scope, error) = Prepare(context);
@@ -271,7 +274,7 @@ internal sealed partial class EconomieModule
             if (remaining < 500)
                 break;
             var evaluation = candidate.WithBudget(Math.Min(remaining, budget * MaxShare));
-            if (evaluation.Result is { } opportunity && opportunity.Cost <= remaining)
+            if (evaluation.Result is { } opportunity && opportunity.Cost <= remaining && KeepAfterBudget(opportunity))
             {
                 plan.Add(opportunity);
                 remaining -= opportunity.Cost;

@@ -33,7 +33,10 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
             return error;
 
         var holdings = OwnedStacks(byQuality: true);
-        var tradable = holdings.Where(holding => IsTradable(holding.Row)).ToArray();
+        // Equipment is never offered here: this command does not know the gear sets, the best piece per class or the
+        // unlearned collection items. `nettoyage` carries those protections and decides for gear.
+        var tradable = holdings.Where(holding => IsTradable(holding.Row) && holding.Row.EquipSlotCategory.RowId == 0).ToArray();
+        var gearSkipped = holdings.Count(holding => IsTradable(holding.Row) && holding.Row.EquipSlotCategory.RowId != 0);
         if (tradable.Length == 0)
             return GuideReply.Output(Loc.T("Aucun objet échangeable au tableau des ventes dans les sacs, l’arsenal et les sacoches lus."));
         if (FetchPrices(tradable.Select(holding => holding.ItemId)) is not { } prices)
@@ -84,6 +87,8 @@ internal sealed class TradeGuide(GameCatalog data, ICharacter character, IMarket
             lines.AddRange(crafts.Select(plan =>
                 Loc.F("  - {0} [#{1}] · bénéfice ≈ {2} · {3}", plan.Result.Name.ExtractText(), plan.Result.RowId, Gil.Format(plan.Profit!.Value), plan.Complexity)));
         }
+        if (gearSkipped > 0)
+            lines.Add(Loc.F("Équipement non proposé ici ({0} pièce(s)) : sets, meilleure pièce par classe et objets de collection sont gérés par `nettoyage`.", gearSkipped));
         lines.Add(Loc.T("Servants : seuls ceux dont l’inventaire a été ouvert pendant la session sont comptés."));
         return new GuideReply(true, lines);
     }
