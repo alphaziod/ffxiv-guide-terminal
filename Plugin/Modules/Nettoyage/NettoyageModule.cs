@@ -174,12 +174,15 @@ internal sealed partial class NettoyageModule : IGuideModule
                 continue;
             }
             var gearByLevel = isGear && best is not null;
+            // Équipement compris (audit du 30/11) : une pièce rare (relique, violette…) ou échangeable sans prix connu n'est jamais
+            // proposée à la vente, même si une autre pièce a un meilleur niveau d'objet. L'équipement unique ordinaire reste traité
+            // par niveau d'objet (choix voulu : il n'est plus caché parmi les protégés).
             protection ??=
                 row.IsUnique && !gearByLevel ? "objet unique (à vérifier toi-même)" :
-                row.Rarity >= 4 && !gearByLevel ? "rareté élevée (à vérifier toi-même)" :
+                row.Rarity >= 4 ? "rareté élevée (à vérifier toi-même)" :
                 row.IsIndisposable ? "objet protégé par le jeu" :
                 row.PriceLow == 0 ? "aucun PNJ ne le rachète" :
-                TradeGuide.IsTradable(row) && net is null && !gearByLevel ? "valeur au marché inconnue" :
+                TradeGuide.IsTradable(row) && net is null ? "valeur au marché inconnue" :
                 null;
             if (protection is not null && !protection.StartsWith("objet de collection appris", StringComparison.Ordinal))
             {

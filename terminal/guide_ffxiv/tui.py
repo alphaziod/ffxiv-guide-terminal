@@ -29,11 +29,11 @@ from rich.text import Text
 
 try:
     from . import i18n, paths
-    from .commands import COMMANDS, normalize
+    from .commands import COMMANDS, is_effect, normalize
 except ImportError:  # run as a plain script
     import i18n
     import paths
-    from commands import COMMANDS, normalize
+    from commands import COMMANDS, is_effect, normalize
 
 _ = i18n._
 HERE = Path(__file__).resolve().parent
@@ -433,6 +433,12 @@ async def answer(text: str, use_claude: bool = True, context: list[Reply] | None
             and all(COMMANDS[args[0]].kind != "local" for args in plan.attempts) and not plugin_online()):
         return plan, [Reply(False, [_("Le plugin Guide FFXIV n’est pas chargé."),
                                     _("Lance le jeu, connecte ton perso et active le plugin dans /xlplugins.")], 0)], False
+    effects = [args for args in plan.attempts if is_effect(args)]
+    if effects and plan.question is None:
+        # Une phrase libre ne déclenche jamais d'action (« comment effacer une note » ≠ effacer la carte) : on propose seulement.
+        commands = " · ".join(" ".join(args) for args in effects)
+        return plan, [Reply(False, [_("Cette phrase lancerait une action : {commande}.", commande=commands),
+                                    _("Tape la commande exacte si c’est bien ce que tu veux.")], 0)], False
     if plan.combine:
         replies = await asyncio.gather(*(ask_guide(command) for command in plan.attempts))
         return plan, list(replies), False

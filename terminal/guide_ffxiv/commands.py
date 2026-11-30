@@ -453,6 +453,44 @@ def fiche_actions(kind: str, identifier: str = "", name: str = "") -> list[tuple
     return result
 
 
+_ACTIVITY_EFFECTS = {"--fait", "--plus-un", "--annule", "fait", "annule", "plus-un"}
+
+
+def reload_argv(argv) -> tuple:
+    """La version LECTURE d'une commande : ce qu'une relecture (F5, minuteur, rechargement après une action) peut relancer
+    sans rien refaire. Une commande à effet (démarrer un farm, reconstruire le cache, noter une activité, vider la liste…)
+    n'est JAMAIS rejouée : on relit seulement son état. Bug du 30/11 : `farmdonjon doma` relancé toutes les 10 s."""
+    argv = tuple(argv)
+    if not argv:
+        return argv
+    mode, args = argv[0], argv[1:]
+    first = normalize(args[0]) if args else ""
+    if mode == "farmdonjon" and args and first not in {"etat", "statut", "status"}:
+        return ("farmdonjon", "etat")
+    if mode == "cache" and first in {"reconstruire", "construire", "efface", "vider"}:
+        return ("cache", "statut")
+    if mode == "nettoyage" and args:
+        return ("nettoyage",)
+    if mode == "activite" and any(normalize(arg) in _ACTIVITY_EFFECTS for arg in args):
+        return ("activite",) + tuple(arg for arg in args if normalize(arg) not in _ACTIVITY_EFFECTS)
+    if mode == "liste" and first in {"vide", "vider", "ajoute", "ajouter", "retire", "retirer", "+", "-"}:
+        return ("liste",)
+    if mode == "suivi" and first in {"retire", "retirer", "supprime", "remove", "-", "ajoute", "ajouter", "+"}:
+        return ("suivi",)
+    if mode == "gainfarm":
+        return ("farmgils",)
+    return argv
+
+
+def is_effect(argv) -> bool:
+    """Vrai pour une commande qui change quelque chose (jeu, plugin ou fichiers locaux) : jamais relancée toute seule."""
+    argv = tuple(argv)
+    if not argv:
+        return False
+    first = normalize(argv[1]) if len(argv) > 1 else ""
+    return reload_argv(argv) != argv or (argv[0] == "carte" and first in {"efface", "effacer"})
+
+
 def needs_confirmation(argv) -> str:
     """Only destructive or hard-to-undo actions ask first; explicit marker buttons do not."""
     mode, *args = argv
@@ -463,4 +501,8 @@ def needs_confirmation(argv) -> str:
         return _("Retire définitivement cet objectif.")
     if mode == "activite" and ("--annule" in args or (args and args[-1] == "annule")):
         return _("Retire la note manuelle de cette activité pour la période en cours.")
+    if mode == "liste" and first in {"vide", "vider"}:
+        return _("Vide toute ta liste d’objets suivis.")
+    if mode == "gainfarm" and first in {"arrete", "stop"}:
+        return _("Arrête le suivi des gains en cours (le total affiché repart de zéro au prochain départ).")
     return ""

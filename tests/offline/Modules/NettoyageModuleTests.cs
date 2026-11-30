@@ -120,7 +120,16 @@ internal static class NettoyageModuleTests
         var (weak, strong) = (pair[0], pair[^1]);
         var gearOwner = new TestCharacter { Key = "nett000000000005", ModuleData = new NettoyageSnapshot(new HashSet<uint>()),
             Holdings = [new InventoryStack(weak.RowId, 1, false, "arsenal"), new InventoryStack(strong.RowId, 1, false, "arsenal"), new InventoryStack(strong.RowId, 1, false, "arsenal")] };
-        var best = JsonSerializer.SerializeToElement(Expect.Run(catalog, gearOwner, "nettoyage", market: new FixedMarket([])).Data);
+        // Prix du marché connus et bas (sans prix, une pièce échangeable est protégée : on ne vend pas à l'aveugle).
+        var cheapGear = new FixedMarket(new()
+        {
+            [(weak.RowId, false)] = new MarketPrice(weak.RowId, false, 1, 1, 1, 1, null, null, 5, DateTimeOffset.UtcNow),
+            [(strong.RowId, false)] = new MarketPrice(strong.RowId, false, 1, 1, 1, 1, null, null, 5, DateTimeOffset.UtcNow),
+        });
+        var best = JsonSerializer.SerializeToElement(Expect.Run(catalog, gearOwner, "nettoyage", market: cheapGear).Data);
+        var blindGear = JsonSerializer.SerializeToElement(Expect.Run(catalog, gearOwner, "nettoyage", market: new FixedMarket([])).Data);
+        Expect.That(!blindGear.GetProperty("vendre").EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == weak.RowId)
+            || !TradeGuide.IsTradable(weak), "sans prix du marché, une pièce échangeable n'est jamais proposée à la vente");
         uint[] In(string group) => best.GetProperty(group).EnumerateArray().Select(entry => entry.GetProperty("id").GetUInt32()).ToArray();
         Expect.That(In("vendre").Concat(In("sceaux")).Contains(weak.RowId), $"pièce plus faible ({weak.Name.ExtractText()}, iLvl {weak.LevelItem.RowId}) : proposée");
         Expect.That(best.GetProperty("proteges").EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == strong.RowId
@@ -147,7 +156,10 @@ internal static class NettoyageModuleTests
             ModuleData = new NettoyageSnapshot(new HashSet<uint>()),
             Holdings = [new InventoryStack(now.RowId, 1, false, "arsenal"), new InventoryStack(older.RowId, 1, false, "arsenal"), new InventoryStack(later.RowId, 1, false, "arsenal")] };
         // A piece far above the class level (30+ levels) is not "bought ahead": checked only when no other class keeps it.
-        var lev = JsonSerializer.SerializeToElement(Expect.Run(catalog, leveller, "nettoyage", market: new FixedMarket([])).Data);
+        // Prix du marché connus et bas pour ces pièces : sans prix, l'équipement échangeable est protégé (on ne vend pas à l'aveugle).
+        var levelPrices = new FixedMarket(new[] { now, older, later }.ToDictionary(row => (row.RowId, false),
+            row => new MarketPrice(row.RowId, false, 1, 1, 1, 1, null, null, 5, DateTimeOffset.UtcNow)));
+        var lev = JsonSerializer.SerializeToElement(Expect.Run(catalog, leveller, "nettoyage", market: levelPrices).Data);
         string Where(uint id) => new[] { "vendre", "sceaux", "verifier", "marche", "proteges" }.First(group => lev.GetProperty(group).EnumerateArray().Any(entry => entry.GetProperty("id").GetUInt32() == id));
         Expect.That(Where(now.RowId) == "proteges" && Where(later.RowId) == "proteges" && Where(older.RowId) is "vendre" or "sceaux",
             $"montée de niveau : pièce équipable gardée ({Where(now.RowId)}), pièce achetée en avance gardée ({Where(later.RowId)}), ancienne pièce proposée ({Where(older.RowId)})");

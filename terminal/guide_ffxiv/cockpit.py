@@ -38,8 +38,8 @@ from textual.widgets.option_list import Option
 
 try:
     from . import __version__, diagnostic, i18n, lodestone, paths, search, tui
-    from .commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, needs_confirmation,
-                           normalize, space_of, tab_label, view_for)
+    from .commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, is_effect, needs_confirmation,
+                           normalize, reload_argv, space_of, tab_label, view_for)
     from .cockpit_widgets import CommandForm, ConfirmCommand, Prompt, ResultTable
     from .views import NEWS_GLYPHS, STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
 except ImportError:  # run as a plain script
@@ -49,8 +49,8 @@ except ImportError:  # run as a plain script
     import paths
     import search
     import tui
-    from commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, needs_confirmation,
-                          normalize, space_of, tab_label, view_for)
+    from commands import (COMMANDS, SPACES, SPACE_BY_KEY, VIEW_BY_KEY, completions, fiche_actions, is_effect, needs_confirmation,
+                          normalize, reload_argv, space_of, tab_label, view_for)
     from cockpit_widgets import CommandForm, ConfirmCommand, Prompt, ResultTable
     from views import NEWS_GLYPHS, STATES, Presentation, bar, display, document, local_short, parse_time, present, sortable, until
     __version__ = "1.0.0"
@@ -1092,7 +1092,8 @@ class Cockpit(App):
                     if count:
                         self.last_markers = {"count": count, "title": str(data.get("titre") or page.title), "page": page, "stamp": time.time()}
                 for reply in page.replies:
-                    if reply.ok and reply.argv and link and COMMANDS.get(reply.argv[0]) and COMMANDS[reply.argv[0]].kind != "local":
+                    if reply.ok and reply.argv and link and COMMANDS.get(reply.argv[0]) and COMMANDS[reply.argv[0]].kind != "local" \
+                            and not is_effect(reply.argv):   # une action n'est jamais « rejouée » depuis le cache
                         self.session_cache[tuple(reply.argv)] = (reply, page.stamp)
                         self.session_cache.move_to_end(tuple(reply.argv))
                         while len(self.session_cache) > MAX_CACHE:
@@ -1120,12 +1121,12 @@ class Cockpit(App):
             # Farm en cours : les objets obtenus se relisent tout seuls pendant que la page reste ouverte. La relecture lit
             # seulement l'ÉTAT (`farmdonjon etat`) : relancer la commande d'origine (`farmdonjon doma`) redémarrait le farm et
             # rouvrait la fenêtre de mission du jeu toutes les 10 s (bug du 30/11).
-            if page.argv[1:2] and page.argv[1] not in ("etat", "statut", "status"):
-                page.argv = ("farmdonjon", "etat")
+            page.argv = reload_argv(page.argv)
             self.set_timer(10, lambda: self.page is page and not page.loading and self.load(page))
         if page.argv[:1] == ("cache",) and page.replies and isinstance(page.replies[0].data, dict):
             job = page.replies[0].data.get("job") or {}
             if job.get("enCours") and page is self.page:
+                page.argv = reload_argv(page.argv)   # suivre l'avancement sans relancer « reconstruire »
                 self.set_timer(1.5, lambda: self.page is page and self.load(page))
 
     def remember(self, page: Page):
@@ -1140,8 +1141,7 @@ class Cockpit(App):
             self.update_connection()
             self.refresh_dashboard(force=True)
         elif page.kind == "result" and not page.loading:
-            if page.argv[:1] == ("cache",):
-                page.argv = ("cache", "statut")
+            page.argv = reload_argv(page.argv)   # F5 relit l'état, ne rejoue jamais une commande à effet
             self.load(page)
             self.render_page()
         else:
@@ -1552,8 +1552,10 @@ class Cockpit(App):
         self.notify((reply.lines[0] if reply.lines else _("Note enregistrée.")) if reply.ok
                     else _("Échec : {reason}", reason=reply.lines[0] if reply.lines else _("pas de réponse")),
                     severity="information" if reply.ok else "error", timeout=5)
-        if reply.ok and self.page.kind == "result" and self.page.argv and (self.page.argv[0] in CHECKLIST_MODES or self.page.argv[:1] in (("liste",), ("nettoyage",), ("farmgils",), ("farmdonjon",))):
-            self.load(self.page)
+        page = self.page
+        if reply.ok and page.kind == "result" and page.argv and (page.argv[0] in CHECKLIST_MODES or page.argv[:1] in (("liste",), ("nettoyage",), ("farmgils",), ("farmdonjon",))):
+            page.argv = reload_argv(page.argv)   # relire l'état de la page, jamais rejouer sa commande d'origine
+            self.load(page)
 
     # ----------------------------------------------------------------- fiches and text
 
