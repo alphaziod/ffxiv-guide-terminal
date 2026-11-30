@@ -723,7 +723,7 @@ def cleanup(reply) -> Presentation:
             details = [str(item.get("motif")), _("Emplacements : {liste}", liste=", ".join(map(str, item.get("emplacements") or [])))]
             if item.get("recyclage"):
                 details.append(_("Recyclage possible : {x}", x=item['recyclage']))
-            rows.append(row([name, rarity, item.get("doublons") or item.get("quantite"), item.get("places"),
+            rows.append(row([name, rarity, item.get("doublons") if item.get("doublons") is not None else item.get("quantite"), item.get("places"),
                              display(value) if value is not None else "—", str(item.get("motif"))],
                             name, details, actions,
                             [sortable(name), sortable(item.get("rarete") or 0), sortable(item.get("doublons") or 0), sortable(item.get("places")),
@@ -751,6 +751,11 @@ def cleanup(reply) -> Presentation:
     return Presentation("table", summary, tables, default="vendre", buttons=buttons)
 
 
+def signed(value) -> str:
+    """« +1 240 » / « -300 » ; « — » quand la valeur manque (jamais un faux « +0 »)."""
+    return f"{value:+,}".replace(",", " ") if isinstance(value, int) and not isinstance(value, bool) else "—"
+
+
 def farm_donjon(reply) -> Presentation:
     """`farm` (mode farm d’un donjon) : objets obtenus depuis le départ, sceaux de livraison experte, bouton d’arrêt."""
     data = reply.data
@@ -771,11 +776,11 @@ def farm_donjon(reply) -> Presentation:
     donjon = (data.get("donjon") or {}).get("nom") or "—"
     summary = Text(_("Farm : {donjon}", donjon=donjon), style="bold #f6c96b")
     if data.get("compteur") == "gils":
-        earned = (data.get("gils") or {}).get("gagnes", 0)
-        summary.append(_("  ·  Gils {gils}  ·  {n} objet(s) ≈ {valeur} gils", gils=f"{earned:+,}".replace(",", " "), n=totals.get("objets", 0),
+        earned = (data.get("gils") or {}).get("gagnes")
+        summary.append(_("  ·  Gils {gils}  ·  {n} objet(s) ≈ {valeur} gils", gils=signed(earned), n=totals.get("objets", 0),
                          valeur=display(totals.get("valeur", 0))), style="bold #8fe3a9")
     else:
-        summary.append(_("  ·  Sceaux gagnés {gagnes}  ·  encore à livrer : {n} pièce(s) ≈ {sceaux}", gagnes=f"{data.get('sceauxGagnes', 0):+,}".replace(",", " "),
+        summary.append(_("  ·  Sceaux gagnés {gagnes}  ·  encore à livrer : {n} pièce(s) ≈ {sceaux}", gagnes=signed(data.get("sceauxGagnes")),
                          n=totals.get("objetsSceaux", 0), sceaux=display(totals.get("sceaux", 0))), style="bold #6fb6ff")
     if totals.get("objetsPnj") and data.get("compteur") != "gils":
         summary.append(_("  ·  {n} à vendre au PNJ ≈ {gils} gils", n=totals["objetsPnj"], gils=display(totals.get("gilsPnj", 0))), style="#8d86a3")

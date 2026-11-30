@@ -798,6 +798,9 @@ class Cockpit(App):
                 # Another character logged in: nothing cached for the previous one may be shown.
                 self.session_cache.clear()
                 self.home.clear()
+                # Les pages de l'ancien personnage ne doivent pas revenir avec Alt+← / Alt+→.
+                self.back_stack.clear()
+                self.forward_stack.clear()
                 self.notify(_("Personnage changé : {character}.", character=character))
             self.character = character
             self.profile = reply
@@ -1638,6 +1641,9 @@ class Cockpit(App):
                     return
                 if reply.ok or key not in self.home:
                     self.home[key] = (reply, time.time())
+                else:
+                    # Échec : on garde l'ancienne carte mais on note l'essai, sinon `tick` relance l'accueil en boucle (audit du 30/11).
+                    self.home[key] = (self.home[key][0], time.time())
                 if self.page.kind == "dashboard" and self.alive:
                     self.paint_card(key)
         finally:

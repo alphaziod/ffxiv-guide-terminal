@@ -4,12 +4,12 @@ import argparse
 import re
 try:
     from . import diagnostic, i18n, paths
-    from .commands import COMMANDS, normalize
+    from .commands import COMMANDS, is_effect, normalize
 except ImportError:  # run as a plain script
     import diagnostic
     import i18n
     import paths
-    from commands import COMMANDS, normalize
+    from commands import COMMANDS, is_effect, normalize
 import json
 import os
 from pathlib import Path
@@ -134,6 +134,13 @@ def main():
         if "--help" in argv or "-h" in argv:
             print(f"ffxiv-guide {command.usage}\n\n{command.help}")
             sys.exit(0)
+        words = [word for word in argv if word != "--json"]
+        if os.environ.get("FFXIV_GUIDE_ASSISTANT_READ_ONLY") == "1" and (is_effect(words) or "--forcer" in words):
+            # Commandes locales à effet (vider la liste, arrêter le suivi…) : jamais depuis l'assistant (audit du 30/11).
+            message = _("Cette action doit être lancée directement depuis ff14.")
+            print(json.dumps({"ok": False, "lines": [message]}, ensure_ascii=False) if "--json" in argv else message,
+                  file=sys.stdout if "--json" in argv else sys.stderr)
+            return 1
         return local_command(first, "--json" in argv, argv)
     if (command and command.kind == "module") or (first == "farm" and [word for word in argv[argv.index("farm") + 1:] if word != "--json"]):
         message, as_json = module_request(argv)
@@ -233,6 +240,8 @@ def send(message, mode):
 def assistant_read_only(message):
     mode = message["mode"]
     words = re.findall(r"[^\W_]+", normalize(message["query"]))
+    if is_effect([mode, *message["query"].split()]):   # toute commande à effet (règle commune de commands.py)
+        return False
     if mode == "carte" or (mode == "chasse" and (message.get("options") or {}).get("liste") != "true") \
             or (mode == "activite" and message.get("cible")):
         return False
