@@ -1,0 +1,7 @@
+{
+  "Loterie : état de phase périmé ou inconnu (dernière fin annoncée : {0}) · source PaissaDB": {
+    "en": "Lottery: phase state outdated or unknown (last announced end: {0}) · source PaissaDB",
+    "de": "Lotterie: Phasenstatus veraltet oder unbekannt (zuletzt angekündigtes Ende: {0}) · Quelle PaissaDB",
+    "ja": "抽選：フェーズ情報が古いか不明です（最後に告知された終了：{0}）・出典 PaissaDB"
+  }
+}

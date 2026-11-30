@@ -64,6 +64,10 @@ internal static class SpecialContentModuleTests
             Expect.That(reply.Ok && text.Contains("secteur 1, parcelle 15") && text.Contains("grande") && text.Contains(Gil.Format(40_000_000))
                 && text.Contains("inscriptions ouvertes") && text.Contains("particuliers") && text.Contains("PaissaDB"),
                 "le logement lit PaissaDB (numérotation du jeu, prix, phase) : " + text);
+            reply = Expect.Run(catalog, housing, "logement", now: DateTimeOffset.FromUnixTimeSeconds(1795900000 + 86400));
+            text = Expect.Text(reply);
+            Expect.That(reply.Ok && !text.Contains("inscriptions ouvertes") && text.Contains("périmé"),
+                "une phase de loterie expirée n’est pas annoncée ouverte : " + text);
             HousingModule.Fetch = _ => null;
             reply = Expect.Run(catalog, new TestCharacter { HomeWorld = 34 }, "logement");
             Expect.That(!reply.Ok && Expect.Text(reply).Contains("ne répond pas"), "PaissaDB indisponible est signalé");
