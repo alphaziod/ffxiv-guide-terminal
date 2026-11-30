@@ -100,6 +100,8 @@ internal static class FarmPlans
     /// <summary>The plan whose id equals the query (accents and case ignored); else the only plan whose id or name contains it.</summary>
     internal static FarmPlan? Find(GameCatalog data, string query)
     {
+        if (FarmGilsPlanProvider.Dynamic(data, query) is { } computed)   // craft-<item> / recolte-<item> listés par farmgils
+            return computed;
         var key = QuestGraph.Normalize(query);
         if (key.Length == 0)
             return null;

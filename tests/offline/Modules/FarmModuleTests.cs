@@ -19,6 +19,15 @@ internal static class FarmModuleTests
         Expect.That(row.Name.ExtractText() == duty.Name, "farm : l’identifiant est bien celui de la feuille ContentFinderCondition");
         Expect.That(FarmModule.FindDuties(catalog, "zzzzqqq").Length == 0, "farm : un nom inconnu ne trouve rien");
 
+        // Pont farmgils → farm : les identifiants affichés par farmgils démarrent un vrai plan.
+        var alea = FarmPlans.Find(catalog, "alea");
+        Expect.That(alea is { Compteur: FarmCompteur.Gils } && alea.Etapes is { Count: >= 3 }, "farm : « alea » (farmgils) est un plan de gils avec ses étapes");
+        var craft = FarmPlans.Find(catalog, "craft-5057");   // 5057 = lingot de fer (objet d'artisanat ordinaire)
+        Expect.That(craft is { Compteur: FarmCompteur.Gils } && craft.Ouverture.Type == FarmOuvertureType.Recette && craft.ObjetsCibles is [5057],
+            "farm : « craft-<objet> » ouvre la recette de cet objet et le cible : " + craft);
+        Expect.That(FarmPlans.Find(catalog, "recolte-5106")?.Ouverture.Type == FarmOuvertureType.Recolte, "farm : « recolte-<objet> » ouvre le carnet de récolte");
+        Expect.That(FarmPlans.Find(catalog, "craft-999999999") is null, "farm : un objet inexistant ne donne pas de plan");
+
         // Obtained = current - start (never negative, per item and quality, worn items left out).
         FarmStack[] start = [new(100, false, 3), new(200, false, 1), new(300, true, 2)];
         FarmStack[] now = [new(100, false, 5), new(200, false, 1), new(300, true, 1), new(300, false, 2), new(400, false, 1)];
