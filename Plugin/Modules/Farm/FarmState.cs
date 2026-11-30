@@ -19,9 +19,15 @@ internal readonly record struct FarmStack(uint Item, bool Hq, int Quantity);
 /// <param name="PlanId">Id of the FarmPlan ("" for a duty found by name).</param>
 /// <param name="Counter">What the bar counts.</param>
 /// <param name="GilStart">Gils held at the start (gil counter).</param>
+/// <param name="SealStart">Seal balance at the start (kept for old saves).</param>
+/// <param name="SealEarned">Seals earned during the farm: the sum of the rises of the balance seen (spending never lowers it).</param>
+/// <param name="SealLast">Last seal balance seen (-1 = not seen yet).</param>
+/// <param name="LastChanged">Last time the tracked inventory changed (null = the start).</param>
+/// <param name="DayStart">Start of the game day (daily reset) the farm began in: a new game day ends the session.</param>
 /// <param name="Targets">Only these items are counted and coloured; empty = every obtained item.</param>
 internal sealed record FarmSession(uint DutyId, string DutyName, DateTimeOffset Started, string Lang, FarmStack[] Baseline, uint SealItem = 0, int? Cap = null,
-    string PlanId = "", FarmCompteur Counter = FarmCompteur.Sceaux, long GilStart = 0, uint[]? Targets = null, long SealStart = -1);
+    string PlanId = "", FarmCompteur Counter = FarmCompteur.Sceaux, long GilStart = 0, uint[]? Targets = null, long SealStart = -1,
+    long SealEarned = 0, long SealLast = -1, DateTimeOffset? LastChanged = null, DateTimeOffset? DayStart = null);
 
 /// <summary>What the player gets for one obtained item. Target: "sceaux" (expert delivery), "vendre" (NPC) or "autre".</summary>
 /// <param name="Value">Estimated worth in gils: the best of the NPC price and the (cached) market net price.</param>
@@ -46,6 +52,35 @@ internal sealed record FarmReport(IReadOnlyList<FarmLine> Lines)
 
 internal static class FarmCalc
 {
+    /// <summary>A farm ends after this long without any change in the tracked inventory.</summary>
+    internal static readonly TimeSpan Idle = TimeSpan.FromHours(6);
+
+    /// <summary>Start of the game day (daily reset) that contains <paramref name="now"/>.</summary>
+    internal static DateTimeOffset DayStart(DateTimeOffset now) => ResetClock.Period(ResetKind.Daily, now)?.Start ?? now.Date;
+
+    /// <summary>A session expires after 6 h without a change of the tracked inventory, or when the game day changed.</summary>
+    internal static bool Expired(FarmSession session, DateTimeOffset now) =>
+        now - (session.LastChanged ?? session.Started) > Idle || (session.DayStart is { } day && DayStart(now) > day);
+
+    /// <summary>Adds the rise of the seal balance since the last look (a fall means seals were spent: nothing is subtracted).</summary>
+    internal static FarmSession AdvanceSeals(FarmSession session, long balance)
+    {
+        if (session.SealItem == 0)
+            return session;
+        var last = session.SealLast >= 0 ? session.SealLast : session.SealStart >= 0 ? session.SealStart : balance;
+        var earned = session.SealEarned + Math.Max(0, balance - last);
+        return session.SealLast == balance && session.SealEarned == earned ? session : session with { SealEarned = earned, SealLast = balance };
+    }
+
+    /// <summary>The held stacks minus one copy of each gear-set piece that is not worn (that copy is the set's, not spare).</summary>
+    internal static FarmStack[] Reserve(FarmStack[] held, IReadOnlySet<uint>? equipped, IReadOnlySet<uint>? gearset)
+    {
+        if (gearset is null or { Count: 0 })
+            return held;
+        var kept = new HashSet<uint>(gearset.Where(id => equipped?.Contains(id) != true));
+        return [.. held.Select(stack => kept.Remove(stack.Item) ? stack with { Quantity = stack.Quantity - 1 } : stack).Where(stack => stack.Quantity > 0)];
+    }
+
     /// <summary>Places counted by the farm: the bags and the armoury chest (not crystals, saddlebags or retainers).</summary>
     internal static bool Counted(InventoryStack stack) => stack.Place is "sacs" or "arsenal";
 
@@ -71,14 +106,20 @@ internal static class FarmCalc
     /// at most the duty's level + 5 — the whole set, even the pieces picked up before the start — plus anything gained since the
     /// start. Never the high-level gear. Other farms: only what was gained since the start.
     /// </summary>
-    internal static FarmStack[] Candidates(FarmSession session, FarmStack[] held, IReadOnlySet<uint> worn, Func<uint, Item?> items,
-        IReadOnlyDictionary<uint, int> sealsByLevel, int dutyLevel)
+    internal static FarmStack[] Candidates(FarmSession session, FarmStack[] held, IReadOnlySet<uint> equipped, Func<uint, Item?> items,
+        IReadOnlyDictionary<uint, int> sealsByLevel, int dutyLevel, IReadOnlySet<uint>? gearset = null)
     {
-        var gained = Gained(session.Baseline, held, worn, session.Targets);
+        // Worn pieces are not in the bags: a second copy that is not worn is spare and may leave. One copy of each gear-set
+        // piece that is not worn is kept back (it belongs to the set).
+        var spare = Reserve(held, equipped, gearset);
+        var spareByItem = spare.GroupBy(stack => (stack.Item, stack.Hq)).ToDictionary(group => group.Key, group => group.Sum(stack => stack.Quantity));
+        var gained = Gained(session.Baseline, held, null, session.Targets)
+            .Select(stack => stack with { Quantity = Math.Min(stack.Quantity, spareByItem.GetValueOrDefault((stack.Item, stack.Hq))) })
+            .Where(stack => stack.Quantity > 0).ToArray();
         if (session.Counter != FarmCompteur.Sceaux || dutyLevel <= 0)
             return gained;
         var cap = dutyLevel + 5;
-        var deliverable = held.Where(stack => !worn.Contains(stack.Item) && items(stack.Item) is { } row && row.LevelEquip > 0
+        var deliverable = spare.Where(stack => items(stack.Item) is { } row && row.LevelEquip > 0
             && row.LevelEquip <= cap && NettoyageModule.ExpertSeals(row, sealsByLevel) is not null);
         // Un équipement au-dessus du niveau du donjon n'est jamais proposé, même gagné pendant le farm (roulette niveau 100…).
         var safeGained = gained.Where(stack => items(stack.Item) is not { } row || row.LevelEquip <= cap);
@@ -123,11 +164,17 @@ internal static class FarmCalc
 internal static class FarmStore
 {
     private static readonly object Gate = new();
+    private static readonly object FileGate = new();
     private static readonly Dictionary<string, FarmSession> Sessions = [];
     private static readonly HashSet<string> Paused = [];
     private static readonly HashSet<string> Loaded = [];
-    private static readonly Dictionary<(uint Item, bool Hq), double> Net = [];
+    private static readonly Dictionary<(uint Item, bool Hq), (double Price, DateTimeOffset Seen)> Net = [];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private static long version, written;
+
+    /// <summary>A market price is kept this long, then ignored.</summary>
+    internal static readonly TimeSpan PriceLife = TimeSpan.FromMinutes(30);
+    internal static Func<DateTimeOffset> Clock = () => DateTimeOffset.UtcNow;
 
     internal static FarmSession? Get(string key, string? directory)
     {
@@ -138,9 +185,23 @@ internal static class FarmStore
         }
     }
 
+    /// <summary>The session of a character, or null; an expired one is removed (and its colours are the caller's to drop).</summary>
+    internal static FarmSession? GetActive(string key, string? directory, DateTimeOffset now, out bool expired)
+    {
+        expired = false;
+        var session = Get(key, directory);
+        if (session is null || !FarmCalc.Expired(session, now))
+            return session;
+        Put(key, null, directory);
+        expired = true;
+        return null;
+    }
+
     /// <summary>Saves (or, with null, removes) the farm of a character, and writes farm.json.</summary>
     internal static void Put(string key, FarmSession? session, string? directory)
     {
+        string? json;
+        long mine;
         lock (Gate)
         {
             Load(directory);
@@ -151,26 +212,50 @@ internal static class FarmStore
             }
             else
                 Sessions[key] = session;
-            Save(directory);
+            (json, mine) = Snapshot(directory);
         }
+        Write(directory, json, mine);
+    }
+
+    /// <summary>Changes the session of a character only if it still exists (a farm stopped meanwhile is never brought back).</summary>
+    internal static FarmSession? Update(string key, string? directory, Func<FarmSession, FarmSession> change)
+    {
+        string? json;
+        long mine;
+        FarmSession updated;
+        lock (Gate)
+        {
+            Load(directory);
+            if (!Sessions.TryGetValue(key, out var current))
+                return null;
+            updated = change(current);
+            if (updated == current)
+                return current;
+            Sessions[key] = updated;
+            (json, mine) = Snapshot(directory);
+        }
+        Write(directory, json, mine);
+        return updated;
     }
 
     /// <summary>Net market price per unit (tax deducted) of the items seen by the last `farm` answer. The bar only reads this
-    /// cache: it never waits for Universalis (the answer, on its own thread, refreshes it).</summary>
+    /// cache: it never waits for Universalis (the answer, on its own thread, refreshes it). Each price lives 30 minutes.</summary>
     internal static void SetPrices(IReadOnlyDictionary<(uint Item, bool Hq), double> net)
     {
         lock (Gate)
         {
-            Net.Clear();
+            var now = Clock();
             foreach (var (item, price) in net)
-                Net[item] = price;
+                Net[item] = (price, now);
+            foreach (var old in Net.Where(entry => now - entry.Value.Seen > PriceLife).Select(entry => entry.Key).ToArray())
+                Net.Remove(old);
         }
     }
 
     internal static double? Price(uint item, bool hq)
     {
         lock (Gate)
-            return Net.TryGetValue((item, hq), out var price) ? price : null;
+            return Net.TryGetValue((item, hq), out var entry) && Clock() - entry.Seen <= PriceLife ? entry.Price : null;
     }
 
     /// <summary>The display toggled by a click on the bar entry: lives in memory only.</summary>
@@ -203,21 +288,31 @@ internal static class FarmStore
         }
     }
 
-    private static void Save(string? directory)
+    /// <summary>The file content, copied under the lock (the game thread reads the sessions: it must never wait for the disk).</summary>
+    private static (string? Json, long Version) Snapshot(string? directory) =>
+        directory is null ? (null, 0) : (JsonSerializer.Serialize(Sessions, Json), ++version);
+
+    private static void Write(string? directory, string? json, long mine)
     {
-        if (directory is null)
+        if (directory is null || json is null)
             return;
-        try
+        lock (FileGate)
         {
-            Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, "farm.json");
-            var temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(Sessions, Json));
-            File.Move(temporary, path, overwrite: true);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Not saved: the farm still runs in memory until the plugin reloads.
+            if (mine < written)
+                return;   // a newer state was already written
+            try
+            {
+                Directory.CreateDirectory(directory);
+                var path = Path.Combine(directory, "farm.json");
+                var temporary = path + ".tmp";
+                File.WriteAllText(temporary, json);
+                File.Move(temporary, path, overwrite: true);
+                written = mine;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Not saved: the farm still runs in memory until the plugin reloads.
+            }
         }
     }
 }
@@ -226,4 +321,5 @@ internal static class FarmStore
 /// <param name="Opened">The mission window was opened on the duty.</param>
 /// <param name="Unrestricted">Value written to "Unrestricted Party" (null = not written).</param>
 /// <param name="LevelSync">Value written to "Level sync" (null = not written).</param>
-internal sealed record FarmSnapshot(bool Opened, bool? Unrestricted, bool? LevelSync, string? Problem);
+/// <param name="GearsetItems">Item ids saved in gear sets (null = not read).</param>
+internal sealed record FarmSnapshot(bool Opened, bool? Unrestricted, bool? LevelSync, string? Problem, IReadOnlySet<uint>? GearsetItems = null);

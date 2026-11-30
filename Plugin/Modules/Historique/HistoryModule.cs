@@ -26,6 +26,8 @@ internal sealed class HistoryModule : IGuideModule
 
     public GuideReply Run(ModuleContext context, GuideRequest request)
     {
+        if (context.Character.CharacterKey.Length == 0)
+            return GuideReply.Error(Loc.T("Personnage non lu : attends qu’il soit chargé."));
         var store = new ProgressStore(context.StorageDirectory, context.Character.CharacterKey);
         var previous = store.All();
         var now = Take(context);

@@ -108,7 +108,7 @@ internal sealed class CacheModule : IGuideModule
         }
         var mapped = context.Data.Sheet<Lumina.Excel.Sheets.TerritoryType>().Count(row => context.Data.IsMappedZone(row.RowId));
         lines.Add(Loc.F("Couverture : {0} zones avec carte dans les données du jeu ; données des personnages séparées (dossiers par personnage, jamais effacées par le cache).", mapped));
-        lines.Add(Loc.F("Mémoire actuelle du jeu : {0}.", Size(Process.GetCurrentProcess().WorkingSet64)));
+        lines.Add(Loc.F("Mémoire actuelle du jeu : {0}.", Size(StaticCache.WorkingSet())));
         return new GuideReply(true, lines) { Data = new { job, disque = new { version, construit = manifest?.Built, versionCache = manifest?.GameVersion, parties = parts } } };
     }
 }

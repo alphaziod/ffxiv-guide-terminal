@@ -35,7 +35,7 @@ public sealed class Plugin : IDalamudPlugin
         perf = new Perf(framework);
         highlighter = new InventoryHighlighter(lifecycle, inventory, gui, catalog);
         // Farm mode: bar entry + colours in the Grand Company expert delivery list (see Modules/Farm).
-        supplyHighlighter = new GrandCompanyListHighlighter(lifecycle);
+        supplyHighlighter = new GrandCompanyListHighlighter(lifecycle, gui, inventory);
         farm = new FarmTicker(framework, dtrBar, inventory, client, player, log, catalog, configDirectory);
         var activityLog = new FileActivityLog(Path.Combine(configDirectory, "activites.json"));
         // Sheet data of the activity tracker, prepared once on the first activity command.
@@ -100,13 +100,21 @@ public sealed class Plugin : IDalamudPlugin
             var includeIdentity = request.Mode == "perso" && request.Flag("identite");
             var jobs = catalog.Sheet<ClassJob>().Where(job => job.RowId > 0).ToArray();
             // Indexes are built here, on this low-priority thread, never on the game thread.
-            reader?.Prepare(catalog, request);
-            var questIds = needsQuests ? catalog.QuestIds : [];
-            var flights = needsFlight ? catalog.Flights : null;
-            var activities = needsActivities ? activityInputs.Value : null;
-            var huntOrderStarts = needsHunts
-                ? catalog.Sheet<MobHuntOrderType>().ToDictionary(row => row.RowId, row => row.OrderStart.RowId)
-                : null;
+            // The shared lazy indexes are not thread-safe: build them under the same lock as the cache builder.
+            uint[] questIds;
+            FlightIndex? flights;
+            ActivityInputs? activities;
+            Dictionary<uint, uint>? huntOrderStarts;
+            lock (GuideModules.RunLock)
+            {
+                reader?.Prepare(catalog, request);
+                questIds = needsQuests ? catalog.QuestIds : [];
+                flights = needsFlight ? catalog.Flights : null;
+                activities = needsActivities ? activityInputs.Value : null;
+                huntOrderStarts = needsHunts
+                    ? catalog.Sheet<MobHuntOrderType>().ToDictionary(row => row.RowId, row => row.OrderStart.RowId)
+                    : null;
+            }
 
             // Game memory may only be read on the game thread: take a snapshot there, then work here.
             var character = framework.RunOnFrameworkThread(() =>
@@ -139,11 +147,14 @@ public sealed class Plugin : IDalamudPlugin
             // One guide at a time: the background cache builder and terminal requests share the same indexes.
             try
             {
+                // The colour plans made by this request belong to this character.
+                HighlightPlan.Requester.Value = character.CharacterKey;
                 lock (GuideModules.RunLock)
                     return new Guide(catalog, character, market, map, activityLog, storage: configDirectory).Run(request);
             }
             finally
             {
+                HighlightPlan.Requester.Value = null;
                 perf.Record(request.Mode, (Perf.Held - heldBefore).TotalMilliseconds, total.Elapsed.TotalMilliseconds);
             }
         }
@@ -192,6 +203,9 @@ public sealed class Plugin : IDalamudPlugin
     public void Dispose()
     {
         stopping.Cancel();
+        // Stop the background cache builder too, and give it a moment to leave.
+        if (StaticCache.CancelRunning())
+            StaticCache.WaitStopped(TimeSpan.FromSeconds(2));
         perf.Dispose();
         farm.Dispose();
         supplyHighlighter.Dispose();

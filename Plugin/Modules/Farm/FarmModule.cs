@@ -150,13 +150,15 @@ internal sealed partial class FarmModule : IGuideModule
             return GuideReply.Error(Loc.T("Inventaire non lu : attends que le personnage soit chargé."));
 
         var name = choice.Duty?.Name ?? Loc.T(plan.Nom);
-        var known = FarmStore.Get(key, directory);
-        var resumed = known is not null && known.PlanId == plan.Id && known.DutyId == (choice.Duty?.Id ?? 0) && known.DutyName == name;
+        var known = FarmStore.GetActive(key, directory, context.Now, out _);
+        var resumed = known is not null && known.PlanId == plan.Id && known.DutyId == (choice.Duty?.Id ?? 0);
         var (sealItem, cap) = Company(context);
         var session = resumed ? known! with { SealItem = sealItem, Cap = cap }
             : new FarmSession(choice.Duty?.Id ?? 0, name, context.Now, Loc.Lang, held, sealItem, cap, plan.Id, plan.Compteur,
                 context.Character.InventoryCount(GilItem), plan.ObjetsCibles?.ToArray(),
-                SealStart: sealItem == 0 ? -1 : context.Character.InventoryCount(sealItem));   // sceaux au départ : le compteur suit aussi ce que tu livres
+                SealStart: sealItem == 0 ? -1 : context.Character.InventoryCount(sealItem),
+                SealLast: sealItem == 0 ? -1 : context.Character.InventoryCount(sealItem),   // les sceaux gagnés = les hausses du solde
+                LastChanged: context.Now, DayStart: FarmCalc.DayStart(context.Now));
         FarmStore.Put(key, session, directory);
 
         var lines2 = new List<string>();
@@ -225,17 +227,22 @@ internal sealed partial class FarmModule : IGuideModule
 
     private GuideReply State(ModuleContext context, string key, string? directory)
     {
-        if (FarmStore.Get(key, directory) is not { } session)
+        if (FarmStore.GetActive(key, directory, context.Now, out var expired) is not { } session)
         {
             HighlightPlan.Farm = null;
-            return new GuideReply(true, [Loc.T("Aucun farm en cours. Lance `farm doma` (Château de Doma) pour mémoriser ton inventaire et ouvrir la mission.")])
-            { Data = new { actif = false, plans = Menu(context) } };
+            return new GuideReply(true, [expired
+                ? Loc.T("Le farm précédent est terminé (plus de 6 h sans changement d’inventaire, ou nouveau jour de jeu) : barre d’info et surbrillance retirées.")
+                : Loc.T("Aucun farm en cours. Lance `farm doma` (Château de Doma) pour mémoriser ton inventaire et ouvrir la mission.")])
+            { Data = new { actif = false, expire = expired, plans = Menu(context) } };
         }
         var (sealItem, cap) = Company(context);
         if (sealItem != session.SealItem || cap != session.Cap)
-            FarmStore.Put(key, session = session with { SealItem = sealItem, Cap = cap }, directory);
-        if (session.SealStart < 0 && session.SealItem != 0)   // session d'avant ce calcul : on part du solde actuel
-            FarmStore.Put(key, session = session with { SealStart = context.Character.InventoryCount(session.SealItem) }, directory);
+            session = FarmStore.Update(key, directory, current => current with { SealItem = sealItem, Cap = cap }) ?? session;
+        if (session.SealItem != 0)
+        {
+            var balance = context.Character.InventoryCount(session.SealItem);
+            session = FarmStore.Update(key, directory, current => FarmCalc.AdvanceSeals(current, balance)) ?? session;
+        }
         var report = Current(context, session);
         HighlightPlan.Farm = FarmStore.IsPaused(key) ? null : report.Plan();
         return new GuideReply(true, Summary(context, session, report, stopped: false)) { Data = Data(context, session, report, null, null) };
@@ -268,7 +275,7 @@ internal sealed partial class FarmModule : IGuideModule
         var items = context.Data.Sheet<Item>();
         var sealsByLevel = NettoyageModule.SealsByLevel(context.Data.Sheet<GCSupplyDutyReward>());
         var gained = FarmCalc.Candidates(session, FarmCalc.Held(context.Character.Stacks), context.Character.EquippedItems.ToHashSet(),
-            id => items.GetRowOrDefault(id), sealsByLevel, FarmCalc.DutyLevel(context.Data, session));
+            id => items.GetRowOrDefault(id), sealsByLevel, FarmCalc.DutyLevel(context.Data, session), context.SnapshotAs<FarmSnapshot>()?.GearsetItems);
         if (session.Counter == FarmCompteur.Gils)
             RefreshPrices(context, items, gained);
         return FarmCalc.Report(gained, id => items.GetRowOrDefault(id), sealsByLevel, FarmStore.Price);
@@ -315,9 +322,8 @@ internal sealed partial class FarmModule : IGuideModule
         }
         else
         {
-            if (session.SealItem != 0 && session.SealStart >= 0)
-                lines.Add(Loc.F("Sceaux gagnés depuis le départ (livraisons comprises) : {0}.",
-                    FarmCalc.Signed(context.Character.InventoryCount(session.SealItem) - session.SealStart)));
+            if (session.SealItem != 0)
+                lines.Add(Loc.F("Sceaux gagnés pendant le farm : {0}.", FarmCalc.Signed(session.SealEarned)));
             lines.Add(Loc.F("Encore à livrer : {0} pièce(s) ≈ {1} sceaux (tout le set livrable du donjon, sacs et arsenal) · {2} objet(s) à vendre au PNJ ≈ {3}.",
                 report.SealItems, FarmCalc.Number(report.Seals), report.SellItems, Gil.Format(report.Vendor)));
         }
@@ -354,7 +360,7 @@ internal sealed partial class FarmModule : IGuideModule
         donjon = new { id = session.DutyId, nom = session.DutyName },
         depuisMinutes = Math.Max(0, (int)(context.Now - session.Started).TotalMinutes),
         pause = FarmStore.IsPaused(context.Character.CharacterKey),
-        sceauxGagnes = session.SealItem == 0 || session.SealStart < 0 ? 0 : context.Character.InventoryCount(session.SealItem) - session.SealStart,
+        sceauxGagnes = session.SealItem == 0 ? 0 : session.SealEarned,
         objets = report.Lines.Select(line => new
         {
             id = line.Id, nom = line.Name, hq = line.Hq, quantite = line.Quantity, sceaux = line.Seals, gilsPnj = Math.Round(line.Vendor), valeur = Math.Round(line.Value),

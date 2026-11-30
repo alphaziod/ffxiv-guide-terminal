@@ -10,6 +10,9 @@ internal static class HistoryModuleTests
         try
         {
             var start = new DateTimeOffset(2026, 11, 20, 10, 0, 0, TimeSpan.Zero);
+            var unread = Expect.Run(catalog, new TestCharacter { Key = "" }, "progression", now: start, storage: folder);
+            Expect.That(!unread.Ok && Expect.Text(unread).Contains("Personnage non lu") && !Directory.Exists(Path.Combine(folder, "historique", "inconnu")),
+                "historique : personnage non lu, rien n'est écrit sous « inconnu »");
             var first = new TestCharacter
             {
                 Key = "aaaa000000000001",

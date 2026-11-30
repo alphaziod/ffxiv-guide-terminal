@@ -40,6 +40,8 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
     private readonly Dictionary<uint, uint> icons = [];
     private readonly HashSet<string> tinted = [];
     private readonly Dictionary<string, (long Draws, long Next)> seen = [];
+    private readonly Dictionary<string, Cache> caches = [];
+    private int version;
 
     internal InventoryHighlighter(IAddonLifecycle lifecycle, IGameInventory inventory, IGameGui gui, GameCatalog data)
     {
@@ -47,6 +49,7 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         this.inventory = inventory;
         this.gui = gui;
         items = data.Sheet<Item>();
+        inventory.InventoryChanged += OnInventoryChanged;
         // Before and after the draw: the game may reset node colours on its own update.
         lifecycle.RegisterListener(AddonEvent.PreDraw, [.. GridNames, .. OtherNames], OnDraw);
         lifecycle.RegisterListener(AddonEvent.PostDraw, [.. GridNames, .. OtherNames], OnDraw);
@@ -69,6 +72,20 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         Paint(name, (AtkUnitBase*)args.Addon.Address, plan);
     }
 
+    /// <summary>What was worked out for one window: recomputed only when the plan or the inventory changed, or every 500 ms.</summary>
+    private sealed class Cache
+    {
+        internal long At = long.MinValue;
+        internal int Version = -1, Count = -1;
+        internal object? Plan;
+        internal readonly Highlight[] Colours = new Highlight[50];
+    }
+
+    private const long RefreshMilliseconds = 500;
+
+    private void OnInventoryChanged(IReadOnlyCollection<Dalamud.Game.Inventory.InventoryEventArgTypes.InventoryEventArgs> events) =>
+        Interlocked.Increment(ref version);
+
     private void Paint(string name, AtkUnitBase* addon, IReadOnlyDictionary<(uint, bool), Highlight>? plan)
     {
         if (addon is null || !addon->IsVisible)
@@ -77,38 +94,54 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
         var count = Slots(name, addon, slots);
         if (count == 0)
             return;
-        GameInventoryType? container = null;
-        var score = 0.0;
-        var sample = "";
-        if (plan is not null)
-            container = Match(name, slots[..count], out score, out sample);
-        var coloured = 0;
+        if (!caches.TryGetValue(name, out var cache))
+            caches[name] = cache = new Cache();
+        var now = Environment.TickCount64;
+        var currentVersion = Volatile.Read(ref version);
+        if (!ReferenceEquals(cache.Plan, plan) || cache.Version != currentVersion || cache.Count != count || now - cache.At >= RefreshMilliseconds)
+        {
+            Compute(name, slots[..count], plan, cache);
+            (cache.Plan, cache.Version, cache.Count, cache.At) = (plan, currentVersion, count, now);
+        }
+        // The game may reset node colours at any frame: the (cheap) tint is applied every draw, the work above only when stale.
         for (var index = 0; index < count; index++)
         {
             var slot = (AtkComponentDragDrop*)slots[index];
             if (slot is null || slot->OwnerNode is null)
                 continue;
-            var colour = Highlight.None;
-            if (container is { } kind && plan is not null)
-            {
-                var content = inventory.GetInventoryItems(kind);
-                if (index < content.Length && content[index].BaseItemId != 0)
-                    colour = plan.GetValueOrDefault((content[index].BaseItemId, content[index].IsHq));
-            }
+            var colour = cache.Colours[index];
             Tint(&slot->OwnerNode->AtkResNode, colour);
             if (slot->AtkComponentIcon is not null && slot->AtkComponentIcon->IconImage is not null)
                 Tint(&slot->AtkComponentIcon->IconImage->AtkResNode, colour);
-            if (colour != Highlight.None)
-                coloured++;
         }
-        if (plan is not null)
+    }
+
+    private void Compute(string name, ReadOnlySpan<nint> slots, IReadOnlyDictionary<(uint, bool), Highlight>? plan, Cache cache)
+    {
+        Array.Clear(cache.Colours);
+        if (plan is null)
+            return;
+        var container = Match(name, slots, out var score, out var sample);
+        var coloured = 0;
+        if (container is { } kind)
         {
-            var (draws, next) = seen.GetValueOrDefault(name);
-            if (draws >= next)   // the text is rebuilt about once a second, not every frame
+            var content = inventory.GetInventoryItems(kind);
+            for (var index = 0; index < slots.Length; index++)
             {
-                seen[name] = (draws, draws + 60);
-                HighlightPlan.Seen[name] = $"{draws} dessin(s) · {count} case(s) · page reconnue : {(container?.ToString() ?? "aucune")} (accord {score:P0}) · {coloured} colorée(s) · icônes vues/attendues : {sample}";
+                var slot = (AtkComponentDragDrop*)slots[index];
+                if (slot is null || slot->OwnerNode is null || index >= content.Length || content[index].BaseItemId == 0)
+                    continue;
+                var colour = plan.GetValueOrDefault((content[index].BaseItemId, content[index].IsHq));
+                cache.Colours[index] = colour;
+                if (colour != Highlight.None)
+                    coloured++;
             }
+        }
+        var (draws, next) = seen.GetValueOrDefault(name);
+        if (draws >= next)   // the text is rebuilt about once a second, not every frame
+        {
+            seen[name] = (draws, draws + 60);
+            HighlightPlan.Seen[name] = $"{draws} dessin(s) · {slots.Length} case(s) · page reconnue : {(container?.ToString() ?? "aucune")} (accord {score:P0}) · {coloured} colorée(s) · icônes vues/attendues : {sample}";
         }
     }
 
@@ -215,6 +248,7 @@ internal sealed unsafe class InventoryHighlighter : IDisposable
 
     public void Dispose()
     {
+        inventory.InventoryChanged -= OnInventoryChanged;
         lifecycle.UnregisterListener(AddonEvent.PreDraw, [.. GridNames, .. OtherNames], OnDraw);
         lifecycle.UnregisterListener(AddonEvent.PostDraw, [.. GridNames, .. OtherNames], OnDraw);
         HighlightPlan.Current = null;

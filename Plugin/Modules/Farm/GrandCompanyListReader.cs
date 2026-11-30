@@ -8,6 +8,7 @@
 
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
+using Dalamud.Game.Inventory;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -20,14 +21,29 @@ internal sealed unsafe class GrandCompanyListHighlighter : IDisposable
     internal const string AddonName = "GrandCompanySupplyList";
 
     private readonly IAddonLifecycle lifecycle;
+    private const long RefreshMilliseconds = 500;
+
+    private readonly IGameGui gui;
+    private readonly IGameInventory inventory;
+    private readonly List<string> shown = [];
+    private readonly List<Highlight> colours = [];
+    private object? cachedPlan;
+    private int cachedVersion = -1, cachedCount = -1, version;
+    private long cachedAt = long.MinValue;
     private bool tinted;
 
-    internal GrandCompanyListHighlighter(IAddonLifecycle lifecycle)
+    internal GrandCompanyListHighlighter(IAddonLifecycle lifecycle, IGameGui gui, IGameInventory inventory)
     {
         this.lifecycle = lifecycle;
+        this.gui = gui;
+        this.inventory = inventory;
+        inventory.InventoryChanged += OnInventoryChanged;
         lifecycle.RegisterListener(AddonEvent.PreDraw, AddonName, OnDraw);
         lifecycle.RegisterListener(AddonEvent.PostDraw, AddonName, OnDraw);
     }
+
+    private void OnInventoryChanged(IReadOnlyCollection<Dalamud.Game.Inventory.InventoryEventArgTypes.InventoryEventArgs> events) =>
+        Interlocked.Increment(ref version);
 
     private void OnDraw(AddonEvent type, AddonArgs args)
     {
@@ -41,25 +57,44 @@ internal sealed unsafe class GrandCompanyListHighlighter : IDisposable
         tinted = plan is { Count: > 0 };
     }
 
-    private static void Paint(AddonGrandCompanySupplyList* addon, IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? plan)
+    /// <summary>The row colours are worked out only when the plan or the inventory changed, or every 500 ms (the texts of every row
+    /// are read for that); the tint itself is set again at every draw, as the game recycles the rows.</summary>
+    private void Paint(AddonGrandCompanySupplyList* addon, IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? plan)
     {
         var list = addon->ExpertDeliveryList;
-        var agent = AgentGrandCompanySupply.Instance();
         var count = list->GetItemCount();
-        for (var row = 0; row < count; row++)
+        var now = Environment.TickCount64;
+        var currentVersion = Volatile.Read(ref version);
+        if (!ReferenceEquals(cachedPlan, plan) || cachedVersion != currentVersion || cachedCount != count || now - cachedAt >= RefreshMilliseconds)
+        {
+            Compute(list, plan, count);
+            (cachedPlan, cachedVersion, cachedCount, cachedAt) = (plan, currentVersion, count, now);
+        }
+        for (var row = 0; row < count && row < colours.Count; row++)
         {
             var renderer = list->GetItemRenderer(row);
             if (renderer is null || renderer->OwnerNode is null)
                 continue;
+            InventoryHighlighter.Tint(&renderer->OwnerNode->AtkResNode, colours[row]);
+        }
+    }
+
+    private void Compute(AtkComponentList* list, IReadOnlyDictionary<(uint Item, bool Hq), Highlight>? plan, int count)
+    {
+        colours.Clear();
+        var agent = AgentGrandCompanySupply.Instance();
+        for (var row = 0; row < count; row++)
+        {
+            var renderer = list->GetItemRenderer(row);
             var colour = Highlight.None;
-            if (plan is not null && agent is not null && list->IsItemVisible(row, false))
+            if (renderer is not null && renderer->OwnerNode is not null && plan is not null && agent is not null && list->IsItemVisible(row, false))
             {
-                var shown = new List<string>();
+                shown.Clear();
                 Texts(&renderer->UldManager, shown, 3);
                 if (Match(agent, shown) is { } item)
                     colour = plan.GetValueOrDefault((item, false), plan.GetValueOrDefault((item, true)));
             }
-            InventoryHighlighter.Tint(&renderer->OwnerNode->AtkResNode, colour);
+            colours.Add(colour);
         }
     }
 
@@ -99,8 +134,21 @@ internal sealed unsafe class GrandCompanyListHighlighter : IDisposable
 
     public void Dispose()
     {
+        inventory.InventoryChanged -= OnInventoryChanged;
         lifecycle.UnregisterListener(AddonEvent.PreDraw, AddonName, OnDraw);
         lifecycle.UnregisterListener(AddonEvent.PostDraw, AddonName, OnDraw);
+        // Take the tint off the rows of a window that is still open (Dispose runs on the game thread).
+        if (tinted && (AddonGrandCompanySupplyList*)gui.GetAddonByName(AddonName).Address is var addon && addon is not null && addon->ExpertDeliveryList is not null)
+        {
+            colours.Clear();
+            for (var row = 0; row < addon->ExpertDeliveryList->GetItemCount(); row++)
+            {
+                var renderer = addon->ExpertDeliveryList->GetItemRenderer(row);
+                if (renderer is not null && renderer->OwnerNode is not null)
+                    InventoryHighlighter.Tint(&renderer->OwnerNode->AtkResNode, Highlight.None);
+            }
+        }
+        tinted = false;
         HighlightPlan.Farm = null;
     }
 }

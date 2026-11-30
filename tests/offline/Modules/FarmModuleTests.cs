@@ -34,12 +34,70 @@ internal static class FarmModuleTests
         var high = itemSheet.First(row => row.LevelEquip == 100 && NettoyageModule.ExpertSeals(row, seals) is not null);
         var worn = itemSheet.First(row => row.RowId != low.RowId && row.LevelEquip is >= 55 and <= 61 && NettoyageModule.ExpertSeals(row, seals) is not null);
         var sealSession = new FarmSession(241, "Château de Doma", DateTimeOffset.UnixEpoch, "fr", [new FarmStack(low.RowId, false, 1)]);
-        var held = new[] { new FarmStack(low.RowId, false, 1), new FarmStack(high.RowId, false, 1), new FarmStack(worn.RowId, false, 1) };
+        var held = new[] { new FarmStack(low.RowId, false, 1), new FarmStack(high.RowId, false, 1) };
         var counted = FarmCalc.Candidates(sealSession, held, new HashSet<uint> { worn.RowId }, id => itemSheet.GetRowOrDefault(id), seals,
             FarmCalc.DutyLevel(catalog, sealSession));
         Expect.That(counted.Any(stack => stack.Item == low.RowId), "farm sceaux : une pièce du niveau du donjon déjà là au départ est comptée");
         Expect.That(counted.All(stack => stack.Item != high.RowId), "farm sceaux : l'équipement niveau 100 n'est jamais proposé");
-        Expect.That(counted.All(stack => stack.Item != worn.RowId), "farm sceaux : ce qui est porté n'est jamais proposé");
+        Expect.That(counted.All(stack => stack.Item != worn.RowId), "farm sceaux : ce qui est porté (hors des sacs) n'est jamais proposé");
+        // Un 2e exemplaire non porté d'une pièce portée est en trop : il peut partir (comparaison par emplacement, pas par id).
+        var spare = FarmCalc.Candidates(sealSession, [.. held, new FarmStack(worn.RowId, false, 1)], new HashSet<uint> { worn.RowId }, id => itemSheet.GetRowOrDefault(id), seals,
+            FarmCalc.DutyLevel(catalog, sealSession));
+        Expect.That(spare.Any(stack => stack.Item == worn.RowId && stack.Quantity == 1), "farm sceaux : un exemplaire de trop d'une pièce portée est proposé");
+        // Pièces des sets d'équipement : un exemplaire reste, le surplus peut partir.
+        var inSet = new HashSet<uint> { low.RowId };
+        var onlyOne = FarmCalc.Candidates(sealSession, held, new HashSet<uint>(), id => itemSheet.GetRowOrDefault(id), seals, FarmCalc.DutyLevel(catalog, sealSession), inSet);
+        Expect.That(onlyOne.All(stack => stack.Item != low.RowId), "farm sceaux : l'unique exemplaire d'une pièce d'un set n'est pas proposé");
+        var two = FarmCalc.Candidates(sealSession, [new FarmStack(low.RowId, false, 2)], new HashSet<uint>(), id => itemSheet.GetRowOrDefault(id), seals, FarmCalc.DutyLevel(catalog, sealSession), inSet);
+        Expect.That(two.Any(stack => stack.Item == low.RowId && stack.Quantity == 1), "farm sceaux : le 2e exemplaire d'une pièce d'un set est proposé");
+        var wornSet = FarmCalc.Candidates(sealSession, held, new HashSet<uint> { low.RowId }, id => itemSheet.GetRowOrDefault(id), seals, FarmCalc.DutyLevel(catalog, sealSession), inSet);
+        Expect.That(wornSet.Any(stack => stack.Item == low.RowId), "farm sceaux : la pièce du set est portée, l'exemplaire des sacs est en trop");
+
+        // Reprise : le nom (localisé) du plan ne compte pas, seulement le plan et le donjon.
+        const string resumeKey = "farm000000000009";
+        var resumer = new TestCharacter { Key = resumeKey, Holdings = [new InventoryStack(low.RowId, 1, false, "sacs")] };
+        Expect.Run(catalog, resumer, "farmdonjon", "doma");
+        FarmStore.Put(resumeKey, FarmStore.Get(resumeKey, null)! with { DutyName = "Doma Castle" }, null);
+        Expect.That(Expect.Text(Expect.Run(catalog, resumer, "farmdonjon", "doma")).Contains("déjà en cours"), "farm : la reprise ignore le nom localisé");
+        Expect.Run(catalog, resumer, "farmdonjon", "stop");
+
+        // Expiration : 6 h sans changement ou nouveau jour de jeu ; la session disparaît au rechargement.
+        var t0 = new DateTimeOffset(2026, 11, 29, 16, 0, 0, TimeSpan.Zero);
+        var live = new FarmSession(1, "x", t0, "fr", [], LastChanged: t0, DayStart: FarmCalc.DayStart(t0));
+        Expect.That(!FarmCalc.Expired(live, t0.AddHours(5)), "farm : 5 h plus tard le même jour de jeu, la session vit");
+        Expect.That(FarmCalc.Expired(live with { LastChanged = t0 }, t0.AddHours(6).AddMinutes(1)), "farm : 6 h sans changement : expirée");
+        Expect.That(!FarmCalc.Expired(live with { LastChanged = t0.AddHours(5) }, t0.AddHours(8)), "farm : un changement récent repousse l'expiration");
+        Expect.That(FarmCalc.Expired(live with { LastChanged = t0.AddHours(22) }, t0.AddHours(23)), "farm : le reset quotidien (15 h UTC) termine la session");
+        const string expKey = "farm000000000010";
+        FarmStore.Put(expKey, live, null);
+        Expect.That(FarmStore.GetActive(expKey, null, t0.AddHours(7), out var wasExpired) is null && wasExpired && FarmStore.Get(expKey, null) is null,
+            "farm : une session expirée est supprimée au rechargement");
+
+        // Sceaux gagnés : seulement les hausses du solde (dépenser ne retire rien).
+        var sealed0 = new FarmSession(1, "x", t0, "fr", [], SealItem: 20, SealStart: 1000, SealLast: 1000);
+        var up = FarmCalc.AdvanceSeals(sealed0, 1400);
+        var spent = FarmCalc.AdvanceSeals(up, 300);
+        var again = FarmCalc.AdvanceSeals(spent, 800);
+        Expect.That(up.SealEarned == 400 && spent.SealEarned == 400 && again.SealEarned == 900,
+            $"farm : sceaux gagnés = hausses seulement ({up.SealEarned}/{spent.SealEarned}/{again.SealEarned})");
+
+        // Prix : gardés par objet 30 min, sans tout effacer.
+        var clock = new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero);
+        FarmStore.Clock = () => clock;
+        try
+        {
+            FarmStore.SetPrices(new Dictionary<(uint, bool), double> { [(7001, false)] = 10 });
+            clock = clock.AddMinutes(20);
+            FarmStore.SetPrices(new Dictionary<(uint, bool), double> { [(7002, false)] = 20 });
+            Expect.That(FarmStore.Price(7001, false) == 10 && FarmStore.Price(7002, false) == 20, "farm : un nouveau relevé n'efface pas les autres prix");
+            clock = clock.AddMinutes(15);
+            Expect.That(FarmStore.Price(7001, false) is null && FarmStore.Price(7002, false) == 20, "farm : un prix expire après 30 min");
+        }
+        finally
+        {
+            FarmStore.Clock = () => DateTimeOffset.UtcNow;
+        }
+
         Expect.That(FarmCalc.DutyLevel(catalog, sealSession) >= 50, "farm sceaux : niveau du Château de Doma lu dans la feuille");
 
         // Menu Farm : seulement l'illimité (Doma, ALÉA, butin sans synchro, arbitrage, craft/récolte), pas les activités limitées.
