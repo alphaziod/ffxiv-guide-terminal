@@ -140,7 +140,8 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
     private static ExchangeIndex? exchanges;
     private static Lumina.Data.Language exchangesLanguage;
     private const double MinimumVelocity = 0.3;
-    private const int CandidatesPerCurrency = 60;
+    /// <summary>Safety cap only: candidates are priced on the market before the best ones are kept (the NPC price is no proxy for the market).</summary>
+    private const int CandidatesPerCurrency = 500;
 
     /// <summary>Hypothesis used for the bicolor gem rate (stated to the player).</summary>
     private const int GemsPerHour = 100;
@@ -350,8 +351,13 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
         lines.Add(Loc.T("Gils par heure (estimations, hypothèses indiquées ; sans artisanat ni butin rare) :"));
         var rates = new List<(string Method, double PerHour, string Hypothesis)>();
         if (conversions.TryGetValue(26807, out var gems))
-            rates.Add((Loc.F("ALÉA → gemmes bicolores → {0}", gems[0].ItemName), gems[0].PerCurrency * GemsPerHour,
-                Loc.F("{0} gemmes par heure d’ALÉA dans les zones récentes, {1} par gemme, {2} ventes/jour", GemsPerHour, Gil.Format(gems[0].PerCurrency), Gil.Rate(gems[0].Velocity))));
+        {
+            // Units made in an hour, capped by what one seller can really sell (a share of the world's daily sales).
+            var made = GemsPerHour * (double)gems[0].Exchange.Quantity / Math.Max(1, gems[0].Exchange.Cost);
+            var sold = Math.Min(made, gems[0].Velocity * ArbitrageEngine.MarketShare);
+            rates.Add((Loc.F("ALÉA → gemmes bicolores → {0}", gems[0].ItemName), gems[0].NetPerUnit * sold,
+                Loc.F("{0} gemmes par heure d’ALÉA dans les zones récentes, {1} par gemme, {2} ventes/jour sur le monde (≈ {3} unité(s) vendue(s) par heure, 30 % des ventes)", GemsPerHour, Gil.Format(gems[0].PerCurrency), Gil.Rate(gems[0].Velocity), Gil.Rate(sold))));
+        }
         if (guaranteed.FirstOrDefault(entry => entry.Key == "mandats") is { PerHour: > 0 } leves)
             rates.Add((Loc.T("Mandats"), leves.PerHour, leves.Hypothesis));
         foreach (var rate in rates.OrderByDescending(rate => rate.PerHour))
@@ -391,8 +397,22 @@ internal sealed class EconomyGuide(GameCatalog data, ICharacter character, IMark
     internal IEnumerable<(string Key, string Text, double PerHour, string Hypothesis)> Guaranteed()
     {
         // Leves: fixed gil per leve, for the best level the character has.
-        var best = character.JobLevels.Values.DefaultIfEmpty(0).Max();
-        var leves = data.Sheet<Leve>().Where(leve => leve.GilReward > 0 && leve.ClassJobLevel > 0 && leve.ClassJobLevel <= best).ToArray();
+        // A leve counts only when a job the leve accepts has really reached its level (not the highest job overall).
+        var memberCache = new Dictionary<uint, uint[]>();
+        uint[] Members(uint categoryId)
+        {
+            if (!memberCache.TryGetValue(categoryId, out var members))
+            {
+                var category = data.Sheet<ClassJobCategory>().GetRowOrDefault(categoryId);
+                members = category is not { } known ? [] : data.Sheet<ClassJob>().Where(job => job.RowId > 0
+                        && QuestAvailability.CategoryColumns.TryGetValue(data.ClassJobAbbreviation(job.RowId) ?? "", out var column) && column.GetValue(known) is true)
+                    .Select(job => job.RowId).ToArray();
+                memberCache[categoryId] = members;
+            }
+            return members;
+        }
+        bool Doable(Leve leve) => Members(leve.ClassJobCategory.RowId).Any(job => character.JobLevels.GetValueOrDefault(job) >= leve.ClassJobLevel);
+        var leves = data.Sheet<Leve>().Where(leve => leve.GilReward > 0 && leve.ClassJobLevel > 0 && Doable(leve)).ToArray();
         if (leves.Length > 0 && Snapshot.LeveAllowances is { } allowances)
         {
             var top = leves.Max(leve => leve.ClassJobLevel);

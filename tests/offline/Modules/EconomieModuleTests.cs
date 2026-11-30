@@ -54,7 +54,7 @@ internal static class EconomieModuleTests
         var sales = new List<MarketSale>();
         for (var day = 0; day < days; day++)
             for (var index = 0; index < perDay; index++)
-                sales.Add(new MarketSale(world, price, 1, hq, Now - TimeSpan.FromHours(1 + day * 24 + index)));
+                sales.Add(new MarketSale(world, price, 1, hq, Now - TimeSpan.FromHours(1 + day * 24 + Math.Min(1.0, 22.0 / perDay) * index)));
         return sales;
     }
 
@@ -105,7 +105,7 @@ internal static class EconomieModuleTests
         Expect.That(spread.Median == 100 && spread.Max == 1000, "la médiane ignore une vente aberrante");
 
         // ── arbitrage engine ──────────────────────────────────────────────────────────────────────────────
-        var home = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 3, 7), new() { [homeId] = Now.AddHours(-1) });
+        var home = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 30, 7), new() { [homeId] = Now.AddHours(-1) });
         var settings = new ArbitrageSettings(homeId, 0.05, 0.15, 0, Now);
         var buyUploads = new Dictionary<uint, DateTimeOffset> { [dcWorld] = Now.AddHours(-2), [farWorld] = Now.AddHours(-3) };
         MarketListing[] offers = [Listing(dcWorld, "Louisoix", 600, 9, 270), Listing(farWorld, "Odin", 550, 9, null)];
@@ -119,8 +119,8 @@ internal static class EconomieModuleTests
             $"la taxe d’achat de l’annonce est comptée : {louisoix}");
         Expect.That(ArbitrageEngine.Evaluate(100, false, home, [offers[0]], buyUploads, settings with { SellTax = 0.03 }).Result!.Revenue > louisoix!.Revenue, "une taxe de vente plus basse augmente le revenu");
         Expect.That(ArbitrageEngine.Evaluate(100, false, home, [Listing(dcWorld, "Louisoix", 600, 2, 60), Listing(dcWorld, "Louisoix", 600, 7, 210)], buyUploads, settings with { Budget = 1300 }).Result is { Units: 2 }, "le budget saute le lot qu’il ne couvre pas (1 300 → lot de 2 × 630, lot de 7 sauté)");
-        // Whole listings only: 25 + 99 units with max 114 (38 per day × 3 days) is never cut to 114.
-        var busy = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 38, 7), new() { [homeId] = Now.AddHours(-1) });
+        // Whole listings only: 25 + 99 units with max 114 (127 per day × 30 % × 3 days) is never cut to 114.
+        var busy = BookOf(100, "Cerberus", [Listing(homeId, "Cerberus", 1100, 10, 550)], RegularSales("Cerberus", 1000, 127, 7), new() { [homeId] = Now.AddHours(-1) });
         var lots = ArbitrageEngine.Evaluate(100, false, busy, [Listing(dcWorld, "Louisoix", 600, 25, 750), Listing(dcWorld, "Louisoix", 610, 99, 2970)], buyUploads, settings).Result;
         Expect.That(lots is { Units: 99 } && Math.Abs(lots.Cost - 99 * 640) < 1e-6, $"25 + 99 dépasse 114 : la meilleure combinaison de lots entiers est le lot de 99 seul, jamais 114 coupé : {lots}");
         // Best combination, not first fit: 10 + 30 + 60 all fit 114 units but not the 60 000 budget → 30 + 60 (90 units).
@@ -142,7 +142,7 @@ internal static class EconomieModuleTests
         Expect.That(ArbitrageEngine.Evaluate(100, false, home, offers, staleBuy, settings).Rejection!.Contains("anciennes"), "annonces d’achat trop anciennes : rejeté");
         var aging = ArbitrageEngine.Evaluate(100, false, home, offers, new Dictionary<uint, DateTimeOffset> { [dcWorld] = Now.AddHours(-10), [farWorld] = Now.AddHours(-10) }, settings).Result!;
         Expect.That(aging.RiskNotes.Any(note => note.Contains("anciennes")) && aging.RiskNotes.Count > good!.RiskNotes.Count, "des relevés de plus de 6 h augmentent le risque");
-        var wide = BookOf(100, "Cerberus", [], RegularSales("Cerberus", 1000, 3, 7).Select((sale, index) => sale with { Unit = index % 2 == 0 ? 400 : 1600 }), new() { [homeId] = Now });
+        var wide = BookOf(100, "Cerberus", [], RegularSales("Cerberus", 1000, 30, 7).Select((sale, index) => sale with { Unit = index % 2 == 0 ? 400 : 1600 }), new() { [homeId] = Now });
         Expect.That(ArbitrageEngine.Evaluate(100, false, wide, [Listing(dcWorld, "Louisoix", 100, 9, 0)], buyUploads, settings).Result!.RiskNotes.Any(note => note.Contains("dispers")), "la dispersion des prix est un risque");
 
         // ── commands over the fake market ─────────────────────────────────────────────────────────────────
@@ -163,9 +163,9 @@ internal static class EconomieModuleTests
             fake.Book[(scope.RegionName!, id)] = BookOf(id, scope.RegionName!, [Listing(farWorld, scope.DisplayName(farWorld), 550, 9, null)], [], new() { [farWorld] = buyUpload });
             fake.Sales[(scope.HomeName, id)] = BookOf(id, scope.HomeName, [], sales, new() { [homeId] = Now.AddHours(-1) });
         }
-        Stock(a, RegularSales(scope.HomeName, 1000, 3, 7), Now.AddHours(-2));      // reliable
+        Stock(a, RegularSales(scope.HomeName, 1000, 30, 7), Now.AddHours(-2));      // reliable
         Stock(b, [], Now.AddHours(-2));                                             // cheap elsewhere, nobody buys it at home
-        Stock(c, RegularSales(scope.HomeName, 1000, 3, 7), Now.AddHours(-40));     // reliable sales, stale purchase data
+        Stock(c, RegularSales(scope.HomeName, 1000, 30, 7), Now.AddHours(-40));     // reliable sales, stale purchase data
         var player = new TestCharacter { HomeWorld = homeId };
         IReadOnlyDictionary<string, string> Options(params (string, string)[] pairs) => pairs.ToDictionary(pair => pair.Item1, pair => pair.Item2);
 
@@ -215,7 +215,7 @@ internal static class EconomieModuleTests
         // liquidite
         var liquidity = Expect.Run(catalog, player, "liquidite", $"#{a}", market: fake, now: Now);
         Expect.That(liquidity.Ok && liquidity.Lines.Any(line => line.StartsWith("Verdict (estimé, prudent)") && line.Contains("liquide")) && liquidity.Lines.Any(line => line.StartsWith("Prix pratiqués"))
-            && liquidity.Lines.Any(line => line.StartsWith("Stabilité")) && liquidity.Lines.Any(line => line.Contains("1,5 unité(s)/jour")), "liquidite : fréquence, prix, stabilité, verdict : " + Expect.Text(liquidity));
+            && liquidity.Lines.Any(line => line.StartsWith("Stabilité")) && liquidity.Lines.Any(line => line.Contains("15 unité(s)/jour")), "liquidite : fréquence, prix, stabilité, verdict : " + Expect.Text(liquidity));
         var illiquid = Expect.Run(catalog, player, "liquidite", $"#{b}", market: fake, now: Now);
         Expect.That(illiquid.Ok && illiquid.Lines.Any(line => line.Contains("illiquide")), "liquidite : aucune vente = illiquide : " + Expect.Text(illiquid));
 
@@ -234,12 +234,13 @@ internal static class EconomieModuleTests
         var everything = catalog.Graph.Quests.Keys.ToHashSet();
         var farmer = new TestCharacter { Levels = new() { [24] = 100, [16] = 100, [8] = 100 }, Expansion = 5, Company = 2, HomeWorld = homeId, CompletedQuests = everything, Snapshot = new ActivitySnapshot() };
         string[] Labels = ["La plus rentable :", "La plus simple :", "Entre les deux :"];
-        string[] Methods(GuideReply reply) => reply.Lines.Where(line => Labels.Any(label => line.StartsWith("  " + label, StringComparison.Ordinal))).ToArray();
+        string[] Methods(GuideReply reply) => reply.Lines.Where(line => Labels.Append("La plus rentable et la plus simple :").Any(label => line.StartsWith("  " + label, StringComparison.Ordinal))).ToArray();
         var all = Expect.Run(catalog, farmer, "farmgils", "", market: fake, now: Now);
-        Expect.That(all.Ok && Methods(all).Length >= 3 && all.Lines.Contains("== Sans métier ==") && all.Lines.Contains("== Avec métier ==") && all.Data is not null,
+        Expect.That(all.Ok && Methods(all).Length >= 2 && all.Lines.Contains("== Sans métier ==") && all.Lines.Contains("== Avec métier ==") && all.Data is not null,
             "farmgils : sections sans métier et avec métier : " + Expect.Text(all));
         var firstSection = all.Lines.SkipWhile(line => line != "== Sans métier ==").Skip(1).TakeWhile(line => !line.StartsWith("==", StringComparison.Ordinal)).ToArray();
-        Expect.That(Labels.All(label => firstSection.Count(line => line.StartsWith("  " + label, StringComparison.Ordinal)) == 1), "sans métier : exactement 3 étiquettes : " + Expect.Text(all));
+        var firstMethods = firstSection.Where(line => Labels.Any(label => line.StartsWith("  " + label, StringComparison.Ordinal)) || line.StartsWith("  La plus rentable et la plus simple :", StringComparison.Ordinal)).ToArray();
+        Expect.That(firstMethods.Length is >= 1 and <= 3 && firstMethods.Select(line => line.Split(" : ")[1].Split(" · ")[0]).Distinct().Count() == firstMethods.Length, "sans métier : au plus 3 lignes, jamais deux fois la même méthode : " + Expect.Text(all));
         Expect.That(Methods(all).All(line => line.Contains("effort")) && all.Lines.Count(line => line.StartsWith("      Activer : ffxiv-guide farm ")) == all.Lines.Count(line => line == "      Pour aller vite :"),
             "chaque méthode donne l’effort, les étapes et la commande d’activation");
         var stepsPerMethod = all.Lines.SkipWhile(line => line != "      Pour aller vite :").Skip(1).TakeWhile(line => line.StartsWith("        ", StringComparison.Ordinal)).Count();
@@ -251,13 +252,16 @@ internal static class EconomieModuleTests
         var soloOnly = Expect.Run(catalog, farmer, "farmgils", "", Options(("solo", "true")), fake, now: Now);
         Expect.That(soloOnly.Ok && !soloOnly.Lines.Any(line => line.Contains("Cartes au trésor et donjons")), "--solo retire ce qui demande un groupe");
         var desync = Expect.Run(catalog, farmer, "farmgils", "", Options(("desync", "true")), fake, now: Now);
-        Expect.That(desync.Ok && Methods(desync).Length == 3 && Methods(desync).All(line => line.Contains("désynchronisé")) && !desync.Lines.Contains("== Avec métier =="), "--desync ne garde que le désynchronisé : " + Expect.Text(desync));
+        Expect.That(desync.Ok && Methods(desync).Length == 0 && desync.Lines.Count(line => line.StartsWith("    - ", StringComparison.Ordinal) && line.Contains("désynchronisé")) == 2 && desync.Lines.Any(line => line.Contains("Pistes non vérifiées")) && !desync.Lines.Contains("== Avec métier =="), "--desync : pistes non chiffrées listées à part, jamais classées ; ne garde que le désynchronisé : " + Expect.Text(desync));
 
         // 3 labels: deterministic rule
         FarmChoice Choice(string name, double perHour, int effort) => new(name, perHour, effort, 1, "", "", "", FarmGilsPlans.For("x-" + name, name));
         var picked = FarmGilsRules.Pick([Choice("a", 1000, 8), Choice("b", 100, 1), Choice("c", 500, 2), Choice("d", 400, 4)])!;
         Expect.That(picked.Best.Name == "a" && picked.Simplest.Name == "b" && picked.Middle.Name == "c", "règle des étiquettes : rentable=a, simple=b, entre les deux=c (500/2 > 400/4)");
-        Expect.That(FarmGilsRules.Pick([Choice("b", 200, 2), Choice("a", 200, 2)]) is { Best.Name: "a", Simplest.Name: "a" }, "égalité : tri par nom, résultat stable");
+        Expect.That(FarmGilsRules.Pick([Choice("b", 200, 2), Choice("a", 200, 2)]) is { Best.Name: "a", Simplest: null, Middle.Name: "b", BestIsSimplest: true }, "2 choix : deux étiquettes distinctes, jamais la même méthode deux fois");
+        Expect.That(FarmGilsRules.Pick([Choice("a", 200, 2)]) is { Best.Name: "a", Simplest: null, Middle: null }, "1 choix : une seule étiquette");
+        var threeAll = FarmGilsRules.Pick([Choice("a", 300, 1), Choice("b", 200, 2), Choice("c", 100, 3)])!;
+        Expect.That(new[] { threeAll.Best, threeAll.Simplest, threeAll.Middle }.OfType<FarmChoice>().Select(choice => choice.Name).Distinct().Count() == (threeAll.Simplest is null ? 2 : 3), "jamais deux fois la même méthode sur 3 choix");
         Expect.That(FarmGilsRules.Pick([]) is null, "aucune méthode : pas d’étiquette");
 
         // avec métier: a crafter above the threshold is priced, one below is ignored

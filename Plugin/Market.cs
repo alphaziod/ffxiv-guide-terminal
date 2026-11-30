@@ -35,6 +35,15 @@ internal sealed record MarketPrice(
         _ => WorldRecent,
     };
 
+    /// <summary>Price used to DECIDE an NPC sale: the best of the cheapest listing and the recent sale price, so one cheap listing cannot condemn an item.</summary>
+    internal double? DecisionPrice => (WorldListing, WorldRecent) switch
+    {
+        ({ } listing, { } recent) => Math.Max(listing, recent),
+        ({ } listing, null) => (WorldAverage ?? DcAverage) is { } average ? Math.Max(listing, average) : listing,
+        (null, { } recent) => recent,
+        _ => WorldAverage ?? DcAverage,
+    };
+
     /// <summary>
     /// False when the only figure is a listing nobody bought recently: such prices are often
     /// placeholders (20 000 000 gils for a starter bow) and must not be counted as money to earn.

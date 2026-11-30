@@ -26,11 +26,18 @@ internal sealed partial class EconomieModule
         var npcPrice = (double)row.PriceMid;
         var lines = new List<string>();
         // Market side: lowest listing at home and on the data center, plus what it really sold for.
-        double? homeMin = null, dcMin = null, sold = null;
+        double? homeMin = null, dcMin = null, sold = null, homeMinHq = null, soldHq = null;
+        var taxRate = IMarket.DefaultTax;
         var marketNote = Loc.T("marché non consulté (Universalis indisponible dans cette session ou monde inconnu)");
         if (context.Market is { } market && context.Character.HomeWorldId != 0 && TradeGuide.IsTradable(row))
         {
             var prices = market.Prices([row.RowId], context.Character.HomeWorldId);
+            taxRate = market.TaxRate(context.Character.HomeWorldId).Rate;
+            if (row.CanBeHq && prices.TryGetValue((row.RowId, true), out var hqPrice))
+            {
+                homeMinHq = hqPrice.WorldListing;
+                soldHq = hqPrice.WorldAverage ?? hqPrice.WorldRecent;
+            }
             if (prices.TryGetValue((row.RowId, false), out var price))
             {
                 homeMin = price.WorldListing;
@@ -56,10 +63,15 @@ internal sealed partial class EconomieModule
                 ? Loc.F("moins cher chez le PNJ : {0} contre {1} sur le marché (économie ≈ {2} l’unité)", Gil.Format(npcPrice), Gil.Format(reference), Gil.Format(reference - npcPrice))
                 : Loc.F("pas plus cher au marché : {0} contre {1} chez le PNJ", Gil.Format(reference), Gil.Format(npcPrice));
             if (npcPrice < reference && sold is { } real && npcPrice < real)
-                verdict += Loc.F(" — revendre l’achat PNJ au marché rapporterait ≈ {0} net l’unité (estimé, taxe {1} % par défaut)", Gil.Format(real * (1 - IMarket.DefaultTax) - npcPrice), Gil.Rate(IMarket.DefaultTax * 100));
+                verdict += Loc.F(" — revendre l’achat PNJ au marché rapporterait ≈ {0} net l’unité (estimé, taxe {1} %)", Gil.Format(real * (1 - taxRate) - npcPrice), Gil.Rate(taxRate * 100));
         }
         lines.Add(Loc.F("Vendeur de {0} [#{1}] : prix PNJ {2} (calculé, tables du jeu) · {3}.", name, row.RowId, npcPrice > 0 ? Gil.Format(npcPrice) : Loc.T("inconnu"), verdict));
         lines.Add(Loc.F("Marché : plus bas sur {0} {1} · plus bas sur le centre {2} · dernier prix de vente moyen {3} ({4}).", WorldName(context), homeMin is { } min ? Gil.Format(min) : "—", dcMin is { } dc ? Gil.Format(dc) : "—", sold is { } s ? Gil.Format(s) : "—", marketNote));
+
+        if (homeMinHq is not null || soldHq is not null)
+            lines.Add(Loc.F("Marché en qualité supérieure (HQ), à ne pas confondre avec le prix normal ci-dessus : plus bas sur {0} {1} · dernier prix de vente moyen {2}{3}.", WorldName(context),
+                homeMinHq is { } hqMin ? Gil.Format(hqMin) : "—", soldHq is { } hqSold ? Gil.Format(hqSold) : "—",
+                npcPrice > 0 && soldHq is { } hqReal && npcPrice < hqReal ? Loc.F(" · revendre l’achat PNJ en HQ ≈ {0} net l’unité", Gil.Format(hqReal * (1 - taxRate) - npcPrice)) : ""));
 
         var locator = new Locator(context.Data);
         var names = context.Data.Sheet<ENpcResident>();
@@ -191,18 +203,27 @@ internal sealed partial class EconomieModule
         var filters = string.Join(" ", new[] { noCraft ? "--sans-craft" : null, solo ? "--solo" : null, noLuck ? "--sans-luck" : null, desync ? "--desync" : null }.OfType<string>());
         var lines = new List<string>
         {
-            Loc.F("Gils · 3 méthodes par section : la plus rentable (meilleurs gils/h estimés), la plus simple (moins d’étapes et de prérequis), entre les deux (meilleur gils/h par point d’effort){0}.", filters.Length > 0 ? Loc.F(" · filtres : {0}", filters) : ""),
+            Loc.F("Gils · jusqu’à 3 méthodes distinctes par section : la plus rentable (meilleurs gils/h estimés), la plus simple (moins d’étapes et de prérequis), entre les deux (meilleur gils/h par point d’effort){0}.", filters.Length > 0 ? Loc.F(" · filtres : {0}", filters) : ""),
             Loc.T("== Sans métier =="),
         };
+        // Tracks with no figure (arbitrage, random loot) are never ranked: only listed apart.
+        var unverifiedIds = ExtraMethods.Select(extra => extra.Id).ToHashSet();
+        var unverified = kept.Where(method => method.PerHour <= 0 && unverifiedIds.Contains(method.Id)).ToArray();
+        kept = kept.Except(unverified).ToArray();
         var choices = kept.Select(method => new FarmChoice(method.Name, method.PerHour, Effort(method.Traits), Tier(method.Traits),
             Loc.F("difficulté {0}", Difficulty(method.Traits.Difficulty)),
             Loc.F("[{0}] {1} · investissement : {2} · rendement {3} · prérequis : {4} ({5}) · {6}", Loc.T(method.State), Loc.T(method.Traits.Nature), Loc.T(method.Traits.Investment), method.Yield, method.Prerequisite, Loc.T(method.Evidence), method.How),
             "", FarmGilsPlans.For(method.Id, method.Name))).ToList();
         var picks = FarmGilsRules.Pick(choices);
         if (picks is null)
-            lines.Add(Loc.T("  aucune piste ne correspond à ces filtres."));
+            lines.Add(Loc.T("  aucune piste chiffrée ne correspond à ces filtres."));
         else
             AddPicks(lines, picks, false);
+        if (unverified.Length > 0)
+        {
+            lines.Add(Loc.T("  Pistes non vérifiées (aucun gain chiffré, donc non classées) :"));
+            lines.AddRange(unverified.Select(method => Loc.F("    - {0} · {1} · {2}", method.Name, method.Yield, method.How)));
+        }
         if (locked.Count > 0)
             lines.Add(Loc.F("Pas encore disponibles ({0}) : {1}{2}", locked.Count, string.Join(" ; ", locked.Take(6)), locked.Count > 6 ? " …" : ""));
         lines.Add(Loc.T("Rendements estimés : seuls les montants fixes du jeu sont chiffrés ; pour le reste, `economie` et `arbitrage` donnent les chiffres du moment."));
@@ -220,6 +241,7 @@ internal sealed partial class EconomieModule
             {
                 filtres = new { sansCraft = noCraft, solo, sansLuck = noLuck, desync },
                 sansMetier = picks is null ? null : PickData(picks),
+                nonVerifiees = unverified.Select(method => method.Name).ToArray(),
                 avecMetier = jobData,
                 bloquees = locked,
             },

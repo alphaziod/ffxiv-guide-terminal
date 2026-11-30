@@ -140,6 +140,11 @@ internal static class ArbitrageEngine
 
     private const int MaxUnits = 999;
 
+    /// <summary>Share of the daily sales a single seller can realistically capture on the home world.</summary>
+    internal const double MarketShare = 0.3;
+    private const double QueueDiscountPerDay = 0.02;
+    private const double MaxQueueDiscount = 0.25;
+
     /// <summary>
     /// Decides whether buying <paramref name="item"/> on another world and reselling it at home is worth it.
     /// Never trusts a price alone: the home world must show regular recent sales
@@ -165,13 +170,19 @@ internal static class ArbitrageEngine
         var reference = homeListings.Length > 0 ? Math.Min(stats.Median, homeListings.Min(listing => listing.Unit)) : stats.Median;
         if (reference <= 0)
             return new Evaluation(null, Loc.T("aucun prix de revente exploitable"), "aucun prix de revente exploitable");
+        // Listings already cheaper than the resale price sell first: the longer that queue, the lower the price we must accept.
+        var queueAhead = homeListings.Where(listing => listing.Unit <= reference).Sum(listing => listing.Quantity);
+        var waitDays = queueAhead / Math.Max(stats.UnitsPerDay * MarketShare, 0.01);
+        var queueDiscount = Math.Clamp((waitDays - settings.TargetDays) * QueueDiscountPerDay, 0, MaxQueueDiscount);
+        reference *= 1 - queueDiscount;
         var netUnit = reference * (1 - settings.SellTax);
 
         var offers = buy.Where(listing => listing.Hq == hq && listing.WorldId != settings.HomeWorldId).ToArray();
         if (offers.Length == 0)
             return new Evaluation(null, Loc.T("aucune annonce sur les autres mondes"), "aucune annonce sur les autres mondes");
 
-        var maxUnits = (int)Math.Clamp(Math.Ceiling(stats.UnitsPerDay * settings.TargetDays), 1, MaxUnits);
+        // We never capture all the sales: plan for a realistic share of the daily volume.
+        var maxUnits = (int)Math.Clamp(Math.Floor(stats.UnitsPerDay * MarketShare * settings.TargetDays), 1, MaxUnits);
         Opportunity? best = null;
         var tooOld = false;
         foreach (var world in offers.GroupBy(listing => listing.WorldId))
@@ -258,7 +269,7 @@ internal static class ArbitrageEngine
         double profit, SalesStats stats, DateTimeOffset? homeUpload, DateTimeOffset? buyUpload, MarketListing[] homeListings, ArbitrageSettings settings)
     {
         var queue = homeListings.Where(listing => listing.Unit <= reference).Sum(listing => listing.Quantity);
-        var perDay = Math.Max(stats.UnitsPerDay, 0.01);
+        var perDay = Math.Max(stats.UnitsPerDay * MarketShare, 0.01);
         var days = (queue + units) / perDay;
         var margin = profit / cost;
         var notes = new List<string>();
