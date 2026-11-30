@@ -209,7 +209,7 @@ internal sealed class LiveCharacter : ICharacter
             }
     }
 
-    private static List<InventoryStack> ReadSellableStacks(IGameInventory inventory)
+    internal static List<InventoryStack> ReadSellableStacks(IGameInventory inventory)
     {
         var stacks = new List<InventoryStack>();
         foreach (var (type, place) in SellableContainers)
