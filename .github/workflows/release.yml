@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          cp terminal/dist/ffxiv-guide${{ matrix.exe }} terminal/dist/ff14${{ matrix.exe }} README.md out/
+          cp terminal/dist/ffxiv-guide${{ matrix.exe }} terminal/dist/ff14${{ matrix.exe }} README.md README.fr.md out/
           cd out
           if [ "${{ matrix.exe }}" = ".exe" ]; then 7z a -bd "../ffxiv-guide-${{ matrix.name }}.zip" . > /dev/null
           else tar -czf "../ffxiv-guide-${{ matrix.name }}.tar.gz" .; fi

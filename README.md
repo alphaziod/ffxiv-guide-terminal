@@ -1,163 +1,169 @@
 # Guide FFXIV Terminal
 
-**Français** · [English](README.en.md)
+**English** · [Français](README.fr.md)
 
-Assistant **en lecture seule** pour **Final Fantasy XIV**, utilisable depuis un terminal sous **Windows** ou **Linux**.
-Un plugin [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) lit l'état de ton personnage dans le jeu ; deux
-commandes y répondent dans le terminal :
+A **read-only** assistant for **Final Fantasy XIV**, used from a terminal on **Windows** or **Linux**.
+A [Dalamud](https://github.com/goatcorp/Dalamud) plugin (API 15) reads your character's state in the game; two
+commands answer in the terminal:
 
-* `ff14` — application compagnon dans le terminal : tableau de bord, espaces de jeu, fiches liées, recherche
-  universelle et bouton « Effacer les marqueurs » ; elle accepte aussi commandes et questions en français ;
-* `ffxiv-guide` — la même chose, en ligne de commande, avec `--json` pour les scripts et les assistants IA.
+* `ff14`: a companion app in the terminal with a dashboard, game spaces, linked sheets, a universal search and a
+  "Clear markers" button. It also accepts commands and free questions;
+* `ffxiv-guide`: the same thing as a command line, with `--json` for scripts and AI assistants.
 
-Le guide ne joue pas à ta place : il ne fait que lire et expliquer (seule la commande `carte` pose des marqueurs
-sur la carte du jeu). Les réponses sont en **français, anglais, allemand ou japonais** (les quatre langues de la
-recherche d’équipe), avec les noms de quêtes, d’objets et de zones dans la même langue ; les noms de commandes restent
-en français. Choix : `--langue fr`, la variable `FFXIV_GUIDE_LANG`, ou Réglages → Langue dans `ff14` (par défaut : la
-langue du système, sinon l’anglais).
+The guide does not play for you: it only reads and explains (only the `carte` command places markers on the game
+map). Answers come in **French, English, German or Japanese** (the four Party Finder languages), with quest, item and
+zone names in the same language; command names stay in French. Choose with `--langue en`, the `FFXIV_GUIDE_LANG`
+variable, or Settings → Language in `ff14` (default: your system language, else English).
 
-## Ce que ça fait
+## What it does
 
-| Domaine | Commandes |
+| Area | Commands |
 | --- | --- |
-| Quêtes et déblocages | `zone`, `quete`, `suite`, `journal`, `vol`, `objectif`, `contenus` |
-| Activités | `quotidien`, `hebdo`, `priorites`, `reset`, `farm`, `endgame`, `activite` |
-| Collections | `collection [montures\|mini-familiers\|emotes\|coiffures\|orchestrions\|cartes\|accessoires\|lunettes\|bardes\|souvenirs]` avec `--manquants`, `--sans-chance`, `--facile` ; `hauts-faits`, `exploration`, `peche`, `mage-bleu`, `triple-triade` |
-| Personnage | `perso`, `allies`, `compagnie`, `chocobo`, `compagnons`, `mirage`, `reliques`, `inventaire` |
-| Contenus spéciaux | `eureka`, `bozja`, `croissant`, `ile`, `cosmique`, `evenements`, `logement` |
-| Zones et missions | `autour [ZONE\|ici]` (ce qu'il reste dans une zone, par catégorie), `mission NOM` (taille, renforts, déblocage, récompenses) |
-| Vie du jeu | `actualites` (Lodestone officiel : événements, maintenances, lettres du producteur, état des mondes ; sans le jeu) |
-| Économie (Universalis) | `vente`, `transfo`, `prix`, `liquidite`, `arbitrage`, `investissement`, `vendeur`, `ventes`, `farm gils`, `economie`, `gils`, `monnaies` |
-| Suivi | `historique`, `progression [aujourd'hui\|semaine\|mois]`, `suivi` (objectifs), `alertes`, `ff14 --veille` (notifications) |
-| Carte du jeu | `chasse`, `carte quete\|objet\|vents\|zone\|efface` (`carte zone "Solution Neuf" 22.3 16.7`), `exploration --carte`, `peche --carte` |
+| Quests and unlocks | `zone`, `quete`, `suite`, `journal`, `vol`, `objectif`, `contenus` |
+| Activities | `quotidien`, `hebdo`, `priorites`, `reset`, `farm`, `endgame`, `activite` |
+| Collections | `collection [montures\|mini-familiers\|emotes\|coiffures\|orchestrions\|cartes\|accessoires\|lunettes\|bardes\|souvenirs]` with `--manquants`, `--sans-chance`, `--facile`; `hauts-faits`, `exploration`, `peche`, `mage-bleu`, `triple-triade` |
+| Character | `perso`, `allies`, `compagnie`, `chocobo`, `compagnons`, `mirage`, `reliques`, `inventaire` |
+| Special content | `eureka`, `bozja`, `croissant`, `ile`, `cosmique`, `evenements`, `logement` |
+| Zones and duties | `autour [ZONE\|ici]` (what is left in a zone, by category), `mission NAME` (size, reinforcements, unlock, rewards) |
+| Game news | `actualites` (official Lodestone: events, maintenance, letters from the producer, world status; works without the game) |
+| Economy (Universalis) | `vente`, `transfo`, `prix`, `liquidite`, `arbitrage`, `investissement`, `vendeur`, `ventes`, `farm gils`, `economie`, `gils`, `monnaies` |
+| Tracking | `historique`, `progression [aujourd'hui\|semaine\|mois]`, `suivi` (goals), `alertes`, `ff14 --veille` (notifications) |
+| Game map | `chasse`, `carte quete\|objet\|vents\|zone\|efface` (`carte zone "Solution Neuf" 22.3 16.7`), `exploration --carte`, `peche --carte` |
 
-Chaque valeur dit d'où elle vient : **détecté** (lu dans le jeu), **calculé**, **estimé** (avec l'hypothèse),
-**manuel**, **en cache** (avec la date du relevé) ou **non lu** (avec la façon de le rendre lisible).
-Le détail est dans [docs/UTILISATION.md](docs/UTILISATION.md).
+Every value says where it comes from: **detected** (read in the game), **computed**, **estimated** (with the
+assumption), **manual**, **cached** (with the date it was read) or **not read** (with how to make it readable).
+Full user guide: [docs/USAGE.md](docs/USAGE.md).
 
-## Installer
+## Requirements
 
-### 1. Le plugin (Windows et Linux)
+| What | Required? | Why |
+|---|---|---|
+| [XIVLauncher](https://goatcorp.github.io/) with [Dalamud](https://github.com/goatcorp/Dalamud) (API 15) | **Required** | The plugin reads your character's state in game. |
+| Python 3.10+ (`uv` or `pipx` recommended) | Only without the executables | To install `ff14` and `ffxiv-guide` from source. The release executables do not need it. |
+| [Allagan Tools](https://github.com/Critical-Impact/InventoryTools) | Optional | For the `butin` command (loot per boss and per duty): its tables are read when it is installed; nothing is bundled. |
 
-1. En jeu : `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, ajoute
-   `https://raw.githubusercontent.com/alphaziod/guide-ffxiv-terminal/main/repo.json`, coche-le, enregistre.
-2. `/xlplugins` → cherche **Guide FFXIV Terminal** → installer.
+## Install
 
-### 2. Les commandes `ff14` et `ffxiv-guide`
+### 1. The plugin (Windows and Linux)
 
-**Windows** (CMD, PowerShell 5.1 ou 7, Windows Terminal) — au choix :
+1. In game: `/xlsettings` → **Experimental** → **Custom Plugin Repositories**, add
+   `https://raw.githubusercontent.com/alphaziod/ffxiv-guide-terminal/main/repo.json`, tick it, save.
+2. `/xlplugins` → search **Guide FFXIV Terminal** → install.
 
-* archive portable `ffxiv-guide-windows-x64.zip` de la [dernière release](https://github.com/alphaziod/guide-ffxiv-terminal/releases/latest) :
-  décompresse, puis lance `ff14.exe` (aucune dépendance) ;
-* ou avec Python 3.10+ : télécharge le dépôt, puis
-  `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -AddToPath` (installation pour ton seul compte, sans droits
-  administrateur ; `-Uninstall` pour retirer).
+### 2. The `ff14` and `ffxiv-guide` commands
 
-**Linux** (bash, zsh, fish…) — au choix :
+**Windows** (CMD, PowerShell 5.1 or 7, Windows Terminal), either:
 
-* archive portable `ffxiv-guide-linux-x64.tar.gz` de la dernière release ;
-* ou `sh scripts/install.sh` depuis le dépôt (utilise `uv`, `pipx` ou un environnement privé ; sans root ;
-  `--uninstall` pour retirer). Python 3.10+ requis.
+* the portable archive `ffxiv-guide-windows-x64.zip` from the [latest release](https://github.com/alphaziod/ffxiv-guide-terminal/releases/latest):
+  unzip it, then run `ff14.exe` (no dependency);
+* or with Python 3.10+: download the repository, then
+  `powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -AddToPath` (installs for your account only, no admin
+  rights; `-Uninstall` to remove).
 
-Mise à jour : relance l'installateur (ou remplace l'archive). Les réglages, objectifs et historiques sont conservés.
+**Linux** (bash, zsh, fish…), either:
 
-### 3. Essayer
+* the portable archive `ffxiv-guide-linux-x64.tar.gz` from the latest release;
+* or `sh scripts/install.sh` from the repository (uses `uv`, `pipx` or a private environment; no root;
+  `--uninstall` to remove). Python 3.10+ required.
+
+To update, run the installer again (or replace the archive). Settings, goals and history are kept.
+
+### 3. Try it
 
 ```text
-ff14                       # l'application
-ff14 priorites             # une réponse directe
-ffxiv-guide --json hebdo   # sortie structurée
-ff14 --veille              # notifications (servants, plafonds, remises à zéro, objectifs)
+ff14                       # the app
+ff14 priorites             # a direct answer
+ffxiv-guide --json hebdo   # structured output
+ff14 --veille              # notifications (retainers, caps, resets, goals)
 ```
 
-### L’application `ff14`
+### The `ff14` app
 
-Pensée pour un écran secondaire pendant la partie :
+Made for a second screen while you play:
 
-* **Barre du haut** : connexion, personnage, job, zone ; **⌕ Rechercher** (Ctrl+K) ; **✕ Marqueurs**, toujours
-  visible, efface en un clic les marqueurs posés par le guide sur la carte du jeu (touche **F8**, réglable). Le
-  message de réussite n’apparaît que si le plugin a confirmé ; plugin déconnecté = message clair, rien d’envoyé.
-* **Accueil** : échéances avec compte à rebours, activités du jour et de la semaine (barre de progression et ce qui
-  reste), alertes, objectifs, quêtes en cours, vol de la zone actuelle, favoris et pages récentes. Tout se met à jour
-  seul (toutes les 3 minutes par défaut) ; chaque carte ouvre sa vue.
-* **Espaces** (rail de gauche) : Activités, Quêtes, Combat, Économie, Collections, Personnage, Spécial, Suivi,
-  Réglages. Chaque espace a ses onglets (**Alt+1…9**) et rouvre la page qu’on y avait laissée.
-* **Vues adaptées** : checklist des activités (à faire d’abord, verrouillé à la fin, échéance « dans 2 h 10 »),
-  vol par extension avec progression par zone, vents et quêtes de vol d’une zone, quêtes d’une zone, journal,
-  points marqués (nom, zone, coordonnées ; nombre vérifié avec la réponse du plugin), fiches quête et objet avec
-  leurs liens (prérequis, objets demandés, vendeurs, prix…), tableaux triables et filtrables pour le reste.
-* **Entrée** sur une ligne ouvre son volet (détails et actions) ; **Entrée** encore lance l’action principale ;
-  **Tab** atteint les autres actions (marquer, copier les coordonnées, noter une activité faite…) ; **Échap** ferme
-  le volet. **Alt+← / Alt+→** reviennent en arrière ou en avant avec le filtre, le tri, la ligne et le défilement.
-* **Recherche universelle** (Ctrl+K) : commandes, favoris et — après `cache construire` — tous les noms du jeu en
-  français, anglais, allemand et japonais (quêtes, objets, missions, montures, mini-familiers, orchestrions,
-  hauts faits, lieux…), tolérante aux fautes et aux accents oubliés. Sans index, elle propose de chercher le texte
-  comme quête ou objet.
-* La barre du bas accepte toujours une commande (`quete Hawthorne`, `vente --min 5000`) ou une question.
-* **Réglages** : couleur d’accent, densité, touche des marqueurs, rythme d’actualisation, questions libres (prompt ChatGPT ou Claude).
-* Fenêtre réduite : le rail se réduit à des icônes puis se replie (**Ctrl+B**), les colonnes secondaires
-  disparaissent avant que les noms soient tronqués.
+* **Top bar**: connection, character, job, zone; **⌕ Search** (Ctrl+K); **✕ Markers**, always visible, clears in
+  one click the markers the guide placed on the game map (key **F8**, configurable). The success message only appears
+  once the plugin has confirmed; a disconnected plugin gives a clear message and sends nothing.
+* **Home**: deadlines with countdowns, daily and weekly activities (progress bar and what is left), alerts, goals,
+  quests in progress, flying in the current zone, favourites and recent pages. Everything refreshes by itself (every
+  3 minutes by default); each card opens its view.
+* **Spaces** (left rail): Activities, Farm, Quests, Combat, Economy, Collections, Character, Special, Tracking, Settings.
+  Each space has its tabs (**Alt+1…9**) and reopens the page you left there.
+* **Tailored views**: an activity checklist (what to do first, locked items last, deadlines such as "in 2 h 10"),
+  flying by expansion with progress per zone, aether currents and flying quests of a zone, quests of a zone, journal,
+  marked points (name, zone, coordinates; count checked against the plugin's answer), quest and item sheets with their
+  links (prerequisites, required items, vendors, prices…), sortable and filterable tables for the rest.
+* **Enter** on a row opens its panel (details and actions); **Enter** again runs the main action; **Tab** reaches the
+  other actions (mark, copy coordinates, mark an activity done…); **Esc** closes the panel. **Alt+← / Alt+→** go back
+  or forward with the filter, sort, row and scroll position.
+* **Universal search** (Ctrl+K): commands, favourites and, after `cache construire`, every game name in French,
+  English, German and Japanese (quests, items, duties, mounts, minions, orchestrion rolls, achievements, places…),
+  tolerant of typos and missing accents. Without the index, it offers to search the text as a quest or an item.
+* The bottom bar always accepts a command (`quete Hawthorne`, `vente --min 5000`) or a question.
+* **Settings**: accent colour, density, marker key, refresh rate, free questions (ChatGPT or Claude prompt).
+* Small window: the rail shrinks to icons then folds away (**Ctrl+B**); secondary columns disappear before names are
+  cut.
 
-Seules les actions difficiles à défaire demandent confirmation (reconstruire le cache, retirer un objectif ou une
-note). Les favoris sont dans `favoris-tui.json` et les réglages dans `config.json` (dossier de réglages). Hors
-ligne, le cockpit réaffiche les réponses déjà vues pendant la session en le signalant.
+Only actions that are hard to undo ask for confirmation (rebuilding the cache, removing a goal or a note). Favourites
+are in `favoris-tui.json` and settings in `config.json` (settings folder). Offline, the cockpit shows the answers
+already seen during the session again, and says so.
 
-Le terminal trouve tout seul le dossier du plugin (XIVLauncher Windows, XIVLauncher.Core, Flatpak, Steam/Proton,
-XIV on Mac). Pour un autre emplacement : variable `FFXIV_GUIDE_DIR`, ou `"bridge"` dans le fichier de réglages
-(`%APPDATA%\ffxiv-guide\config.json` sous Windows, `~/.config/ffxiv-guide/config.json` sous Linux).
+The terminal finds the plugin folder by itself (XIVLauncher on Windows, XIVLauncher.Core, Flatpak, Steam/Proton,
+XIV on Mac). For another location: the `FFXIV_GUIDE_DIR` variable, or `"bridge"` in the settings file
+(`%APPDATA%\ffxiv-guide\config.json` on Windows, `~/.config/ffxiv-guide/config.json` on Linux).
 
-## Plusieurs personnages, mondes et régions
+## Several characters, worlds and regions
 
-* Chaque personnage a ses propres objectifs, historiques, caches et notes, rangés sous une clé anonyme (empreinte de
-  l'identifiant du personnage, jamais son nom). Changer de personnage ne mélange rien.
-* Le monde d'origine, le monde actuel (voyage), le centre de données et la région sont détectés ; l'économie cherche
-  sur ton monde, ton centre de données et ta région, quels qu'ils soient (Europe, Amérique du Nord, Japon, Océanie).
-* `perso` affiche aussi la langue et la version du client.
+* Each character has its own goals, history, caches and notes, stored under an anonymous key (a hash of the character
+  id, never its name). Switching characters mixes nothing.
+* Home world, current world (travel), data center and region are detected; the economy searches your world, data
+  center and region, whichever they are (Europe, North America, Japan, Oceania).
+* `perso` also shows the client language and version.
 
-## Vie privée
+## Privacy
 
-* Les données du personnage restent sur ta machine : le dialogue terminal ↔ plugin passe par des fichiers locaux.
-* Seuls des identifiants d'objets ou de mondes sont envoyés aux services publics utilisés pour les prix (Universalis)
-  et le logement (PaissaDB). Aucun nom de personnage.
-* Les questions libres dans `ff14` (et tout ce que le guide ne sait pas traiter) donnent par défaut un **prompt à
-  copier-coller dans ChatGPT** : la question, le job, la zone, le monde d'origine et les données du guide utiles
-  (fiche de l'objet cité, prix, page ouverte). Il est copié dans le presse-papiers ; **rien n'est envoyé** par `ff14`.
-  Réglages → « Questions libres avec Claude » (ou `"assistant": "claude"` dans config.json) utilise
-  [Claude Code](https://claude.com/claude-code) à la place, s'il est installé.
+* Character data stays on your machine: the terminal and the plugin talk through local files.
+* Only item or world ids are sent to the public services used for prices (Universalis) and housing (PaissaDB). Never a
+  character name.
+* Free questions in `ff14` (and anything the guide cannot answer) give by default a **prompt to paste into ChatGPT**:
+  the question, job, zone, home world and the useful guide data (sheet of the item mentioned, prices, open page). It is
+  copied to the clipboard; **nothing is sent** by `ff14`. Settings → "Free questions with Claude" (or
+  `"assistant": "claude"` in config.json) uses [Claude Code](https://claude.com/claude-code) instead, if installed.
 
-## Développement
+## Development
 
-Prérequis : SDK .NET 10, Python 3.10+, les DLL de Dalamud.
+Maintainers: read [AGENTS.md](AGENTS.md) first (architecture, rules, release).
+
+Requirements: .NET 10 SDK, Python 3.10+, the Dalamud DLLs.
 
 ```bash
-dalamud_dir=/chemin/vers/dalamud/Hooks/<version>          # ou l'archive dalamud-distrib
+dalamud_dir=/path/to/dalamud/Hooks/<version>              # or the dalamud-distrib archive
 dotnet build Plugin/GuideFFXIVTerminal.csproj -c Release -p:DalamudPath="$dalamud_dir"
 python3 -m unittest discover -s tests                     # terminal
-dotnet run --project tests/offline -c Release -p:DalamudPath="$dalamud_dir" -- "/chemin/vers/game/sqpack"
-python3 scripts/tester_en_jeu.py                          # jeu lancé : chaque commande → resultats-tests/
-python3 scripts/check_privacy.py                          # avant chaque push
+dotnet run --project tests/offline -c Release -p:DalamudPath="$dalamud_dir" -- "/path/to/game/sqpack"
+python3 scripts/tester_en_jeu.py                          # game running: every command → resultats-tests/
+python3 scripts/check_privacy.py                          # before every push
 ```
 
-Plan du code : [ARCHITECTURE.md](ARCHITECTURE.md). Écrire une commande : [docs/MODULES.md](docs/MODULES.md).
-La CI GitHub compile le plugin, teste le terminal sous Linux, Windows et macOS (bash, zsh, fish, CMD, PowerShell 5.1 et 7)
-et refuse tout fichier contenant un chemin ou une donnée personnelle. Une étiquette `vX.Y.Z` publie une release avec les
-archives, les exécutables et les sommes de contrôle.
+Code map: [ARCHITECTURE.md](ARCHITECTURE.md). Writing a command: [docs/MODULES.md](docs/MODULES.md).
+GitHub CI builds the plugin, tests the terminal on Linux, Windows and macOS (bash, zsh, fish, CMD, PowerShell 5.1 and 7)
+and rejects any file containing a personal path or data. A `vX.Y.Z` tag publishes a release with the archives,
+executables and checksums.
 
-## Limites connues
+## Known limits
 
-* Certaines données ne sont lisibles qu'à certains moments : inventaires des servants (après les avoir ouverts),
-  prisme mirage et bahut (après ouverture), contenus spéciaux (dans la zone), hauts faits (fenêtre ouverte une fois).
-  Le guide garde alors un cache daté et le dit.
-* Le client ne contient ni les dates de fin des événements, ni les fenêtres horaires et météo de la pêche : le guide
-  ne les invente pas.
-* Les prix Universalis viennent des relevés des joueurs : une annonce sans ventes récentes n'est jamais recommandée.
-* Les noms de commandes et leurs mots-clés restent en français dans toutes les langues.
+* Some data can only be read at certain times: retainer inventories (after opening them), glamour dresser and armoire
+  (after opening), special content (inside the zone), achievements (window opened once). The guide then keeps a dated
+  cache and says so.
+* The client contains neither event end dates nor fishing time and weather windows: the guide does not invent them.
+* Universalis prices come from players' uploads: a listing without recent sales is never recommended.
+* Command names and their keywords stay in French in every language.
 
-## Crédits et données tierces
+## Credits and third-party data
 
 * [Dalamud](https://github.com/goatcorp/Dalamud), [FFXIVClientStructs](https://github.com/aers/FFXIVClientStructs), [Lumina](https://github.com/NotAdam/Lumina).
-* Points d'apparition des marques de chasse : [HuntHelper](https://github.com/imaginary-png/HuntHelper), MIT (`Plugin/Data/HuntSpawnPoints.LICENSE`).
-* Tables d'[Allagan Tools](https://github.com/Critical-Impact/InventoryTools) (LuminaSupplemental, GPLv3) lues à l'exécution si Allagan Tools est installé ; non incluses.
-* Prix : [Universalis](https://universalis.app). Logement : [PaissaDB](https://zhu.codes/paissa).
+* Hunt mark spawn points: [HuntHelper](https://github.com/imaginary-png/HuntHelper), MIT (`Plugin/Data/HuntSpawnPoints.LICENSE`).
+* [Allagan Tools](https://github.com/Critical-Impact/InventoryTools) tables (LuminaSupplemental, GPLv3) read at run time if Allagan Tools is installed; not included.
+* Prices: [Universalis](https://universalis.app). Housing: [PaissaDB](https://zhu.codes/paissa).
 
-FINAL FANTASY XIV © SQUARE ENIX CO., LTD. Projet non officiel, sans lien avec Square Enix.
+FINAL FANTASY XIV © SQUARE ENIX CO., LTD. Unofficial project, not affiliated with Square Enix.

@@ -8,5 +8,5 @@
   "LoadPriority": 0,
   "Punchline": "Ta progression FFXIV, tes collections et le marché, depuis le terminal (ff14).",
   "Description": "Assistant en lecture seule piloté depuis un terminal (Windows ou Linux) : quêtes et déblocages, activités du jour et de la semaine, collections, hauts faits, exploration, pêche, mage bleu, Triple Triade, peuples alliés, Grande Compagnie, contenus spéciaux, historique de progression, objectifs, alertes, prix multi-mondes et arbitrage (Universalis), marqueurs sur la carte. Commandes ffxiv-guide et ff14 : voir le dépôt GitHub.",
-  "RepoUrl": "https://github.com/alphaziod/guide-ffxiv-terminal"
+  "RepoUrl": "https://github.com/alphaziod/ffxiv-guide-terminal"
 }

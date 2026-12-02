@@ -43,7 +43,7 @@ FEEDS = ("news", "topics")
 FEED_LIFE = 30 * 60
 WORLD_LIFE = 5 * 60
 ATOM = "{http://www.w3.org/2005/Atom}"
-USER_AGENT = "Mozilla/5.0 (compatible; GuideFFXIVTerminal; +https://github.com/alphaziod/guide-ffxiv-terminal)"
+USER_AGENT = "Mozilla/5.0 (compatible; GuideFFXIVTerminal; +https://github.com/alphaziod/ffxiv-guide-terminal)"
 
 KINDS = {
     "maintenance": ("Maintenance", "⚙"), "live": ("Lettre du producteur LIVE", "◉"), "mogmog": ("Collection Mog Mog", "✿"),

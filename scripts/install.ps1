@@ -17,7 +17,7 @@ $venv = Join-Path $root 'venv'
 $bin = Join-Path $root 'bin'
 $source = Join-Path (Split-Path -Parent $PSScriptRoot) 'terminal'
 if (-not (Test-Path (Join-Path $source 'pyproject.toml'))) {
-    $source = 'git+https://github.com/alphaziod/guide-ffxiv-terminal#subdirectory=terminal'
+    $source = 'git+https://github.com/alphaziod/ffxiv-guide-terminal#subdirectory=terminal'
 }
 
 function Set-UserPath([string]$folder, [bool]$add) {

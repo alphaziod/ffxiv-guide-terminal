@@ -11,7 +11,7 @@
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
 source_dir="$here/terminal"
-[ -f "$source_dir/pyproject.toml" ] || source_dir="git+https://github.com/alphaziod/guide-ffxiv-terminal#subdirectory=terminal"
+[ -f "$source_dir/pyproject.toml" ] || source_dir="git+https://github.com/alphaziod/ffxiv-guide-terminal#subdirectory=terminal"
 data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
 venv="$data_home/ffxiv-guide/venv"
 bin_dir="$HOME/.local/bin"
